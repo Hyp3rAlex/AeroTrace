@@ -255,3 +255,81 @@ export interface RunComparison {
   baseCoverage: Coverage[];
   coverage: Coverage[];
 }
+
+export type RequirementCategory = 'ASSET' | 'PROCESS' | 'SOFTWARE';
+export type EvidenceStatus = 'FAILED' | 'STALE' | 'NOT_RUN' | 'UNVERIFIED' | 'PASSED' | 'NOT_APPLICABLE';
+export type EvidenceCheck = 'PASSED' | 'FAILED' | 'STALE' | 'MISSING';
+
+export interface Evidence {
+  type: 'INSPECTION' | 'TEST';
+  /** component reference or stable test identifier */
+  target: string;
+  label: string;
+  check: EvidenceCheck;
+  recordRef: string | null;
+  at: string | null;
+  version: string | null;
+  assetRef: string | null;
+  rationale: string | null;
+  note: string | null;
+}
+export interface RequirementRow {
+  ref: string;
+  title: string;
+  description: string;
+  category: RequirementCategory;
+  acceptanceCriteria: string;
+  status: EvidenceStatus;
+  notApplicableReason: string | null;
+  evidence: Evidence[];
+}
+export interface TraceMatrix {
+  items: RequirementRow[];
+  counts: Record<EvidenceStatus, number>;
+  referenceVersion: string | null;
+  referenceIsRunningApp: boolean;
+}
+export interface Relation {
+  source: string;
+  target: string;
+  type: 'REFINES' | 'DEPENDS_ON';
+  rationale: string;
+}
+export interface RequirementDetail {
+  requirement: RequirementRow;
+  relations: Relation[];
+  findings: { ref: string; title: string; status: FindingStatus; componentRef: string }[];
+}
+export type NodeType = 'COMPONENT' | 'REQUIREMENT' | 'INSPECTION' | 'TEST' | 'FINDING';
+export type EdgeType = 'HAS_REQUIREMENT' | 'CHECKED_BY' | 'RAISED' | 'EVIDENCED_BY' | 'REFINES' | 'DEPENDS_ON';
+export interface TraceNode {
+  id: string;
+  type: NodeType;
+  label: string;
+  state: string | null;
+  parent: string | null;
+  componentRef: string | null;
+}
+export interface TraceEdge {
+  source: string;
+  target: string;
+  type: EdgeType;
+}
+export interface TraceGraph {
+  nodes: TraceNode[];
+  edges: TraceEdge[];
+}
+export type TimelineType = 'INSPECTION' | 'FINDING' | 'ACTION' | 'REVIEW' | 'TEST_RUN' | 'IMPORT' | 'OTHER';
+export interface TimelineEvent {
+  id: string;
+  at: string;
+  type: TimelineType;
+  actor: string | null;
+  actorName: string | null;
+  summary: string;
+  recordRef: string;
+  findingRef: string | null;
+  componentRef: string | null;
+  assetRef: string | null;
+  seeded: boolean;
+}

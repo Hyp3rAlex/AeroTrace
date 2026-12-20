@@ -91,3 +91,9 @@ details ul {
     border-left: 1px solid var(--line);
   }
 }
+
+.links {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+}

@@ -64,7 +64,9 @@
       <li class="done">
         <h2>Requirement</h2>
         <p class="line">
-          <strong>{{ f.requirement.title }}</strong><span class="ref">{{ f.requirement.ref }}</span>
+          <strong>{{ f.requirement.title }}</strong><a class="ref" routerLink="/traceability" [queryParams]="{ ref: f.requirement.ref }">{{
+            f.requirement.ref
+          }}</a>
         </p>
         <p>{{ f.requirement.acceptanceCriteria }}</p>
         <p class="muted">{{ f.requirement.description }}</p>

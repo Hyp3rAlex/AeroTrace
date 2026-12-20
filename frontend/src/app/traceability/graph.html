@@ -1,0 +1,211 @@
+<div class="page">
+  <header>
+    <div>
+      <h1>Traceability graph</h1>
+      <p class="muted">Every line is a stored relation. Select a record to follow its connections.</p>
+    </div>
+    <a class="btn" routerLink="/traceability">Open matrix</a>
+  </header>
+
+  <form class="filters" (submit)="$event.preventDefault()">
+    <input
+      type="search"
+      class="input"
+      maxlength="100"
+      aria-label="Find a record"
+      placeholder="Find a record"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+    <select class="input" aria-label="Scope" (change)="scope.set($any($event.target).value)">
+      <option value="ASSET" [selected]="scope() === 'ASSET'">Assets and inspections</option>
+      <option value="SOFTWARE" [selected]="scope() === 'SOFTWARE'">Software and tests</option>
+      <option value="ALL" [selected]="scope() === 'ALL'">Everything</option>
+    </select>
+    <label class="check"
+      ><input
+        type="checkbox"
+        [checked]="connectedOnly()"
+        [disabled]="!selected()"
+        (change)="connectedOnly.set($any($event.target).checked)"
+      />
+      Only records near the selection</label
+    >
+    <div class="views" role="group" aria-label="Presentation">
+      <button type="button" class="btn" [attr.aria-pressed]="view() !== 'table'" (click)="show(null)">Graph</button>
+      <button type="button" class="btn" [attr.aria-pressed]="view() === 'table'" (click)="show('table')">Table</button>
+    </div>
+  </form>
+
+  @if (graph.error(); as e) {
+    <app-load-error [error]="e" (retry)="graph.reload()" />
+  } @else if (graph.hasValue()) {
+    @if (focus() && !selected()) {
+      <p class="notice">
+        The record {{ focus() }} is not part of the graph.
+        <button type="button" class="underline" (click)="select(null)">Clear selection</button>
+      </p>
+    }
+    <div class="split" [class.open]="selected()">
+      @if (view() === 'table') {
+        <table>
+          <caption class="sr-only">
+            Connections between records
+          </caption>
+          <thead>
+            <tr>
+              <th>From</th>
+              <th>Relation</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of visible().edges; track e.source + e.type + e.target) {
+              @if (!matches() || matches()!.has(e.source) || matches()!.has(e.target)) {
+                <tr>
+                  @for (id of [e.source, e.target]; track id; let first = $first) {
+                    @let n = byId().get(id)!;
+                    <td>
+                      <button type="button" class="underline" (click)="select(id)">{{ name(n) }}</button><span class="muted">{{
+                        n.type === 'TEST' ? nodeType[n.type] : n.label
+                      }}</span>
+                    </td>
+                    @if (first) {
+                      <td>{{ edgeType[e.type].forward }}</td>
+                    }
+                  }
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="stage">
+          <div
+            class="viewport"
+            #viewport
+            tabindex="0"
+            role="region"
+            aria-label="Graph, scrollable"
+            (wheel)="wheel($event)"
+            (pointerdown)="pan($event)"
+          >
+            <div class="sheet" [style.width.px]="layout().width * zoom()" [style.height.px]="layout().height * zoom()">
+              <div class="scaled" [style.transform]="'scale(' + zoom() + ')'">
+                <svg [attr.width]="layout().width" [attr.height]="layout().height" aria-hidden="true">
+                  <defs>
+                    <marker
+                      id="tip"
+                      viewBox="0 0 8 8"
+                      refX="8"
+                      refY="4"
+                      markerWidth="9"
+                      markerHeight="9"
+                      markerUnits="userSpaceOnUse"
+                      orient="auto"
+                    >
+                      <path d="M0,0 L8,4 L0,8 z" />
+                    </marker>
+                  </defs>
+                  @for (e of layout().edges; track e.source + e.type + e.target) {
+                    <path
+                      [attr.d]="e.path"
+                      [class.between]="e.type === 'REFINES' || e.type === 'DEPENDS_ON'"
+                      [class.hot]="e.source === selected()?.id || e.target === selected()?.id"
+                      [class.dim]="dimmed(e.source) || dimmed(e.target)"
+                      marker-end="url(#tip)"
+                    />
+                  }
+                </svg>
+                @for (n of layout().nodes; track n.id) {
+                  @let s = state(n);
+                  <button
+                    type="button"
+                    class="node"
+                    [class]="n.type.toLowerCase()"
+                    [class.dim]="dimmed(n.id)"
+                    [attr.aria-pressed]="n.id === selected()?.id"
+                    [attr.aria-label]="
+                      nodeType[n.type] + ' ' + name(n) + (n.type === 'TEST' ? '' : ', ' + n.label) + (s ? ', ' + s.label : '')
+                    "
+                    [style.left.px]="n.x"
+                    [style.top.px]="n.y"
+                    [title]="n.type === 'TEST' ? n.id : n.label"
+                    (click)="select(n.id === selected()?.id ? null : n.id)"
+                  >
+                    <span class="top"
+                      ><span class="ref">{{ n.type === 'TEST' ? 'Test' : n.id }}</span>
+                      @if (s) {
+                        <app-status [state]="s" />
+                      }
+                    </span>
+                    <span class="label">{{ n.label }}</span>
+                  </button>
+                } @empty {
+                  <p class="muted none">No record matches.</p>
+                }
+              </div>
+            </div>
+          </div>
+          <footer>
+            <ul class="legend" aria-label="Legend">
+              <li class="component">Component</li>
+              <li class="requirement">Requirement</li>
+              <li class="inspection">Inspection or test</li>
+              <li class="finding">Finding</li>
+              <li class="line">Evidence chain</li>
+              <li class="line between">Relation between requirements</li>
+            </ul>
+            <div class="zoom">
+              <button type="button" class="btn" aria-label="Zoom out" (click)="zoomBy(1 / 1.2)">
+                <svg lucideMinus aria-hidden="true"></svg>
+              </button>
+              <output aria-label="Zoom">{{ (zoom() * 100).toFixed(0) }} %</output>
+              <button type="button" class="btn" aria-label="Zoom in" (click)="zoomBy(1.2)">
+                <svg lucidePlus aria-hidden="true"></svg>
+              </button>
+              <button type="button" class="btn" (click)="fit()">Fit</button>
+            </div>
+          </footer>
+        </div>
+      }
+      @if (selected(); as n) {
+        @let s = state(n);
+        <aside aria-label="Selected record">
+          <p class="row">
+            <span class="muted">{{ nodeType[n.type] }}</span>
+            @if (s) {
+              <app-status [state]="s" />
+            }
+          </p>
+          <h2>
+            {{ n.type === 'TEST' ? n.label : n.id }}
+          </h2>
+          @if (n.type !== 'TEST') {
+            <p>{{ n.label }}</p>
+          }
+          @if (target(n); as t) {
+            <a class="btn" [routerLink]="t.path" [queryParams]="t.params"
+              >Open {{ n.type === 'TEST' ? 'test run' : nodeType[n.type].toLowerCase() }}</a
+            >
+          }
+          <h3>Connections</h3>
+          <ul>
+            @for (c of connections(); track $index) {
+              <li>
+                <span class="muted">{{ c.text }}</span>&ngsp;<button type="button" class="underline" (click)="select(c.node.id)">
+                  {{ name(c.node) }}
+                </button>
+              </li>
+            } @empty {
+              <li class="muted">This record has no connections yet.</li>
+            }
+          </ul>
+          <button type="button" class="btn btn-quiet" (click)="select(null)">Clear selection</button>
+        </aside>
+      }
+    </div>
+  } @else {
+    <p class="muted">Loading graph</p>
+  }
+</div>

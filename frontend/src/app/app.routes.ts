@@ -31,6 +31,21 @@ export const routes: Routes = [
         title: 'Software verification | AeroTrace',
         loadComponent: () => import('./verification/verification').then((m) => m.Verification),
       },
+      {
+        path: 'traceability',
+        title: 'Traceability | AeroTrace',
+        loadComponent: () => import('./traceability/matrix').then((m) => m.TraceabilityMatrix),
+      },
+      {
+        path: 'traceability/graph',
+        title: 'Traceability graph | AeroTrace',
+        loadComponent: () => import('./traceability/graph').then((m) => m.TraceabilityGraph),
+      },
+      {
+        path: 'timeline',
+        title: 'Timeline | AeroTrace',
+        loadComponent: () => import('./traceability/timeline').then((m) => m.Timeline),
+      },
       { path: 'audit', title: 'Audit log | AeroTrace', loadComponent: () => import('./shell/audit-log').then((m) => m.AuditLog) },
     ],
   },

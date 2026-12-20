@@ -1,0 +1,93 @@
+<div class="page" [class.open]="!!ref()">
+  <header>
+    <div>
+      <h1>Requirements and evidence</h1>
+      <p class="muted">
+        Asset and process requirements are checked by inspections, software requirements by automated tests.
+        @if (shown()?.referenceVersion; as v) {
+          Software results count for version <span class="ref">{{ v.slice(0, 7) }}</span>,
+          {{ shown()?.referenceIsRunningApp ? 'which is running now' : 'the newest one tested' }}.
+        }
+      </p>
+    </div>
+    <a class="btn" routerLink="/traceability/graph">Open graph</a>
+  </header>
+
+  <form class="filters" (submit)="$event.preventDefault()">
+    <input
+      type="search"
+      class="input"
+      maxlength="100"
+      aria-label="Search requirements"
+      placeholder="Requirement, component, inspection or test"
+      [value]="q() ?? ''"
+      (input)="filter({ q: $any($event.target).value || null })"
+    />
+    <select class="input" aria-label="Filter by category" (change)="filter({ category: $any($event.target).value || null })">
+      <option value="">All categories</option>
+      @for (c of categories; track c.value) {
+        <option [value]="c.value" [selected]="c.value === category()">{{ c.label }}</option>
+      }
+    </select>
+  </form>
+
+  @if (matrix.error(); as e) {
+    <app-load-error [error]="e" (retry)="matrix.reload()" />
+  } @else if (shown(); as m) {
+    <div class="states" role="group" aria-label="Filter by evidence status">
+      @for (s of statuses; track s) {
+        <button type="button" [attr.aria-pressed]="status() === s" (click)="filter({ status: status() === s ? null : s })">
+          <app-status [state]="statusView[s]" /><span class="count">{{ m.counts[s] }}</span>
+        </button>
+      }
+    </div>
+    <div class="split">
+      @if (m.items.length) {
+        <table [attr.aria-busy]="matrix.isLoading()">
+          <thead>
+            <tr>
+              <th>Requirement</th>
+              <th>Category</th>
+              <th>Evidence</th>
+              <th>Newest result</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of m.items; track r.ref) {
+              <tr [class.on]="r.ref === ref()">
+                <td>
+                  <a
+                    [routerLink]="[]"
+                    [queryParams]="{ ref: r.ref }"
+                    queryParamsHandling="merge"
+                    [attr.aria-current]="r.ref === ref() ? 'true' : null"
+                    ><span class="ref">{{ r.ref }}</span
+                    ><strong>{{ r.title }}</strong></a
+                  >
+                </td>
+                <td>{{ categoryLabel[r.category] }}</td>
+                <td>{{ evidenceText(r) }}</td>
+                <td>{{ (newest(r) | date: 'd MMM y') ?? 'None' }}</td>
+                <td><app-status [state]="statusView[r.status]" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="notice">
+          No requirement matches these filters.
+          <button type="button" class="underline" (click)="filter({ q: null, category: null, status: null })">Clear filters</button>
+        </p>
+      }
+      @if (ref(); as selected) {
+        <aside aria-label="Selected requirement">
+          <button type="button" class="btn btn-quiet close" (click)="filter({ ref: null })">Close details</button>
+          <app-requirement-panel [ref]="selected" (changed)="matrix.reload()" />
+        </aside>
+      }
+    </div>
+  } @else {
+    <p class="muted">Loading requirements</p>
+  }
+</div>
