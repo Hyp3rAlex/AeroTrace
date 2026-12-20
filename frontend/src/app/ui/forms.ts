@@ -4,7 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { COMMAND, SEVERITY, isoDate } from '../core/labels';
-import { Action, Command, FindingDetail, FindingInput, Inspection, Requirement, User } from '../core/models';
+import { Action, Command, FindingDetail, FindingInput, Inspection, Requirement, TransitionInput, User } from '../core/models';
 import { FieldSpec, FieldValue, FormDialog, FormDialogData } from './form-dialog';
 
 type Values = Record<string, FieldValue>;
@@ -110,10 +110,10 @@ export class Forms {
   }
 
   /** Steps that need a note open a dialog; starting work does not. */
-  transition(finding: FindingDetail, command: Command): Promise<FindingDetail | undefined> {
+  async transition(finding: FindingDetail, command: Command): Promise<FindingDetail | undefined> {
     const { label, note } = COMMAND[command];
-    const send = (text: string | null, evidence: string | null) =>
-      this.api.transition(finding.ref, { command, version: finding.version, note: text, evidenceInspectionRef: evidence });
+    const send = (text: string | null, evidence: string | null, followUp: TransitionInput['followUp'] = null) =>
+      this.api.transition(finding.ref, { command, version: finding.version, note: text, evidenceInspectionRef: evidence, followUp });
     if (!note) return firstValueFrom(send(null, null));
     const fields: FieldSpec[] = [{ key: 'note', label: note, type: 'textarea', maxLength: 1000 }];
     if (command === 'SUBMIT') {
@@ -128,11 +128,32 @@ export class Forms {
         })),
       });
     }
+    if (command === 'REJECT') {
+      fields.push(
+        {
+          key: 'followUp',
+          label: 'Follow-up action',
+          type: 'textarea',
+          required: false,
+          maxLength: 1000,
+          hint: 'Adds a mandatory corrective action. The next submission has to wait for it.',
+        },
+        { ...(await this.ownerField(finding.owner.username)), label: 'Owner of the follow-up' },
+        { key: 'dueDate', label: 'Follow-up due', type: 'date', value: isoDate(7), min: isoDate() },
+      );
+    }
     return this.open<FindingDetail>({
       title: `${label}: ${finding.ref}`,
       submitLabel: label,
       fields,
-      submit: (v) => send(String(v['note']), v['evidence'] ? String(v['evidence']) : null),
+      submit: (v) => {
+        const description = String(v['followUp'] ?? '').trim();
+        return send(
+          String(v['note']),
+          v['evidence'] ? String(v['evidence']) : null,
+          description ? { description, owner: String(v['owner']), dueDate: String(v['dueDate']) } : null,
+        );
+      },
     });
   }
 

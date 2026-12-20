@@ -4,7 +4,8 @@
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@angular/cdk/overlay-prebuilt.css';
 
-:root {
+:root,
+[data-theme='light'] {
   --canvas: #e6e9ea;
   --surface: #fbfcfc;
   --sunken: #f0f2f3;
@@ -31,7 +32,7 @@
   color-scheme: light;
 }
 /* The same roles on graphite. The 3D stage is identical in both themes. */
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   --canvas: #1c2125;
   --surface: #262c31;
   --sunken: #20262a;
@@ -233,6 +234,29 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+@page {
+  size: A4;
+  margin: 16mm 15mm 18mm;
+  @bottom-left {
+    content: 'AeroTrace, synthetic demonstration data';
+    font:
+      8pt 'Geist Variable',
+      sans-serif;
+  }
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font:
+      8pt 'Geist Variable',
+      sans-serif;
+  }
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
   }
 }
 

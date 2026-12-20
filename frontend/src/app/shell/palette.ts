@@ -174,6 +174,7 @@ export class Palette {
       page('Assets', '/assets'),
       page('Findings', '/findings'),
       page('Overdue findings', '/findings?overdue=true'),
+      page('Reviews', '/reviews'),
       page('Requirements and evidence', '/traceability'),
       page('Traceability graph', '/traceability/graph'),
       page('Timeline', '/timeline'),

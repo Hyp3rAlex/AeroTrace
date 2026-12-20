@@ -100,6 +100,8 @@ export interface Action {
   dueDate: string;
   completionNote: string | null;
   completedAt: string | null;
+  /** review that asked for this action when it rejected the evidence */
+  requestedByReview: string | null;
 }
 export interface Review {
   ref: string;
@@ -111,6 +113,29 @@ export interface Review {
   outcome: 'APPROVED' | 'REJECTED' | null;
   comment: string | null;
   decidedAt: string | null;
+}
+export type ReviewOutcome = NonNullable<Review['outcome']>;
+export interface ReviewSummary {
+  ref: string;
+  /** null while the review waits for a decision */
+  outcome: ReviewOutcome | null;
+  finding: FindingSummary;
+  requirementRef: string;
+  submittedBy: User;
+  submittedAt: string;
+  reviewer: User | null;
+  decidedAt: string | null;
+}
+export interface ReviewDetail {
+  review: ReviewSummary;
+  finding: FindingDetail;
+}
+/** One finding with its whole chain, read for a printed record. */
+export interface Packet {
+  generatedAt: string;
+  generatedBy: User;
+  applicationVersion: string | null;
+  finding: FindingDetail;
 }
 export interface CommandOption {
   command: Command;
@@ -170,6 +195,7 @@ export interface TransitionInput {
   version: number;
   note: string | null;
   evidenceInspectionRef: string | null;
+  followUp?: { description: string; owner: string; dueDate: string } | null;
 }
 
 export type RunStatus = 'PASSED' | 'FAILED' | 'INCOMPLETE';

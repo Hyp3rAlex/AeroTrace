@@ -7,6 +7,7 @@ import {
   FindingStatus,
   NodeType,
   RequirementCategory,
+  ReviewOutcome,
   Role,
   RunSource,
   RunStatus,
@@ -36,6 +37,12 @@ export const FINDING_STATUS: Record<FindingStatus, { label: string; tone: Tone }
   IN_PROGRESS: { label: 'In progress', tone: 'warn' },
   AWAITING_VERIFICATION: { label: 'Awaiting verification', tone: 'info' },
   RESOLVED: { label: 'Resolved', tone: 'ok' },
+};
+/** `PENDING` stands for a review without an outcome. */
+export const REVIEW_STATE: Record<ReviewOutcome | 'PENDING', StatusView> = {
+  PENDING: { label: 'Waiting for review', tone: 'info' },
+  APPROVED: { label: 'Approved', tone: 'ok' },
+  REJECTED: { label: 'Rejected', tone: 'bad' },
 };
 export const SEVERITY: Record<Severity, string> = { MINOR: 'Minor', MAJOR: 'Major', CRITICAL: 'Critical' };
 export const ROLE: Record<Role, string> = { ENGINEER: 'Engineer', REVIEWER: 'Reviewer', ADMIN: 'Administrator' };
