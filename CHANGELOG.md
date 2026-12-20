@@ -3,6 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified scope.
 
 ## [Unreleased]
+### Added
+- Verification Center: import of real JUnit and JaCoCo reports with provenance, run history, pipeline, test details,
+  coverage with denominators and comparison of runs.
+- `scripts/verify.sh` runs every local check and records the result, `scripts/demo.sh` starts the demo.
+- CI collects the same evidence and has one gate job.
+- Contribution workflow, issue and pull request templates.
 
 ## [0.1.0] - 2026-12-20
 ### Added
