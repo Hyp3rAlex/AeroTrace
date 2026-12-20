@@ -13,6 +13,7 @@ import dev.aerotrace.identity.CurrentUser;
 import dev.aerotrace.identity.UserAccount;
 import dev.aerotrace.identity.UserView;
 import dev.aerotrace.quality.QualityRequests.AddAction;
+import dev.aerotrace.quality.QualityRequests.FollowUp;
 import dev.aerotrace.quality.QualityRequests.RaiseFinding;
 import dev.aerotrace.quality.QualityRequests.RecordInspection;
 import dev.aerotrace.quality.QualityRequests.Transition;
@@ -159,6 +160,14 @@ class FindingService {
 
         FindingWorkflow.evaluate(req.command(), actor.getRole(), context(finding, actor, own, history, evidence)).orThrow();
         requireVersion(finding, req.version());
+        UserAccount followUpOwner = null;
+        if (req.followUp() != null) {
+            if (req.command() != FindingCommand.REJECT) {
+                throw ApiException.invalid("A follow-up action belongs to a rejection.");
+            }
+            requireNotPast(req.followUp().dueDate());
+            followUpOwner = currentUser.assignable(req.followUp().owner());
+        }
         String note = req.note() == null ? "" : req.note().strip();
         if (req.command() != FindingCommand.START && note.isEmpty()) {
             throw ApiException.invalid("Add a note that explains this step.");
@@ -185,7 +194,20 @@ class FindingService {
         finding.moveTo(req.command().to, now);
         findings.flush();
         audit.record(actor, "FINDING_" + req.command(), "FINDING", ref, ref, summary);
+        if (req.followUp() != null) {
+            addFollowUp(finding, history.getLast(), req.followUp(), followUpOwner, actor, now); // the pending review is always the newest
+        }
         return detail(finding, actor);
+    }
+
+    private void addFollowUp(Finding finding, TechnicalReview review, FollowUp req, UserAccount owner, UserAccount actor,
+                             Instant now) {
+        CorrectiveAction action = new CorrectiveAction(ref("CA", actions.nextRef()), finding, req.description().strip(), true,
+                owner, req.dueDate(), now);
+        action.requestedBy(review);
+        actions.save(action);
+        audit.record(actor, "ACTION_ADDED", "ACTION", action.getRef(), finding.getRef(),
+                "Follow-up action " + action.getRef() + " requested by " + review.getRef());
     }
 
     @Transactional(readOnly = true)
