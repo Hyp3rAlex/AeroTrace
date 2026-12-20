@@ -14,3 +14,5 @@ frontend/playwright-report/
 *.iml
 .DS_Store
 *:Zone.Identifier
+__pycache__/
+/evidence/
