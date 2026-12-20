@@ -49,24 +49,33 @@
       </p>
       <p class="muted">{{ check.requirement.acceptanceCriteria }}</p>
       @if (latest) {
-        @if (latest.measuredValue !== null) {
-          <app-tolerance-gauge
-            [value]="latest.measuredValue"
-            [min]="check.requirement.minValue"
-            [max]="check.requirement.maxValue"
-            [unit]="latest.unit"
-          />
-        }
-        <p>
-          <b [class.pass]="latest.outcome === 'PASS'" [class.fail]="latest.outcome === 'FAIL'">{{
-            latest.outcome === 'PASS' ? 'Passed' : 'Failed'
-          }}</b>
-          on {{ latest.performedOn | date: 'd MMM y' }} by {{ latest.inspector.displayName }}
-          <span class="ref muted">{{ latest.ref }}</span>
-        </p>
-        <p class="muted">{{ latest.observation }}</p>
+        <div class="result">
+          <p class="line">
+            <app-status [state]="latest.outcome === 'PASS' ? passed : failed" /><span class="ref">{{ latest.ref }}</span>
+          </p>
+          @if (latest.measuredValue !== null) {
+            <app-tolerance-gauge
+              [value]="latest.measuredValue"
+              [min]="check.requirement.minValue"
+              [max]="check.requirement.maxValue"
+              [unit]="latest.unit"
+            />
+            <dl>
+              <dt>Measured</dt>
+              <dd>{{ latest.measuredValue }} {{ latest.unit }}</dd>
+              @if (margin(latest, check.requirement); as m) {
+                <dt>Margin</dt>
+                <dd>{{ m }}</dd>
+              }
+            </dl>
+          } @else {
+            <p>{{ numeric(check.requirement) ? 'No measured value was recorded.' : 'Checked by eye, so there is no measured value.' }}</p>
+          }
+          <p class="muted">{{ latest.observation }}</p>
+          <p class="muted">{{ latest.performedOn | date: 'd MMM y' }}, {{ latest.inspector.displayName }}</p>
+        </div>
       } @else {
-        <p>Not inspected yet.</p>
+        <p class="result"><app-status component="INSPECTION_DUE" /> Not inspected yet.</p>
       }
       @if (session.isEngineer()) {
         <p class="actions">

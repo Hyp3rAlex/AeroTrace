@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page" [class.open]="!!preview()">
   <h1>Findings</h1>
   <form class="filters" (submit)="$event.preventDefault()">
     <div class="field grow">
@@ -31,40 +31,81 @@
         }
       </select>
     </div>
+    <div class="field">
+      <label for="owner">Owner</label>
+      <select id="owner" class="input" (change)="filter({ owner: $any($event.target).value || null })">
+        <option value="">All</option>
+        @for (u of users.value(); track u.username) {
+          <option [value]="u.username" [selected]="u.username === owner()">{{ u.displayName }}</option>
+        }
+      </select>
+    </div>
+    <label class="check"
+      ><input
+        type="checkbox"
+        [checked]="overdue() === 'true'"
+        (change)="filter({ overdue: $any($event.target).checked ? 'true' : null })"
+      />
+      Overdue only</label
+    >
   </form>
 
   @if (findings.error(); as e) {
     <app-load-error [error]="e" (retry)="findings.reload()" />
   } @else if (shown(); as list) {
     @if (list.items.length) {
-      <table [attr.aria-busy]="findings.isLoading()">
-        <thead>
-          <tr>
-            <th [attr.aria-sort]="ariaSort('ref')"><button type="button" (click)="sortBy('ref')">Reference</button></th>
-            <th [attr.aria-sort]="ariaSort('title')"><button type="button" (click)="sortBy('title')">Finding</button></th>
-            <th>Status</th>
-            <th>Severity</th>
-            <th>Owner</th>
-            <th [attr.aria-sort]="ariaSort('dueDate')"><button type="button" (click)="sortBy('dueDate')">Due</button></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (f of list.items; track f.ref) {
+      <div class="split">
+        <table [attr.aria-busy]="findings.isLoading()">
+          <thead>
             <tr>
-              <td>
-                <a class="ref" [routerLink]="['/findings', f.ref]">{{ f.ref }}</a>
-              </td>
-              <td>
-                <strong>{{ f.title }}</strong><span class="muted">{{ f.component.name }}, {{ f.asset.name }}</span>
-              </td>
-              <td><app-status [finding]="f.status" /></td>
-              <td>{{ severityLabel[f.severity] }}</td>
-              <td>{{ f.owner.displayName }}</td>
-              <td [class.overdue]="f.overdue">{{ f.dueDate | date: 'd MMM y' }}{{ f.overdue ? ' (overdue)' : '' }}</td>
+              <th [attr.aria-sort]="ariaSort('ref')"><button type="button" (click)="sortBy('ref')">Reference</button></th>
+              <th [attr.aria-sort]="ariaSort('title')"><button type="button" (click)="sortBy('title')">Finding</button></th>
+              <th>Status</th>
+              <th [attr.aria-sort]="ariaSort('severity')"><button type="button" (click)="sortBy('severity')">Severity</button></th>
+              <th>Owner</th>
+              <th [attr.aria-sort]="ariaSort('dueDate')"><button type="button" (click)="sortBy('dueDate')">Due</button></th>
+              <th class="wide" [attr.aria-sort]="ariaSort('updatedAt')">
+                <button type="button" (click)="sortBy('updatedAt')">Changed</button>
+              </th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (f of list.items; track f.ref) {
+              <tr [class.on]="f.ref === preview()" (click)="rowClick($event, f.ref)">
+                <td>
+                  <a class="ref" [routerLink]="['/findings', f.ref]">{{ f.ref }}</a>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="title"
+                    [attr.aria-expanded]="f.ref === preview()"
+                    (click)="select(f.ref === preview() ? null : f.ref)"
+                  >
+                    {{ f.title }}</button><span class="muted">{{ f.component.name }}, {{ f.asset.name }}</span>
+                </td>
+                <td><app-status [finding]="f.status" /></td>
+                <td><app-severity [value]="f.severity" /></td>
+                <td>{{ f.owner.displayName }}</td>
+                <td [class.overdue]="f.overdue">
+                  @if (f.status === 'RESOLVED') {
+                    <span class="muted">Closed</span>
+                  } @else {
+                    {{ f.dueDate | date: 'd MMM y' }}{{ f.overdue ? ' (overdue)' : '' }}
+                  }
+                </td>
+                <td class="wide">{{ f.updatedAt | date: 'd MMM y' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (preview(); as ref) {
+          <aside aria-label="Finding preview">
+            <button type="button" class="btn btn-quiet close" (click)="select(null)">Close preview</button>
+            <app-finding-preview [ref]="ref" />
+          </aside>
+        }
+      </div>
       <footer>
         <button type="button" class="btn" [disabled]="list.page === 0" (click)="filter({ page: '' + (list.page - 1) })">Previous</button>
         <button
@@ -80,7 +121,7 @@
     } @else {
       <p class="notice">
         No finding matches these filters.
-        <button type="button" class="underline" (click)="filter({ q: null, status: null, severity: null })">Clear filters</button>
+        <button type="button" class="underline" (click)="clear()">Clear filters</button>
       </p>
     }
   } @else {

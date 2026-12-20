@@ -1,5 +1,5 @@
 .page {
-  max-width: 1180px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 28px 20px 48px;
   display: grid;
@@ -11,7 +11,7 @@
   gap: 12px;
 }
 .filters .field {
-  min-width: 170px;
+  min-width: 150px;
 }
 .grow {
   flex: 1 1 260px;
@@ -36,6 +36,7 @@ th button {
 }
 th button {
   width: 100%;
+  white-space: nowrap;
   text-align: left;
   font-weight: 500;
 }
@@ -53,12 +54,59 @@ td {
   border-top: 1px solid var(--line);
   vertical-align: top;
 }
-td strong {
+td .muted {
+  display: block;
+}
+.title {
   display: block;
   font-weight: 500;
+  text-align: left;
+}
+.title:hover {
+  color: var(--aero);
+  text-decoration: underline;
+}
+.split {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.open .split {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+.open .wide {
+  display: none;
+}
+aside {
+  display: grid;
+  gap: 4px;
+  animation: reveal 200ms var(--ease);
+}
+.close {
+  justify-self: end;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: 36px;
+}
+tbody tr {
+  cursor: pointer;
 }
 tbody tr:hover {
   background: var(--sunken);
+}
+tbody tr.on {
+  background: var(--aero-tint);
+  box-shadow: inset 3px 0 0 var(--aero);
 }
 .overdue {
   color: var(--bad);
@@ -68,6 +116,17 @@ footer {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+@media (max-width: 1100px) {
+  .open .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    order: -1;
+  }
+  .wide {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   thead {

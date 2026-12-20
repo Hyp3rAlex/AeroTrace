@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { signedIn } from './core/session';
+import { openFirstAsset } from './workspace/first-asset';
 
 export const routes: Routes = [
   { path: 'sign-in', title: 'Sign in | AeroTrace', loadComponent: () => import('./shell/sign-in').then((m) => m.SignIn) },
@@ -8,8 +9,14 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'assets/AT-0042' },
-      { path: 'assets', pathMatch: 'full', redirectTo: 'assets/AT-0042' },
+      { path: '', pathMatch: 'full', redirectTo: 'assets' },
+      {
+        path: 'assets',
+        pathMatch: 'full',
+        title: 'Assets | AeroTrace',
+        canActivate: [openFirstAsset],
+        loadComponent: () => import('./workspace/no-assets').then((m) => m.NoAssets),
+      },
       { path: 'assets/:ref', title: 'Assets | AeroTrace', loadComponent: () => import('./workspace/workspace').then((m) => m.Workspace) },
       {
         path: 'findings',
