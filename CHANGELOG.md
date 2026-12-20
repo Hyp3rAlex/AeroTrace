@@ -3,6 +3,8 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified scope.
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-20
 ### Added
 - Verification Center: import of real JUnit and JaCoCo reports with provenance, run history, pipeline, test details,
   coverage with denominators and comparison of runs.
@@ -11,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 - Requirements matrix with gaps and outdated evidence, traceability graph with table view, engineering timeline.
 - Software requirements of AeroTrace linked to its automated tests.
 - Contribution workflow, issue and pull request templates.
+### Fixed
+- The main menu no longer widens the page on phones.
 
 ## [0.1.0] - 2026-12-20
 ### Added
