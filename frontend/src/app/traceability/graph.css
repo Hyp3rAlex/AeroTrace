@@ -108,7 +108,7 @@ svg path.hot {
     box-shadow 150ms var(--ease);
 }
 .node:hover {
-  box-shadow: 0 2px 8px rgb(28 35 39 / 0.16);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 .node[aria-pressed='true'] {
   border-color: var(--aero);

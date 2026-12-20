@@ -256,6 +256,14 @@ export interface RunComparison {
   coverage: Coverage[];
 }
 
+export type HitType = 'ASSET' | 'COMPONENT' | 'REQUIREMENT' | 'FINDING' | 'TEST_RUN';
+export interface Hit {
+  type: HitType;
+  ref: string;
+  title: string;
+  parent: string | null;
+}
+
 export type RequirementCategory = 'ASSET' | 'PROCESS' | 'SOFTWARE';
 export type EvidenceStatus = 'FAILED' | 'STALE' | 'NOT_RUN' | 'UNVERIFIED' | 'PASSED' | 'NOT_APPLICABLE';
 export type EvidenceCheck = 'PASSED' | 'FAILED' | 'STALE' | 'MISSING';
