@@ -26,6 +26,9 @@ server:
         http-only: true
         same-site: lax
         secure: ${AEROTRACE_SECURE_COOKIE:false}
+aerotrace:
+  # commit the running application was built from, empty when unknown
+  revision: ${AEROTRACE_REVISION:}
 management:
   endpoints:
     web:

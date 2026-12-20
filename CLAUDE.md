@@ -7,6 +7,7 @@ Engineering assurance and traceability demonstrator (synthetic civil data only).
 - Whole demo: `cp .env.example .env && docker compose up -d --build --wait`, then http://localhost:8088
 - Backend tests and coverage gate: `cd backend && JAVA_HOME=$(ls -d ~/.jdks/jdk-21*) ./mvnw verify` (needs Docker)
 - Frontend: `cd frontend && npx ng test --watch=false`, `npx ng build`, `npm run format`
+- Every check plus evidence file: `scripts/verify.sh [--import]`; demo stack: `scripts/demo.sh`
 - End to end, isolated stack: `scripts/e2e.sh [filter]`
 - Development: `docker compose up -d --wait db`, `scripts/dev-api.sh`, `cd frontend && npx ng serve` (port 4200)
 

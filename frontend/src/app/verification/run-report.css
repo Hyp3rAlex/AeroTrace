@@ -1,0 +1,256 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+article {
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+article > * {
+  padding: 18px 20px;
+  min-width: 0;
+}
+article > * + * {
+  border-top: 1px solid var(--line);
+}
+header,
+section {
+  display: grid;
+  gap: 12px;
+}
+.title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+h2 .ref {
+  font-size: 16px;
+  margin-right: 8px;
+}
+.big {
+  font-size: 16px;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  font-size: 13px;
+}
+.facts dt {
+  color: var(--ink-2);
+}
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+/* pipeline: a rail with one node per stage; solid where evidence exists, dashed where nothing ran */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  row-gap: 18px;
+}
+.pipeline li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  padding: 18px 12px 0 0;
+  font-size: 12.5px;
+  --tone: var(--idle);
+}
+.pipeline li::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--tone);
+  transform-origin: left;
+  animation: draw 260ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.pipeline li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--tone);
+}
+.pipeline li.idle::before {
+  border-top-style: dashed;
+}
+.pipeline li.idle::after {
+  background: var(--surface);
+  border-color: var(--tone);
+}
+.pipeline li.ok {
+  --tone: var(--ok);
+}
+.pipeline li.bad {
+  --tone: var(--bad);
+}
+.pipeline strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.pair section {
+  align-content: start;
+}
+.result {
+  display: grid;
+  grid-template-columns: 130px minmax(60px, 1fr) minmax(130px, auto);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.result strong {
+  display: inline-block;
+  min-width: 58px;
+  font-weight: 600;
+}
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.bar i {
+  min-width: 4px;
+  border-radius: 2px;
+}
+.bar .ok {
+  background: var(--ok);
+}
+.bar .bad {
+  background: var(--bad);
+}
+.bar .idle {
+  background: var(--line-strong);
+}
+.track {
+  background: var(--line);
+  border-radius: 2px;
+}
+.bar .measure {
+  background: var(--aero);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 260px);
+  gap: 8px;
+}
+.tests {
+  border: 1px solid var(--line);
+}
+.tests li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.tests li + li {
+  border-top: 1px solid var(--line);
+}
+.tests li > app-status {
+  min-width: 76px;
+  align-self: start;
+}
+.name {
+  overflow-wrap: anywhere;
+}
+.name .muted {
+  display: block;
+  font-size: 12px;
+}
+.tests .none {
+  display: block;
+}
+details {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+summary h3 {
+  display: inline;
+  color: var(--ink);
+}
+pre {
+  max-height: 260px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  overflow: auto;
+  background: var(--sunken);
+  border-left: 3px solid var(--bad);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.change {
+  display: inline-flex;
+  gap: 8px;
+}
+.compare {
+  max-width: 360px;
+}
+footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+table {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+td,
+th {
+  padding: 5px 12px 5px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+@media (max-width: 1200px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .filters,
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .pipeline {
+    grid-template-columns: 1fr 1fr;
+  }
+}

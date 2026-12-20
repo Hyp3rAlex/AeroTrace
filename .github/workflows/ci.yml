@@ -9,16 +9,32 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Each job reports the outcome of its steps. The evidence job turns them and the original reports into one file, also when
+# a check failed. "gate" is the single result that decides whether a change may be merged.
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults: { run: { working-directory: backend } }
+    outputs:
+      build: ${{ steps.build.outcome }}
+      unit: ${{ steps.unit.outcome }}
+      integration: ${{ steps.integration.outcome }}
+      coverage: ${{ steps.coverage.outcome }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21', cache: maven }
-      # unit tests, integration tests on real PostgreSQL (Testcontainers) and the JaCoCo gate
-      - run: ./mvnw -B verify
+      - id: build
+        run: ./mvnw -B -q test-compile
+      - id: unit
+        run: ./mvnw -B test
+      # real PostgreSQL through Testcontainers
+      - id: integration
+        run: ./mvnw -B verify -DskipUnitTests=true -Djacoco.haltOnFailure=false
+      - id: coverage
+        run: ./mvnw -B jacoco:check@gate
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -30,32 +46,99 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: { run: { working-directory: frontend } }
     env: { NG_CLI_ANALYTICS: 'false' }
+    outputs:
+      build: ${{ steps.build.outcome }}
+      tests: ${{ steps.tests.outcome }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run format:check
-      - run: npx ng test --watch=false
-      - run: npx ng build
+      - id: tests
+        run: npx ng test --watch=false --reporters=default --reporters=junit --output-file=test-results/frontend.xml
+      - id: build
+        run: npx ng build
+      - run: python3 ../scripts/tests/test_collect_evidence.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: frontend-reports, path: frontend/test-results/frontend.xml }
 
   e2e:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      images: ${{ steps.images.outcome }}
+      tests: ${{ steps.tests.outcome }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
         working-directory: frontend
-      # builds both images, starts an isolated stack, tests it and removes it
-      - run: scripts/e2e.sh
+      - id: images
+        run: cp .env.example .env && docker compose build
+      # starts an isolated stack, tests it and removes it
+      - id: tests
+        run: scripts/e2e.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-report
+          name: e2e-reports
           path: |
             frontend/test-results/
             frontend/playwright-report/
+
+  evidence:
+    needs: [backend, frontend, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { path: reports }
+      - name: Collect evidence
+        env:
+          # values reach the script as data, never as shell text
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BUILD: ${{ needs.backend.outputs.build == 'success' && needs.frontend.outputs.build || needs.backend.outputs.build }}
+          UNIT: ${{ needs.backend.outputs.unit }}
+          INTEGRATION: ${{ needs.backend.outputs.integration }}
+          COVERAGE: ${{ needs.backend.outputs.coverage }}
+          FRONTEND: ${{ needs.frontend.outputs.tests }}
+          IMAGES: ${{ needs.e2e.outputs.images }}
+          E2E: ${{ needs.e2e.outputs.tests }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/collect_evidence.py --source GITHUB_ACTIONS --environment "GitHub Actions, ubuntu-latest, Node 24, Java 21" \
+            --commit "$SHA" --branch "$BRANCH" --clean true --ci-run-id "$RUN" --ci-run-url "$URL" \
+            --stage "BUILD=$BUILD" --stage "UNIT_TESTS=$UNIT" --stage "INTEGRATION_TESTS=$INTEGRATION" --stage "QUALITY_GATE=$COVERAGE" \
+            --stage "FRONTEND_TESTS=$FRONTEND" --stage "CONTAINER_BUILD=$IMAGES" --stage "E2E_TESTS=$E2E" \
+            --backend-unit reports/backend-reports/surefire-reports --backend-integration reports/backend-reports/failsafe-reports \
+            --jacoco reports/backend-reports/site/jacoco/jacoco.xml --frontend reports/frontend-reports/frontend.xml \
+            --e2e reports/e2e-reports/test-results/junit.xml --out evidence.json | tee -a "$GITHUB_STEP_SUMMARY"
+          test -s evidence.json
+      - uses: actions/upload-artifact@v4
+        with: { name: evidence, path: evidence.json }
+
+  gate:
+    needs: [backend, frontend, e2e, evidence]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every job to have succeeded
+        env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

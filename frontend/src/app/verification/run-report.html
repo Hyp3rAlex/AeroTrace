@@ -1,0 +1,254 @@
+@if (detail.error(); as e) {
+  <app-load-error [error]="e" (retry)="detail.reload()" />
+} @else if (detail.hasValue()) {
+  @let d = detail.value();
+  @let run = d.run;
+  <article [attr.aria-label]="'Verification run ' + run.ref" [attr.aria-busy]="detail.isLoading()">
+    <header>
+      <div class="title">
+        <h2>
+          <span class="ref">{{ run.ref }}</span>
+          {{ latest() ? 'Latest run' : 'Earlier run' }}
+        </h2>
+        <app-status class="big" [state]="runStatus[run.status]" />
+      </div>
+      <p class="headline">
+        {{ run.counts.total }} tests in this run: {{ summary(run.counts) }}.
+        @if (run.status === 'INCOMPLETE') {
+          Nothing failed, but at least one required stage was not run.
+        }
+      </p>
+      <dl class="facts">
+        <div>
+          <dt>Commit</dt>
+          <dd>
+            <span class="ref" [title]="run.commitSha">{{ run.commitSha.slice(0, 10) }}</span> on {{ run.branch }}
+          </dd>
+        </div>
+        <div>
+          <dt>Executed</dt>
+          <dd>{{ run.executedAt | date: 'd MMM y, HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>Source</dt>
+          <dd>
+            @if (run.ciRunUrl) {
+              <a [href]="run.ciRunUrl" target="_blank" rel="noopener noreferrer">{{ runSource[run.source] }}</a>
+            } @else {
+              {{ runSource[run.source] }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Environment</dt>
+          <dd>{{ run.environment }}</dd>
+        </div>
+        <div>
+          <dt>Imported</dt>
+          <dd>{{ d.importedAt | date: 'd MMM y, HH:mm' }} by {{ d.importedBy }}</dd>
+        </div>
+      </dl>
+      @if (!run.workingTreeClean) {
+        <p class="notice">The files had uncommitted changes, so this result cannot be reproduced from the commit alone.</p>
+      }
+      @if (run.matchesRunningApp === false) {
+        <p class="notice">This result belongs to another version than the application you are using now.</p>
+      }
+    </header>
+
+    <section aria-labelledby="pipeline">
+      <h3 id="pipeline">Pipeline</h3>
+      <ol class="pipeline">
+        @for (s of d.stages; track s.stage; let i = $index) {
+          <li [class]="stageStatus[s.status].tone" [style.--i]="i">
+            <strong>{{ stageName[s.stage] }}</strong>
+            <app-status [state]="stageStatus[s.status]" />
+            <span class="muted">{{ s.durationMs === null ? '' : duration(s.durationMs) }}</span>
+            @if (s.detail) {
+              <span class="muted">{{ s.detail }}</span>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+
+    <div class="pair">
+      <section aria-labelledby="results">
+        <h3 id="results">Results by test type</h3>
+        @for (c of categories(); track c.category) {
+          <div class="result">
+            <span>{{ category[c.category] }}</span>
+            <span class="bar" aria-hidden="true">
+              @if (c.passed) {
+                <i class="ok" [style.flex-grow]="c.passed"></i>
+              }
+              @if (c.failed + c.errors) {
+                <i class="bad" [style.flex-grow]="c.failed + c.errors"></i>
+              }
+              @if (c.skipped) {
+                <i class="idle" [style.flex-grow]="c.skipped"></i>
+              }
+            </span>
+            <span class="muted">{{ summary(c) }}</span>
+          </div>
+        } @empty {
+          <p class="muted">This run contains no test reports.</p>
+        }
+      </section>
+      <section aria-labelledby="coverage">
+        <h3 id="coverage">Code coverage</h3>
+        @for (c of run.coverage; track c.scope + c.metric) {
+          <div class="result">
+            <span>{{ c.scope === 'BACKEND' ? 'Backend' : 'Frontend' }} {{ c.metric === 'LINE' ? 'lines' : 'branches' }}</span>
+            <span class="bar track" aria-hidden="true"><i class="measure" [style.width.%]="(c.covered / c.total) * 100"></i></span>
+            <span
+              ><strong>{{ percent(c.covered, c.total) }}</strong> <span class="muted">{{ c.covered }} of {{ c.total }}</span></span
+            >
+          </div>
+        } @empty {
+          <p class="muted">This run contains no coverage report, so coverage is unknown.</p>
+        }
+      </section>
+    </div>
+
+    <section aria-labelledby="tests">
+      <h3 id="tests">Tests</h3>
+      <form class="filters" (submit)="$event.preventDefault()">
+        <input
+          type="search"
+          class="input"
+          maxlength="100"
+          aria-label="Search tests"
+          placeholder="Test or suite name"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+        <select class="input" aria-label="Filter tests by result" [value]="result()" (change)="result.set($any($event.target).value)">
+          <option value="">All results</option>
+          <option value="FAILED,ERROR">Failed</option>
+          <option value="SKIPPED">Skipped</option>
+          <option value="PASSED">Passed</option>
+        </select>
+        <select class="input" aria-label="Filter tests by suite" [value]="suite()" (change)="suite.set($any($event.target).value)">
+          <option value="">All suites</option>
+          @for (c of categories(); track c.category) {
+            <optgroup [label]="category[c.category]">
+              @for (s of c.suites; track s.id) {
+                <option [value]="s.id">{{ s.name }} ({{ s.counts.total }})</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </form>
+      @if (tests.error(); as e) {
+        <app-load-error [error]="e" (retry)="tests.reload()" />
+      } @else if (tests.hasValue()) {
+        <ul class="tests">
+          @for (t of tests.value().items; track $index) {
+            <li>
+              <app-status [state]="testStatus[t.status]" />
+              <span class="name"
+                >{{ t.name }}<span class="muted">{{ category[t.category] }}, {{ t.suite }}</span></span
+              >
+              <span class="muted">{{ duration(t.durationMs) }}</span>
+              @if (t.message) {
+                <details [open]="t.status === 'FAILED' || t.status === 'ERROR'">
+                  <summary>Report message</summary>
+                  <pre tabindex="0">{{ t.message }}</pre>
+                </details>
+              }
+            </li>
+          } @empty {
+            <li class="none">No test matches these filters.</li>
+          }
+        </ul>
+        <footer>
+          <button type="button" class="btn" [disabled]="page() === 0" (click)="page.set(page() - 1)">Previous</button>
+          <button type="button" class="btn" [disabled]="(page() + 1) * pageSize >= tests.value().total" (click)="page.set(page() + 1)">
+            Next
+          </button>
+          <span class="muted">{{ tests.value().total }} {{ tests.value().total === 1 ? 'test' : 'tests' }}</span>
+        </footer>
+      }
+    </section>
+
+    @if (others().length) {
+      <section aria-labelledby="compare">
+        <h3 id="compare">Compare with another run</h3>
+        <select class="input compare" aria-labelledby="compare" [value]="base()" (change)="base.set($any($event.target).value)">
+          <option value="">Choose a run</option>
+          @for (r of others(); track r.ref) {
+            <option [value]="r.ref">{{ r.ref }}, {{ r.executedAt | date: 'd MMM, HH:mm' }}, {{ runStatus[r.status].label }}</option>
+          }
+        </select>
+        @if (comparison.error(); as e) {
+          <app-load-error [error]="e" (retry)="comparison.reload()" />
+        } @else if (comparison.hasValue()) {
+          @let c = comparison.value();
+          @if (c.notCompared.length) {
+            <p class="muted">
+              Not compared, because only one of the runs contains them:
+              @for (n of c.notCompared; track n; let last = $last) {
+                {{ category[n] }}{{ last ? '.' : ',' }}
+              }
+            </p>
+          }
+          <ul class="tests">
+            @for (t of c.changes; track $index) {
+              <li>
+                <span class="change">
+                  @if (t.before) {
+                    <app-status [state]="testStatus[t.before]" />
+                  } @else {
+                    <span class="muted">New test</span>
+                  }
+                  <span class="muted">to</span>
+                  @if (t.after) {
+                    <app-status [state]="testStatus[t.after]" />
+                  } @else {
+                    <span class="muted">Removed</span>
+                  }
+                </span>
+                <span class="name"
+                  >{{ t.name }}<span class="muted">{{ category[t.category] }}</span></span
+                >
+              </li>
+            } @empty {
+              <li class="none">Every shared test has the same result in both runs.</li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    <section aria-labelledby="reports">
+      <details>
+        <summary>
+          <h3 id="reports">Original reports ({{ d.suites.length }})</h3>
+        </summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Report</th>
+              <th>Tests</th>
+              <th>SHA-256</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of d.suites; track s.id) {
+              <tr>
+                <td>{{ s.reportName }}</td>
+                <td>{{ s.counts.total }}</td>
+                <td>
+                  <code [title]="s.reportSha256">{{ s.reportSha256.slice(0, 16) }}…</code>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </section>
+  </article>
+} @else {
+  <p class="muted">Loading run</p>
+}

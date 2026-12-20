@@ -171,3 +171,87 @@ export interface TransitionInput {
   note: string | null;
   evidenceInspectionRef: string | null;
 }
+
+export type RunStatus = 'PASSED' | 'FAILED' | 'INCOMPLETE';
+export type RunSource = 'LOCAL' | 'GITHUB_ACTIONS';
+export type StageName =
+  'BUILD' | 'UNIT_TESTS' | 'INTEGRATION_TESTS' | 'FRONTEND_TESTS' | 'QUALITY_GATE' | 'CONTAINER_BUILD' | 'E2E_TESTS' | 'RELEASE';
+export type StageStatus = 'PASSED' | 'FAILED' | 'SKIPPED' | 'NOT_RUN';
+export type TestCategory = 'BACKEND_UNIT' | 'BACKEND_INTEGRATION' | 'FRONTEND' | 'E2E';
+export type TestStatus = 'PASSED' | 'FAILED' | 'ERROR' | 'SKIPPED';
+
+export interface TestCounts {
+  total: number;
+  passed: number;
+  failed: number;
+  errors: number;
+  skipped: number;
+}
+export interface Coverage {
+  scope: 'BACKEND' | 'FRONTEND';
+  metric: 'LINE' | 'BRANCH';
+  covered: number;
+  total: number;
+}
+export interface RunSummary {
+  ref: string;
+  status: RunStatus;
+  source: RunSource;
+  environment: string;
+  commitSha: string;
+  branch: string;
+  workingTreeClean: boolean;
+  executedAt: string;
+  ciRunUrl: string | null;
+  counts: TestCounts;
+  coverage: Coverage[];
+  /** null: the running application does not know its own commit */
+  matchesRunningApp: boolean | null;
+}
+export interface Stage {
+  stage: StageName;
+  status: StageStatus;
+  durationMs: number | null;
+  detail: string | null;
+}
+export interface Suite {
+  id: string;
+  category: TestCategory;
+  name: string;
+  durationMs: number;
+  reportName: string;
+  reportSha256: string;
+  counts: TestCounts;
+}
+export interface RunDetail {
+  run: RunSummary;
+  importedAt: string;
+  importedBy: string;
+  stages: Stage[];
+  suites: Suite[];
+}
+export interface TestResult {
+  key: string;
+  name: string;
+  status: TestStatus;
+  durationMs: number;
+  message: string | null;
+  suiteId: string;
+  suite: string;
+  category: TestCategory;
+}
+export interface TestChange {
+  key: string;
+  name: string;
+  category: TestCategory;
+  before: TestStatus | null;
+  after: TestStatus | null;
+}
+export interface RunComparison {
+  baseRef: string;
+  ref: string;
+  changes: TestChange[];
+  notCompared: TestCategory[];
+  baseCoverage: Coverage[];
+  coverage: Coverage[];
+}
