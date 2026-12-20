@@ -1,7 +1,12 @@
 import {
   Command,
   ComponentStatus,
+  EdgeType,
+  EvidenceCheck,
+  EvidenceStatus,
   FindingStatus,
+  NodeType,
+  RequirementCategory,
   Role,
   RunSource,
   RunStatus,
@@ -10,6 +15,7 @@ import {
   StageStatus,
   TestCategory,
   TestStatus,
+  TimelineType,
 } from './models';
 
 export type Tone = 'bad' | 'warn' | 'info' | 'idle' | 'ok';
@@ -75,6 +81,47 @@ export const CATEGORY: Record<TestCategory, string> = {
   E2E: 'End to end',
 };
 export const RUN_SOURCE: Record<RunSource, string> = { LOCAL: 'Local run', GITHUB_ACTIONS: 'GitHub Actions' };
+
+export const EVIDENCE_STATUS: Record<EvidenceStatus, StatusView> = {
+  FAILED: { label: 'Failed', tone: 'bad' },
+  STALE: { label: 'Outdated', tone: 'warn' },
+  NOT_RUN: { label: 'Not run', tone: 'idle' },
+  UNVERIFIED: { label: 'No check defined', tone: 'warn' },
+  PASSED: { label: 'Passed', tone: 'ok' },
+  NOT_APPLICABLE: { label: 'Not applicable', tone: 'idle' },
+};
+export const EVIDENCE_CHECK: Record<EvidenceCheck, StatusView> = {
+  PASSED: { label: 'Passed', tone: 'ok' },
+  FAILED: { label: 'Failed', tone: 'bad' },
+  STALE: { label: 'Outdated', tone: 'warn' },
+  MISSING: { label: 'No result', tone: 'idle' },
+};
+export const REQUIREMENT_CATEGORY: Record<RequirementCategory, string> = { ASSET: 'Asset', PROCESS: 'Process', SOFTWARE: 'Software' };
+export const NODE_TYPE: Record<NodeType, string> = {
+  COMPONENT: 'Component',
+  REQUIREMENT: 'Requirement',
+  INSPECTION: 'Inspection',
+  TEST: 'Software test',
+  FINDING: 'Finding',
+};
+/** Reads as a sentence from source to target, and backwards. */
+export const EDGE_TYPE: Record<EdgeType, { forward: string; backward: string }> = {
+  HAS_REQUIREMENT: { forward: 'has requirement', backward: 'applies to' },
+  CHECKED_BY: { forward: 'is checked by', backward: 'checks' },
+  RAISED: { forward: 'led to', backward: 'was raised from' },
+  EVIDENCED_BY: { forward: 'was submitted with', backward: 'is evidence for' },
+  REFINES: { forward: 'refines', backward: 'is refined by' },
+  DEPENDS_ON: { forward: 'depends on', backward: 'is needed by' },
+};
+export const TIMELINE_TYPE: Record<TimelineType, string> = {
+  INSPECTION: 'Inspection',
+  FINDING: 'Finding',
+  ACTION: 'Corrective action',
+  REVIEW: 'Review',
+  TEST_RUN: 'Software test run',
+  IMPORT: 'Evidence import',
+  OTHER: 'Other change',
+};
 
 /** 850 ms, 12.3 s, 2 min 5 s */
 export function duration(ms: number): string {

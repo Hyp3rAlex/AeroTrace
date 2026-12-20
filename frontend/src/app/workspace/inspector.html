@@ -5,6 +5,10 @@
     <span class="ref">{{ d.ref }}</span><app-status [component]="d.status" />
   </p>
   <p class="muted">{{ d.description }}</p>
+  <p class="links">
+    <a routerLink="/traceability/graph" [queryParams]="{ focus: d.ref }">Show in graph</a>
+    <a routerLink="/timeline" [queryParams]="{ record: d.ref }">Show timeline</a>
+  </p>
 </header>
 @if (problem(); as p) {
   <p class="notice notice-bad" role="alert">{{ p }}</p>
@@ -36,7 +40,12 @@
     @let latest = check.inspections[0];
     <article>
       <p class="line">
-        <strong>{{ check.requirement.title }}</strong><span class="ref">{{ check.requirement.ref }}</span>
+        <strong>{{ check.requirement.title }}</strong><a
+          class="ref"
+          routerLink="/traceability"
+          [queryParams]="{ ref: check.requirement.ref }"
+          >{{ check.requirement.ref }}</a
+        >
       </p>
       <p class="muted">{{ check.requirement.acceptanceCriteria }}</p>
       @if (latest) {

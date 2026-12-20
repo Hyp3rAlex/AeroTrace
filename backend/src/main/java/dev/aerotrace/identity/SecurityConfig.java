@@ -29,7 +29,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/audit").hasAnyRole("REVIEWER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/inspections", "/api/findings",
-                                "/api/findings/*/actions", "/api/actions/*/complete").hasRole("ENGINEER")
+                                "/api/findings/*/actions", "/api/actions/*/complete", "/api/requirements/*/tests").hasRole("ENGINEER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/requirements/*/tests").hasRole("ENGINEER")
                         .requestMatchers(HttpMethod.PUT, "/api/findings/*").hasRole("ENGINEER")
                         // transitions are role-checked per command by FindingWorkflow
                         .requestMatchers(HttpMethod.POST, "/api/findings/*/transitions").hasAnyRole("ENGINEER", "REVIEWER")

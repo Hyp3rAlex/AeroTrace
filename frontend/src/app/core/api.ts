@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ActionInput, FindingDetail, FindingInput, Inspection, InspectionInput, TransitionInput } from './models';
+import { ActionInput, FindingDetail, FindingInput, Inspection, InspectionInput, RequirementDetail, TransitionInput } from './models';
 
 /** Write operations. Reads use `httpResource` in the components that show the data. */
 @Injectable({ providedIn: 'root' })
@@ -25,6 +25,12 @@ export class Api {
   }
   transition(findingRef: string, input: TransitionInput): Observable<FindingDetail> {
     return this.http.post<FindingDetail>(`/api/findings/${findingRef}/transitions`, input);
+  }
+  linkTest(requirementRef: string, testKey: string, rationale: string): Observable<RequirementDetail> {
+    return this.http.post<RequirementDetail>(`/api/requirements/${requirementRef}/tests`, { testKey, rationale });
+  }
+  unlinkTest(requirementRef: string, key: string): Observable<RequirementDetail> {
+    return this.http.delete<RequirementDetail>(`/api/requirements/${requirementRef}/tests`, { params: { key } });
   }
 }
 

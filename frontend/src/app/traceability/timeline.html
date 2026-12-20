@@ -1,0 +1,148 @@
+<div class="page">
+  <header>
+    <h1>Engineering timeline</h1>
+    <p class="muted">Recorded inspections, findings, actions and reviews. Software test runs appear with the time they were executed.</p>
+  </header>
+  <form class="filters" (submit)="$event.preventDefault()">
+    <div class="field grow">
+      <label for="t-q">Search</label>
+      <input
+        id="t-q"
+        type="search"
+        class="input"
+        maxlength="100"
+        placeholder="Text or reference"
+        [value]="q() ?? ''"
+        (input)="filter({ q: $any($event.target).value || null })"
+      />
+    </div>
+    <div class="field">
+      <label for="t-type">Type</label>
+      <select id="t-type" class="input" (change)="filter({ type: $any($event.target).value || null })">
+        <option value="">All</option>
+        @for (t of types; track t.value) {
+          <option [value]="t.value" [selected]="t.value === type()">{{ t.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="t-actor">Person</label>
+      <select id="t-actor" class="input" (change)="filter({ actor: $any($event.target).value || null })">
+        <option value="">Everyone</option>
+        @for (u of users.value(); track u.username) {
+          <option [value]="u.username" [selected]="u.username === actor()">{{ u.displayName }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="t-from">From</label>
+      <input id="t-from" type="date" class="input" [value]="from() ?? ''" (change)="filter({ from: $any($event.target).value || null })" />
+    </div>
+    <div class="field">
+      <label for="t-to">To</label>
+      <input id="t-to" type="date" class="input" [value]="to() ?? ''" (change)="filter({ to: $any($event.target).value || null })" />
+    </div>
+  </form>
+  @if (record(); as r) {
+    <p class="notice">
+      Only events of <span class="ref">{{ r }}</span>.
+      <button type="button" class="underline" (click)="filter({ record: null })">Show all records</button>
+    </p>
+  }
+
+  @if (events.error(); as e) {
+    <app-load-error [error]="e" (retry)="events.reload()" />
+  } @else if (shown(); as list) {
+    @for (d of days(); track d.day) {
+      <section [attr.aria-label]="(d.events[0].at | date: 'd MMMM y') ?? ''">
+        <h2>{{ d.events[0].at | date: 'EEE, d MMM y' }}</h2>
+        <ol>
+          @for (e of d.events; track e.id) {
+            <li [class.software]="e.type === 'TEST_RUN' || e.type === 'IMPORT'">
+              <span class="icon" aria-hidden="true">
+                @switch (e.type) {
+                  @case ('INSPECTION') {
+                    <svg lucideClipboardCheck></svg>
+                  }
+                  @case ('FINDING') {
+                    <svg lucideFlag></svg>
+                  }
+                  @case ('ACTION') {
+                    <svg lucideWrench></svg>
+                  }
+                  @case ('REVIEW') {
+                    <svg lucideScale></svg>
+                  }
+                  @case ('TEST_RUN') {
+                    <svg lucideFlaskConical></svg>
+                  }
+                  @case ('IMPORT') {
+                    <svg lucideImport></svg>
+                  }
+                  @default {
+                    <svg lucideFilePen></svg>
+                  }
+                }
+              </span>
+              <button type="button" [attr.aria-expanded]="expanded() === e.id" [attr.aria-controls]="'d-' + e.id" (click)="toggle(e.id)">
+                <time [attr.datetime]="e.at">{{ e.at | date: 'HH:mm' }}</time>
+                <span class="what"
+                  ><strong>{{ e.summary }}</strong
+                  ><span class="muted">{{ typeLabel[e.type] }}, {{ e.actorName ?? e.actor }}</span></span
+                >
+              </button>
+              <div class="more" [id]="'d-' + e.id" [class.open]="expanded() === e.id" [attr.inert]="expanded() === e.id ? null : ''">
+                <div>
+                  <p>
+                    Record <span class="ref">{{ e.recordRef }}</span>
+                    @if (e.seeded) {
+                      <span class="muted">This entry belongs to the demo data and was not made by a person.</span>
+                    }
+                  </p>
+                  <p class="links">
+                    @if (e.type === 'TEST_RUN' || e.type === 'IMPORT') {
+                      <a [routerLink]="['/verification', e.recordRef]">Open test run</a>
+                    }
+                    @if (e.findingRef) {
+                      <a [routerLink]="['/findings', e.findingRef]">Open finding {{ e.findingRef }}</a>
+                    }
+                    @if (e.assetRef) {
+                      <a [routerLink]="['/assets', e.assetRef]" [queryParams]="{ component: e.componentRef }"
+                        >Open component {{ e.componentRef }}</a
+                      >
+                    }
+                    @if (e.recordRef.startsWith('REQ-')) {
+                      <a routerLink="/traceability" [queryParams]="{ ref: e.recordRef }">Open requirement</a>
+                    }
+                  </p>
+                </div>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+    } @empty {
+      <p class="notice">
+        @if (filtered()) {
+          No event matches these filters. <button type="button" class="underline" (click)="clear()">Clear filters</button>
+        } @else {
+          Nothing has been recorded yet.
+        }
+      </p>
+    }
+    <footer>
+      <button type="button" class="btn" [disabled]="list.page === 0" (click)="filter({ page: '' + (list.page - 1) })">Newer</button>
+      <button
+        type="button"
+        class="btn"
+        [disabled]="(list.page + 1) * pageSize >= list.total"
+        (click)="filter({ page: '' + (list.page + 1) })"
+      >
+        Older
+      </button>
+      <span class="muted">{{ list.total }} {{ list.total === 1 ? 'event' : 'events' }}</span>
+    </footer>
+  } @else {
+    <p class="muted">Loading timeline</p>
+  }
+</div>

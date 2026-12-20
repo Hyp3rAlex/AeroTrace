@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
   coverage with denominators and comparison of runs.
 - `scripts/verify.sh` runs every local check and records the result, `scripts/demo.sh` starts the demo.
 - CI collects the same evidence and has one gate job.
+- Requirements matrix with gaps and outdated evidence, traceability graph with table view, engineering timeline.
+- Software requirements of AeroTrace linked to its automated tests.
 - Contribution workflow, issue and pull request templates.
 
 ## [0.1.0] - 2026-12-20

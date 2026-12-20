@@ -22,9 +22,9 @@ jobs:
       integration: ${{ steps.integration.outcome }}
       coverage: ${{ steps.coverage.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '21', cache: maven }
       - id: build
         run: ./mvnw -B -q test-compile
@@ -35,7 +35,7 @@ jobs:
         run: ./mvnw -B verify -DskipUnitTests=true -Djacoco.haltOnFailure=false
       - id: coverage
         run: ./mvnw -B jacoco:check@gate
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-reports
@@ -53,9 +53,9 @@ jobs:
       build: ${{ steps.build.outcome }}
       tests: ${{ steps.tests.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run format:check
@@ -64,7 +64,7 @@ jobs:
       - id: build
         run: npx ng build
       - run: python3 ../scripts/tests/test_collect_evidence.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: frontend-reports, path: frontend/test-results/frontend.xml }
 
@@ -76,9 +76,9 @@ jobs:
       images: ${{ steps.images.outcome }}
       tests: ${{ steps.tests.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
         working-directory: frontend
@@ -87,7 +87,7 @@ jobs:
       # starts an isolated stack, tests it and removes it
       - id: tests
         run: scripts/e2e.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: e2e-reports
@@ -101,9 +101,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: reports }
       - name: Collect evidence
         env:
@@ -128,7 +128,7 @@ jobs:
             --jacoco reports/backend-reports/site/jacoco/jacoco.xml --frontend reports/frontend-reports/frontend.xml \
             --e2e reports/e2e-reports/test-results/junit.xml --out evidence.json | tee -a "$GITHUB_STEP_SUMMARY"
           test -s evidence.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: evidence, path: evidence.json }
 
   gate:

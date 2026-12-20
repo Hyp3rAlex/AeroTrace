@@ -1,0 +1,135 @@
+@if (detail.error(); as e) {
+  <app-load-error [error]="e" (retry)="detail.reload()" />
+} @else if (detail.hasValue()) {
+  @let r = detail.value().requirement;
+  <header>
+    <p class="line">
+      <span class="ref">{{ r.ref }}</span><app-status [state]="status[r.status]" />
+    </p>
+    <h2>{{ r.title }}</h2>
+    <p>{{ r.description }}</p>
+    <dl>
+      <dt>Accepted when</dt>
+      <dd>{{ r.acceptanceCriteria }}</dd>
+      <dt>Category</dt>
+      <dd>{{ category[r.category] }}</dd>
+    </dl>
+    <a routerLink="/traceability/graph" [queryParams]="{ focus: r.ref }">Show in graph</a>
+  </header>
+
+  <section aria-labelledby="evidence-h">
+    <h3 id="evidence-h">Evidence</h3>
+    @if (r.notApplicableReason) {
+      <p>{{ r.notApplicableReason }}</p>
+    } @else if (!r.evidence.length) {
+      <p class="muted">Nobody has defined yet how this requirement is checked. This is an open gap.</p>
+    }
+    <ul>
+      @for (e of r.evidence; track e.type + e.target) {
+        <li>
+          <p class="line">
+            <strong>{{ e.label }}</strong><app-status [state]="check[e.check]" />
+          </p>
+          @if (e.rationale) {
+            <p class="muted">{{ e.rationale }}</p>
+          }
+          <p class="muted">
+            @if (e.type === 'INSPECTION') {
+              @if (e.recordRef) {
+                Inspection <span class="ref">{{ e.recordRef }}</span> recorded on {{ e.at | date: 'd MMM y' }}.
+              }
+              <a [routerLink]="['/assets', e.assetRef]" [queryParams]="{ component: e.target }">Open {{ e.target }}</a>
+            } @else if (e.recordRef) {
+              Run <a [routerLink]="['/verification', e.recordRef]">{{ e.recordRef }}</a> on {{ e.at | date: 'd MMM y, HH:mm' }}, version
+              <span class="ref">{{ e.version?.slice(0, 7) }}</span>
+            }
+          </p>
+          @if (e.note) {
+            <p class="note">{{ e.note }}</p>
+          }
+          @if (e.type === 'TEST') {
+            <p class="key">{{ e.target }}</p>
+            @if (session.isEngineer()) {
+              <button type="button" class="btn btn-quiet" [attr.aria-label]="'Remove link to ' + e.label" (click)="unlink(e)">
+                Remove link
+              </button>
+            }
+          }
+        </li>
+      }
+    </ul>
+    @if (problem(); as p) {
+      <p class="notice notice-bad" role="alert">{{ p }}</p>
+    }
+    @if (r.category === 'SOFTWARE' && !r.notApplicableReason && session.isEngineer()) {
+      @if (linking()) {
+        <form (submit)="link($event, key.value, why.value)">
+          <div class="field">
+            <label for="test-key">Test</label>
+            <input
+              #key
+              id="test-key"
+              class="input"
+              list="test-keys"
+              required
+              maxlength="400"
+              (input)="query.set(key.value.slice(0, 100))"
+            />
+            <datalist id="test-keys">
+              @for (k of keys.value(); track k) {
+                <option [value]="k"></option>
+              }
+            </datalist>
+            <span class="hint">Tests from imported runs. Type to search.</span>
+          </div>
+          <div class="field">
+            <label for="why">Why does this test check the requirement?</label>
+            <input #why id="why" class="input" required maxlength="300" />
+          </div>
+          <p class="line">
+            <button type="submit" class="btn btn-primary">Link test</button>
+            <button type="button" class="btn" (click)="linking.set(false)">Cancel</button>
+          </p>
+        </form>
+      } @else {
+        <button type="button" class="btn" (click)="linking.set(true)">Link a test</button>
+      }
+    }
+  </section>
+
+  @if (detail.value().findings.length) {
+    <section aria-labelledby="req-findings-h">
+      <h3 id="req-findings-h">Findings</h3>
+      <ul>
+        @for (f of detail.value().findings; track f.ref) {
+          <li class="line">
+            <a [routerLink]="['/findings', f.ref]"
+              ><span class="ref">{{ f.ref }}</span> {{ f.title }}</a
+            ><app-status [finding]="f.status" />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @if (detail.value().relations.length) {
+    <section aria-labelledby="relations-h">
+      <h3 id="relations-h">Related requirements</h3>
+      <ul>
+        @for (x of detail.value().relations; track x.source + x.target + x.type) {
+          @let out = x.source === r.ref;
+          <li>
+            <p>
+              {{ out ? relation[x.type].forward : relation[x.type].backward }}
+              <a class="ref" routerLink="/traceability" [queryParams]="{ ref: out ? x.target : x.source }">{{
+                out ? x.target : x.source
+              }}</a>
+            </p>
+            <p class="muted">{{ x.rationale }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else {
+  <p class="muted">Loading requirement</p>
+}
