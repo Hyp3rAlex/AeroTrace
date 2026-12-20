@@ -6,6 +6,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // one set of baselines: fonts are bundled, and the browser version is pinned
+  snapshotPathTemplate: '{testDir}/baselines/{arg}{ext}',
   // WebGL runs in software here, at about 2 s per frame, and can hold up the page for several seconds after a load.
   // Assertions still wait for an exact condition and return as soon as it is met.
   timeout: 120_000,

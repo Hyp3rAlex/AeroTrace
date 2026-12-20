@@ -99,7 +99,7 @@ test('main screens have no automatically detectable accessibility violations', a
   await expect(page.getByRole('group', { name: 'Parts in the 3D view' }).getByRole('button')).toHaveCount(8);
   await expectAccessible(page);
   for (const [path, heading] of [
-    ['/findings', 'Findings'],
+    ['/findings?preview=QA-0001', 'Findings'],
     ['/findings/QA-0002', 'Missing witness marks on casing flange'],
     ['/verification', 'Software verification'],
     ['/traceability?ref=REQ-0101', 'Requirements and evidence'],
@@ -111,6 +111,10 @@ test('main screens have no automatically detectable accessibility violations', a
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
     await expect(page.getByRole('listitem').or(page.getByRole('row')).first()).toBeVisible();
     await expectAccessible(page);
+    // the same screen in dark colours
+    await page.getByRole('button', { name: 'Use dark colours' }).click();
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Use light colours' }).click();
   }
   await page.goto('/findings/QA-0002');
   await page.getByRole('button', { name: 'Reject' }).click();
@@ -129,6 +133,7 @@ for (const width of [390, 820, 1280]) {
     for (const path of [
       '/assets/AT-0042',
       '/findings',
+      '/findings?preview=QA-0001',
       '/findings/QA-0003',
       '/verification',
       '/traceability',

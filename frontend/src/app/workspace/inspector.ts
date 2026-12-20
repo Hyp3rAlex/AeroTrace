@@ -2,12 +2,12 @@ import { DatePipe, formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { toProblem } from '../core/api';
-import { SEVERITY } from '../core/labels';
+import { EVIDENCE_CHECK, SEVERITY } from '../core/labels';
 import { ComponentDetail, FindingSummary, Inspection, Requirement, RequirementCheck } from '../core/models';
 import { Session } from '../core/session';
 import { Forms } from '../ui/forms';
 import { Status } from '../ui/status';
-import { ToleranceGauge } from '../ui/tolerance-gauge';
+import { ToleranceGauge, marginText } from '../ui/tolerance-gauge';
 
 /** The selected component: its findings first, then each requirement with its latest evidence. */
 @Component({
@@ -24,6 +24,15 @@ export class Inspector {
   private readonly forms = inject(Forms);
   private readonly router = inject(Router);
   protected readonly problem = signal<string | null>(null);
+  protected readonly passed = EVIDENCE_CHECK.PASSED;
+  protected readonly failed = EVIDENCE_CHECK.FAILED;
+
+  protected numeric(r: Requirement): boolean {
+    return r.minValue !== null || r.maxValue !== null;
+  }
+  protected margin(i: Inspection, r: Requirement): string | null {
+    return i.measuredValue === null ? null : marginText(i.measuredValue, r.minValue, r.maxValue, i.unit);
+  }
 
   protected async inspect(requirement: Requirement): Promise<void> {
     if (await this.forms.inspect(this.detail(), requirement)) this.changed.emit();

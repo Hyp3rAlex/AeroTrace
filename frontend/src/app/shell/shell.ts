@@ -1,15 +1,19 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { LucideMoon, LucideSearch, LucideSun } from '@lucide/angular';
 import { filter } from 'rxjs';
 import { ROLE } from '../core/labels';
 import { Session } from '../core/session';
+import { Theme } from '../core/theme';
 import { Wordmark } from '../ui/wordmark';
+import { PaletteLauncher } from './palette';
 
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Wordmark],
+  host: { '(document:keydown)': 'shortcut($event)' },
+  imports: [LucideMoon, LucideSearch, LucideSun, RouterLink, RouterLinkActive, RouterOutlet, Wordmark],
   template: `
     <a class="skip" href="#main" (click)="skip($event)">Skip to content</a>
     <header>
@@ -25,6 +29,24 @@ import { Wordmark } from '../ui/wordmark';
         }
       </nav>
       <span class="demo">Synthetic demo data, not for operational use</span>
+      <div class="global">
+        <button type="button" class="btn find" aria-keyshortcuts="Control+K Meta+K" (click)="palette.toggle()">
+          <svg lucideSearch aria-hidden="true"></svg><span>Search</span><kbd>{{ modifier }} K</kbd>
+        </button>
+        <button
+          type="button"
+          class="btn btn-quiet"
+          [attr.aria-label]="theme.name() === 'dark' ? 'Use light colours' : 'Use dark colours'"
+          [title]="theme.name() === 'dark' ? 'Use light colours' : 'Use dark colours'"
+          (click)="theme.toggle()"
+        >
+          @if (theme.name() === 'dark') {
+            <svg lucideSun aria-hidden="true"></svg>
+          } @else {
+            <svg lucideMoon aria-hidden="true"></svg>
+          }
+        </button>
+      </div>
       @if (session.user(); as user) {
         <div class="user">
           <span
@@ -87,6 +109,22 @@ import { Wordmark } from '../ui/wordmark';
       font-size: 12.5px;
       color: var(--ink-2);
     }
+    .global {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: -12px;
+    }
+    .find {
+      min-height: 32px;
+      font-weight: 400;
+      color: var(--ink-2);
+    }
+    kbd {
+      font-family: inherit;
+      font-size: 12px;
+      padding-left: 6px;
+    }
     .user {
       display: flex;
       align-items: center;
@@ -120,8 +158,24 @@ import { Wordmark } from '../ui/wordmark';
     .skip:focus {
       top: 8px;
     }
-    @media (max-width: 1000px) {
+    @media (max-width: 1280px) {
       .demo {
+        display: none;
+      }
+      .global {
+        margin-left: auto;
+      }
+    }
+    @media (max-width: 1000px) {
+      .find span,
+      kbd {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .user small {
         display: none;
       }
     }
@@ -138,10 +192,7 @@ import { Wordmark } from '../ui/wordmark';
         width: 100%;
         min-height: 40px;
       }
-      .user {
-        margin-left: auto;
-      }
-      .user small {
+      .user span {
         display: none;
       }
     }
@@ -149,6 +200,9 @@ import { Wordmark } from '../ui/wordmark';
 })
 export class Shell {
   protected readonly session = inject(Session);
+  protected readonly theme = inject(Theme);
+  protected readonly palette = inject(PaletteLauncher);
+  protected readonly modifier = /mac/i.test(navigator.userAgent) ? '⌘' : 'Ctrl';
   private readonly router = inject(Router);
   protected readonly role = ROLE;
 
@@ -165,6 +219,12 @@ export class Shell {
         takeUntilDestroyed(),
       )
       .subscribe(reveal);
+  }
+
+  protected shortcut(event: KeyboardEvent): void {
+    if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    this.palette.toggle();
   }
 
   protected skip(event: Event): void {

@@ -12,7 +12,7 @@
       <dl>
         <div>
           <dt>Severity</dt>
-          <dd>{{ severity[f.severity] }}</dd>
+          <dd><app-severity [value]="f.severity" /></dd>
         </div>
         <div>
           <dt>Owner</dt>
@@ -32,7 +32,7 @@
       </dl>
     </header>
 
-    <section class="steps" aria-label="Next step">
+    <section #steps class="steps" tabindex="-1" aria-label="Next step">
       @if (problem(); as p) {
         <p class="notice notice-bad" role="alert">{{ p }}</p>
       }

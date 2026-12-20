@@ -32,7 +32,6 @@ Measured by GitHub Actions for pull request 12, commit `2a7ed25`
 - Kubernetes and native Windows operation.
 
 ## Known limitations
-- `/assets` always opens AT-0042 (step 2C).
 - The asset registry is read-only, and the list shows at most 50 assets.
 - Sign-in has no rate limit. Do not expose the demo to the internet.
 - The audit trigger prevents accidental changes. A database owner can remove it.
@@ -44,4 +43,4 @@ See `docs/adr`. PrimeNG was dropped because version 22 needs a commercial or yea
 is generated in code (ADR 0003). Evidence is imported, never created in the application (ADR 0005).
 
 ## Next smallest task
-Step 2C, pull request for the 3D explorer, then the findings screen.
+Step 2D, review workspace and printable packet (issue 5), then planning records (issue 6).

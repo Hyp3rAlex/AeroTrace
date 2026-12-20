@@ -24,8 +24,33 @@
   --studio-2: #2a3238;
   --studio-ink: #e8edef;
   --studio-ink-2: #a9b5bb;
+  --field: #ffffff;
+  --on-aero: #ffffff;
+  --shadow: rgb(28 35 39 / 0.16);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   color-scheme: light;
+}
+/* The same roles on graphite. The 3D stage is identical in both themes. */
+:root[data-theme='dark'] {
+  --canvas: #1c2125;
+  --surface: #262c31;
+  --sunken: #20262a;
+  --ink: #e9edef;
+  --ink-2: #adb8be;
+  --line: #3c464d;
+  --line-strong: #7d8a92;
+  --aero: #9bb9f7;
+  --aero-deep: #bcd0fb;
+  --aero-tint: #2c3b57;
+  --bad: #ff9a8e;
+  --warn: #f0b95c;
+  --info: #bbb6ff;
+  --idle: #b2bdc3;
+  --ok: #7fd3a7;
+  --field: #1e2428;
+  --on-aero: #14203a;
+  --shadow: rgb(0 0 0 / 0.45);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -139,7 +164,7 @@
   .btn-primary {
     background: var(--aero);
     border-color: var(--aero);
-    color: #fff;
+    color: var(--on-aero);
   }
   .btn-primary:hover:not(:disabled) {
     background: var(--aero-deep);
@@ -175,7 +200,7 @@
     padding: 6px 10px;
     border: 1px solid var(--line-strong);
     border-radius: 4px;
-    background: #fff;
+    background: var(--field);
     color: var(--ink);
   }
   .input[aria-invalid='true'] {

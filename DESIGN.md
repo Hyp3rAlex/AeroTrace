@@ -19,6 +19,9 @@ the identity, everything else stays quiet:
 | `--aero` | `#1a4fb4` | actions, selection, focus. Nothing else. |
 | `--studio` | `#171c20` | 3D stage only |
 
+The dark theme (`data-theme="dark"`) gives the same roles other values; light is the default. Never write a colour outside
+the tokens, except on the 3D stage, which looks the same in both themes.
+
 Status colours always appear with a text label and an icon: `--bad` red (open finding), `--warn` amber (deviation),
 `--info` blue-violet (in verification), `--idle` grey (inspection due), `--ok` green (conforming).
 
@@ -36,6 +39,8 @@ Radius: 4 px for controls, 8 px for dialogs, 0 for panes, which meet at hairline
 - A blocked step stays visible, is disabled, and shows the server's reason next to it.
 - Forms: label above field, error below field in words, server errors at the top of the dialog.
 - Dialogs: Angular CDK, focus is trapped and returns to the trigger, Escape closes.
+- Severity is shown as filled bars plus the word, in text colour, because it is not a status.
+- `Ctrl K` opens the search across records and pages.
 - Tables become stacked rows below 760 px.
 - Every data area has loading, empty and error states.
 - Icons: Lucide, 16 px, always next to text or with an accessible name.

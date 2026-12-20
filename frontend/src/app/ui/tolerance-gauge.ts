@@ -24,6 +24,19 @@ export function gaugeGeometry(value: number, min: number | null, max: number | n
   };
 }
 
+/** Distance to the nearest limit in words, with the precision of the given numbers. */
+export function marginText(value: number, min: number | null, max: number | null, unit: string | null): string | null {
+  const digits = Math.max(...[value, min, max].map((n) => (n === null ? 0 : (String(n).split('.')[1]?.length ?? 0))));
+  const amount = (n: number) => `${n.toFixed(digits)}${unit ? ' ' + unit : ''}`;
+  if (max !== null && value > max) return `${amount(value - max)} above the maximum`;
+  if (min !== null && value < min) return `${amount(min - value)} below the minimum`;
+  const toMax = max === null ? Infinity : max - value;
+  const toMin = min === null ? Infinity : value - min;
+  if (toMax === Infinity && toMin === Infinity) return null;
+  if (Math.min(toMax, toMin) === 0) return `exactly at the ${toMax === 0 ? 'maximum' : 'minimum'}`;
+  return toMax <= toMin ? `${amount(toMax)} below the maximum` : `${amount(toMin)} above the minimum`;
+}
+
 /** Shows a measured value against its acceptance limits. */
 @Component({
   selector: 'app-tolerance-gauge',

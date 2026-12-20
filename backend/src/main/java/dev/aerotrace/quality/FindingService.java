@@ -194,7 +194,9 @@ class FindingService {
     }
 
     @Transactional(readOnly = true)
-    PageResponse<FindingSummary> search(String q, List<FindingStatus> status, List<Severity> severity, String owner, Pageable pageable) {
+    PageResponse<FindingSummary> search(String q, List<FindingStatus> status, List<Severity> severity, String owner, boolean overdue,
+                                        Pageable pageable) {
+        LocalDate today = LocalDate.now(clock);
         Specification<Finding> spec = (root, query, cb) -> {
             List<Predicate> where = new ArrayList<>();
             String literal = Search.literal(q);
@@ -214,9 +216,12 @@ class FindingService {
             if (owner != null && !owner.isBlank()) {
                 where.add(cb.equal(root.get("owner").get("username"), owner));
             }
+            if (overdue) { // same rule as QualityViews.isOverdue
+                where.add(cb.notEqual(root.get("status"), FindingStatus.RESOLVED));
+                where.add(cb.lessThan(root.get("dueDate"), today));
+            }
             return cb.and(where.toArray(Predicate[]::new));
         };
-        LocalDate today = LocalDate.now(clock);
         return PageResponse.of(findings.findAll(spec, pageable), f -> FindingSummary.of(f, today));
     }
 
@@ -240,13 +245,14 @@ class FindingService {
                 evidence.stream().map(InspectionView::of).toList(), commands, audit.historyOf(f.getRef()));
     }
 
-    /** Passing inspections of the same requirement on the same component, recorded after the finding was raised. */
+    /** Passing inspections of the same requirement and component, recorded after the finding and not followed by a failure. */
     private List<Inspection> evidenceFor(Finding f) {
         Inspection origin = f.getInspection();
-        return inspections.findForComponents(List.of(origin.getComponent().getId())).stream()
-                .filter(i -> i.getRequirement().getId().equals(origin.getRequirement().getId()))
-                .filter(i -> i.getOutcome() == InspectionOutcome.PASS && i.getCreatedAt().isAfter(f.getCreatedAt()))
-                .toList();
+        List<Inspection> same = inspections.findForComponents(List.of(origin.getComponent().getId())).stream()
+                .filter(i -> i.getRequirement().getId().equals(origin.getRequirement().getId())).toList();
+        Instant lastFailure = same.stream().filter(i -> i.getOutcome() == InspectionOutcome.FAIL).map(Inspection::getCreatedAt)
+                .filter(f.getCreatedAt()::isBefore).max(Instant::compareTo).orElse(f.getCreatedAt());
+        return same.stream().filter(i -> i.getOutcome() == InspectionOutcome.PASS && i.getCreatedAt().isAfter(lastFailure)).toList();
     }
 
     private static FindingWorkflow.Context context(Finding f, UserAccount actor, List<CorrectiveAction> own,
@@ -255,8 +261,10 @@ class FindingService {
         boolean involved = Stream.of(Stream.of(f.getOwner(), f.getCreatedBy()), own.stream().map(CorrectiveAction::getOwner),
                         history.stream().map(TechnicalReview::getSubmittedBy))
                 .flatMap(s -> s).anyMatch(u -> u.getId().equals(me));
+        boolean valid = history.stream().filter(r -> r.getOutcome() == null).findFirst()
+                .map(r -> evidence.stream().anyMatch(i -> i.getId().equals(r.getEvidenceInspection().getId()))).orElse(!evidence.isEmpty());
         return new FindingWorkflow.Context(f.getStatus(), own.size(),
-                own.stream().filter(CorrectiveAction::blocksSubmission).count(), !evidence.isEmpty(), involved);
+                own.stream().filter(CorrectiveAction::blocksSubmission).count(), valid, involved);
     }
 
     private Finding load(String ref) {

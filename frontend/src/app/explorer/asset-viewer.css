@@ -156,7 +156,7 @@ canvas:active {
   outline-offset: -2px;
 }
 .bar button[aria-pressed='true']:focus-visible {
-  outline-color: var(--aero);
+  outline-color: #1a4fb4;
 }
 .top {
   position: absolute;

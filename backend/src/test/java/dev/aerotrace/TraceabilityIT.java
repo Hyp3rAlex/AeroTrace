@@ -1,6 +1,7 @@
 package dev.aerotrace;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -42,6 +43,18 @@ class TraceabilityIT extends PostgresIT {
 
     private String statusOf(String ref) throws Exception {
         return read(getAs("engineer", "/api/requirements/{ref}", ref).andExpect(status().isOk()), "$.requirement.status");
+    }
+
+    @Test
+    void searchFindsEveryTypeOfRecordAndPutsTheExactReferenceFirst() throws Exception {
+        importRun('a', 1, true, "PASSED");
+        getAs("engineer", "/api/search?q=cmp-0002").andExpect(jsonPath("$[0].type").value("COMPONENT"))
+                .andExpect(jsonPath("$[0].parent").value("AT-0042"));
+        getAs("engineer", "/api/search?q=fan tip").andExpect(jsonPath("$[*].type", hasItems("FINDING", "REQUIREMENT")));
+        getAs("engineer", "/api/search?q=SYN-TDA").andExpect(jsonPath("$[0].ref").value("AT-0042"));
+        getAs("engineer", "/api/search?q=aaaaaaa").andExpect(jsonPath("$[0].type").value("TEST_RUN"));
+        getAs("engineer", "/api/search?q=%25").andExpect(jsonPath("$.length()").value(0));
+        getAs("engineer", "/api/search?q= ").andExpect(status().isBadRequest());
     }
 
     @Test

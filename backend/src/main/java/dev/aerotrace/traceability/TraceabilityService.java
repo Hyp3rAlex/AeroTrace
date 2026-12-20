@@ -15,6 +15,7 @@ import dev.aerotrace.traceability.TraceabilityViews.Evidence;
 import dev.aerotrace.traceability.TraceabilityViews.EventType;
 import dev.aerotrace.traceability.TraceabilityViews.EvidenceType;
 import dev.aerotrace.traceability.TraceabilityViews.Graph;
+import dev.aerotrace.traceability.TraceabilityViews.Hit;
 import dev.aerotrace.traceability.TraceabilityViews.Matrix;
 import dev.aerotrace.traceability.TraceabilityViews.Node;
 import dev.aerotrace.traceability.TraceabilityViews.NodeType;
@@ -58,6 +59,10 @@ public class TraceabilityService {
         this.currentUser = currentUser;
         this.clock = clock;
         this.runningVersion = runningVersion.strip();
+    }
+
+    public List<Hit> search(String q) {
+        return records.search(q);
     }
 
     public Matrix matrix(String q, RequirementCategory category, Collection<EvidenceStatus> statuses) {
