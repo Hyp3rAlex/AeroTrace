@@ -101,6 +101,7 @@ test('main screens have no automatically detectable accessibility violations', a
   for (const [path, heading] of [
     ['/findings', 'Findings'],
     ['/findings/QA-0002', 'Missing witness marks on casing flange'],
+    ['/verification', 'Software verification'],
     ['/audit', 'Audit log'],
   ]) {
     await page.goto(path);
@@ -122,7 +123,7 @@ for (const width of [390, 820, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await signIn(page, 'engineer');
     await expect(page.getByRole('region', { name: 'Component record' }).getByRole('heading', { name: 'Fan rotor' })).toBeVisible();
-    for (const path of ['/assets/AT-0042', '/findings', '/findings/QA-0003']) {
+    for (const path of ['/assets/AT-0042', '/findings', '/findings/QA-0003', '/verification']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const overflow = await page.evaluate(() => {
