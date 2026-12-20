@@ -59,4 +59,10 @@ public final class TraceabilityViews {
     public record TimelineEvent(String id, Instant at, EventType type, String actor, String actorName, String summary, String recordRef,
                                 String findingRef, String componentRef, String assetRef, boolean seeded) {
     }
+
+    public enum HitType { ASSET, COMPONENT, REQUIREMENT, FINDING, TEST_RUN }
+
+    /** A record found by the global search. parent is the asset of a component. */
+    public record Hit(HitType type, String ref, String title, String parent) {
+    }
 }

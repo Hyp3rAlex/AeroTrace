@@ -194,7 +194,9 @@ class FindingService {
     }
 
     @Transactional(readOnly = true)
-    PageResponse<FindingSummary> search(String q, List<FindingStatus> status, List<Severity> severity, String owner, Pageable pageable) {
+    PageResponse<FindingSummary> search(String q, List<FindingStatus> status, List<Severity> severity, String owner, boolean overdue,
+                                        Pageable pageable) {
+        LocalDate today = LocalDate.now(clock);
         Specification<Finding> spec = (root, query, cb) -> {
             List<Predicate> where = new ArrayList<>();
             String literal = Search.literal(q);
@@ -214,9 +216,12 @@ class FindingService {
             if (owner != null && !owner.isBlank()) {
                 where.add(cb.equal(root.get("owner").get("username"), owner));
             }
+            if (overdue) { // same rule as QualityViews.isOverdue
+                where.add(cb.notEqual(root.get("status"), FindingStatus.RESOLVED));
+                where.add(cb.lessThan(root.get("dueDate"), today));
+            }
             return cb.and(where.toArray(Predicate[]::new));
         };
-        LocalDate today = LocalDate.now(clock);
         return PageResponse.of(findings.findAll(spec, pageable), f -> FindingSummary.of(f, today));
     }
 

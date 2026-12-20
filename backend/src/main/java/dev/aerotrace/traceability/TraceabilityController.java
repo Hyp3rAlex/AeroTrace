@@ -4,6 +4,7 @@ import dev.aerotrace.asset.RequirementCategory;
 import dev.aerotrace.common.PageResponse;
 import dev.aerotrace.traceability.TraceabilityViews.EventType;
 import dev.aerotrace.traceability.TraceabilityViews.Graph;
+import dev.aerotrace.traceability.TraceabilityViews.Hit;
 import dev.aerotrace.traceability.TraceabilityViews.Matrix;
 import dev.aerotrace.traceability.TraceabilityViews.RequirementDetail;
 import dev.aerotrace.traceability.TraceabilityViews.TimelineEvent;
@@ -36,6 +37,12 @@ class TraceabilityController {
 
     TraceabilityController(TraceabilityService service) {
         this.service = service;
+    }
+
+    /** Finds records of every type by reference or name, best matches first. */
+    @GetMapping("/search")
+    List<Hit> search(@RequestParam @NotBlank @Size(max = 100) String q) {
+        return service.search(q);
     }
 
     @GetMapping("/requirements")

@@ -39,7 +39,8 @@ class QualityController {
 
     /** Public sort names mapped to entity paths; anything else is refused. */
     private static final Map<String, String> FINDING_SORT = Map.of(
-            "ref", "ref", "dueDate", "dueDate", "updatedAt", "updatedAt", "title", "title");
+            "ref", "ref", "dueDate", "dueDate", "updatedAt", "updatedAt", "title", "title",
+            "severity", "severity");
 
     private final AssetWorkspaceService workspace;
     private final FindingService service;
@@ -77,6 +78,7 @@ class QualityController {
                                           @RequestParam(required = false) List<FindingStatus> status,
                                           @RequestParam(required = false) List<Severity> severity,
                                           @RequestParam(required = false) String owner,
+                                          @RequestParam(defaultValue = "false") boolean overdue,
                                           @RequestParam(defaultValue = "dueDate") String sort,
                                           @RequestParam(defaultValue = "asc") String direction,
                                           @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -85,8 +87,10 @@ class QualityController {
         if (path == null) {
             throw ApiException.invalid("Unknown sort field.");
         }
-        Sort order = Sort.by("desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC, path).and(Sort.by("ref"));
-        return service.search(q, status, severity, owner, PageRequest.of(page, size, order));
+        // stored names sort as CRITICAL, MAJOR, MINOR, so "descending severity" is ascending text
+        boolean descending = "desc".equalsIgnoreCase(direction) != "severity".equals(path);
+        Sort order = Sort.by(descending ? Sort.Direction.DESC : Sort.Direction.ASC, path).and(Sort.by("ref"));
+        return service.search(q, status, severity, owner, overdue, PageRequest.of(page, size, order));
     }
 
     @GetMapping("/findings/{ref}")

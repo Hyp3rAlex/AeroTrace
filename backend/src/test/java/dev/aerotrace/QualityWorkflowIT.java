@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -127,8 +128,19 @@ class QualityWorkflowIT extends PostgresIT {
         getAs("engineer", "/api/findings?severity=MAJOR&owner=engineer&sort=ref&direction=desc")
                 .andExpect(jsonPath("$.items[*].severity").value(everyItem(is("MAJOR"))))
                 .andExpect(jsonPath("$.items[*].ref").value(hasItem("QA-0001")));
+        getAs("engineer", "/api/findings?q=AT-0042&sort=severity&direction=desc").andExpect(jsonPath("$.items[0].severity").value("MAJOR"));
+        getAs("engineer", "/api/findings?q=AT-0042&sort=severity&direction=asc").andExpect(jsonPath("$.items[0].severity").value("MINOR"));
         getAs("engineer", "/api/findings?sort=passwordHash").andExpect(status().isBadRequest());
         getAs("engineer", "/api/findings?status=NOPE").andExpect(status().isBadRequest());
+    }
+
+    /** Seed data has no overdue finding, so the due dates are moved inside a transaction that is rolled back. */
+    @Test
+    @Transactional
+    void overdueFilterLeavesOutResolvedFindings() throws Exception {
+        jdbc.update("UPDATE finding SET due_date = current_date - 3 WHERE ref IN ('QA-0001', 'QA-0003')");
+        getAs("engineer", "/api/findings?overdue=true&q=AT-0042").andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].ref").value("QA-0001")).andExpect(jsonPath("$.items[0].overdue").value(true));
     }
 
     @Test

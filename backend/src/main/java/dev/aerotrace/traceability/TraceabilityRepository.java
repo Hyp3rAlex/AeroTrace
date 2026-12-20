@@ -2,10 +2,13 @@ package dev.aerotrace.traceability;
 
 import dev.aerotrace.asset.RequirementCategory;
 import dev.aerotrace.common.PageResponse;
+import dev.aerotrace.common.Search;
 import dev.aerotrace.traceability.EvidenceStatus.Check;
 import dev.aerotrace.traceability.TraceabilityViews.Evidence;
 import dev.aerotrace.traceability.TraceabilityViews.EventType;
 import dev.aerotrace.traceability.TraceabilityViews.EvidenceType;
+import dev.aerotrace.traceability.TraceabilityViews.Hit;
+import dev.aerotrace.traceability.TraceabilityViews.HitType;
 import dev.aerotrace.traceability.TraceabilityViews.LinkedFinding;
 import dev.aerotrace.traceability.TraceabilityViews.Relation;
 import dev.aerotrace.traceability.TraceabilityViews.TimelineEvent;
@@ -45,6 +48,25 @@ class TraceabilityRepository {
 
     TraceabilityRepository(JdbcClient sql) {
         this.sql = sql;
+    }
+
+    /** An exact reference comes first, then titles that start with the text, then everything else that contains it. */
+    List<Hit> search(String q) {
+        return sql.sql("""
+                SELECT type, ref, title, parent FROM (
+                  SELECT 'ASSET' AS type, 1 AS kind, ref, name AS title, NULL AS parent, ref || ' ' || name || ' ' || serial_number AS text FROM asset
+                  UNION ALL SELECT 'COMPONENT', 2, c.ref, c.name, a.ref, c.ref || ' ' || c.name FROM asset_component c JOIN asset a ON a.id = c.asset_id
+                  UNION ALL SELECT 'FINDING', 3, ref, title, NULL, ref || ' ' || title FROM finding
+                  UNION ALL SELECT 'REQUIREMENT', 4, ref, title, NULL, ref || ' ' || title FROM requirement
+                  UNION ALL SELECT 'TEST_RUN', 5, ref, 'Software test run on ' || left(commit_sha, 7), NULL, ref || ' ' || commit_sha
+                    FROM verification_run
+                ) records
+                WHERE text ILIKE '%' || :literal || '%'
+                ORDER BY lower(ref) = lower(:exact) DESC, title ILIKE :literal || '%' DESC, kind, ref
+                LIMIT 12""")
+                .param("literal", Search.literal(q)).param("exact", q.strip())
+                .query((rs, n) -> new Hit(HitType.valueOf(rs.getString("type")), rs.getString("ref"), rs.getString("title"),
+                        rs.getString("parent"))).list();
     }
 
     List<RequirementRecord> requirements() {
