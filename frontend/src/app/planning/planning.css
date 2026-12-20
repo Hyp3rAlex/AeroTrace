@@ -132,6 +132,10 @@ dt {
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
+/* a link inside a line of text needs more than its colour */
+.items .muted a {
+  text-decoration: underline;
+}
 .items li:first-child {
   border-top: 0;
 }
