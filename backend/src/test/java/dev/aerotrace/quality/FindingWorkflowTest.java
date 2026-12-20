@@ -46,6 +46,15 @@ class FindingWorkflowTest {
     }
 
     @Test
+    void outdatedEvidenceCanBeRejectedButNotApproved() {
+        Context outdated = new Context(FindingStatus.AWAITING_VERIFICATION, 1, 0, false, false);
+        var approval = FindingWorkflow.evaluate(FindingCommand.APPROVE, Role.REVIEWER, outdated);
+        assertThat(approval.verdict()).isEqualTo(Verdict.CONFLICT);
+        assertThat(approval.reason()).contains("later inspection failed");
+        assertThat(FindingWorkflow.evaluate(FindingCommand.REJECT, Role.REVIEWER, outdated).allowed()).isTrue();
+    }
+
+    @Test
     void submissionNeedsAnAction() {
         var decision = FindingWorkflow.evaluate(FindingCommand.SUBMIT, Role.ENGINEER,
                 new Context(FindingStatus.IN_PROGRESS, 0, 0, true, true));

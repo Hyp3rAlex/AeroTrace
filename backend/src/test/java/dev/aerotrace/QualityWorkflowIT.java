@@ -76,6 +76,26 @@ class QualityWorkflowIT extends PostgresIT {
     }
 
     @Test
+    void aLaterFailureMakesSubmittedEvidenceOutdated() throws Exception {
+        String qa = raise(read(inspectFlatness("0.040"), "$.ref"), "Flatness drifted again");
+        step("engineer", qa, "START", null, null).andExpect(status().isOk());
+        String action = read(addAction(qa), "$.actions[0].ref");
+        postAs("engineer2", "/api/actions/" + action + "/complete", "{\"note\":\"Re-ground.\"}").andExpect(status().isOk());
+        String proof = read(inspectFlatness("0.020"), "$.ref");
+        step("engineer", qa, "SUBMIT", "Re-measured.", proof).andExpect(status().isOk());
+        inspectFlatness("0.041").andExpect(jsonPath("$.outcome").value("FAIL"));
+
+        step("reviewer", qa, "APPROVE", "ok", null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("outdated")));
+        getAs("reviewer", "/api/findings/" + qa).andExpect(jsonPath("$.status").value("AWAITING_VERIFICATION"));
+        step("reviewer", qa, "REJECT", "Measure again.", null).andExpect(status().isOk());
+        step("engineer", qa, "SUBMIT", "Same proof.", proof).andExpect(status().isConflict());
+        String fresh = read(inspectFlatness("0.018"), "$.ref");
+        step("engineer", qa, "SUBMIT", "New measurement.", fresh).andExpect(status().isOk());
+        step("reviewer", qa, "APPROVE", "New evidence is valid.", null).andExpect(jsonPath("$.status").value("RESOLVED"));
+    }
+
+    @Test
     void inspectionInputIsValidated() throws Exception {
         postAs("engineer", "/api/inspections", "{}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fields.componentRef").exists()).andExpect(jsonPath("$.fields.performedOn").exists())

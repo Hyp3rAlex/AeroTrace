@@ -245,13 +245,14 @@ class FindingService {
                 evidence.stream().map(InspectionView::of).toList(), commands, audit.historyOf(f.getRef()));
     }
 
-    /** Passing inspections of the same requirement on the same component, recorded after the finding was raised. */
+    /** Passing inspections of the same requirement and component, recorded after the finding and not followed by a failure. */
     private List<Inspection> evidenceFor(Finding f) {
         Inspection origin = f.getInspection();
-        return inspections.findForComponents(List.of(origin.getComponent().getId())).stream()
-                .filter(i -> i.getRequirement().getId().equals(origin.getRequirement().getId()))
-                .filter(i -> i.getOutcome() == InspectionOutcome.PASS && i.getCreatedAt().isAfter(f.getCreatedAt()))
-                .toList();
+        List<Inspection> same = inspections.findForComponents(List.of(origin.getComponent().getId())).stream()
+                .filter(i -> i.getRequirement().getId().equals(origin.getRequirement().getId())).toList();
+        Instant lastFailure = same.stream().filter(i -> i.getOutcome() == InspectionOutcome.FAIL).map(Inspection::getCreatedAt)
+                .filter(f.getCreatedAt()::isBefore).max(Instant::compareTo).orElse(f.getCreatedAt());
+        return same.stream().filter(i -> i.getOutcome() == InspectionOutcome.PASS && i.getCreatedAt().isAfter(lastFailure)).toList();
     }
 
     private static FindingWorkflow.Context context(Finding f, UserAccount actor, List<CorrectiveAction> own,
@@ -260,8 +261,10 @@ class FindingService {
         boolean involved = Stream.of(Stream.of(f.getOwner(), f.getCreatedBy()), own.stream().map(CorrectiveAction::getOwner),
                         history.stream().map(TechnicalReview::getSubmittedBy))
                 .flatMap(s -> s).anyMatch(u -> u.getId().equals(me));
+        boolean valid = history.stream().filter(r -> r.getOutcome() == null).findFirst()
+                .map(r -> evidence.stream().anyMatch(i -> i.getId().equals(r.getEvidenceInspection().getId()))).orElse(!evidence.isEmpty());
         return new FindingWorkflow.Context(f.getStatus(), own.size(),
-                own.stream().filter(CorrectiveAction::blocksSubmission).count(), !evidence.isEmpty(), involved);
+                own.stream().filter(CorrectiveAction::blocksSubmission).count(), valid, involved);
     }
 
     private Finding load(String ref) {

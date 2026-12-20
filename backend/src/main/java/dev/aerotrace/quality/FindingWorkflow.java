@@ -11,9 +11,10 @@ import java.util.Locale;
 final class FindingWorkflow {
 
     /**
+     * @param evidenceValid for a submission: a usable re-inspection exists; for an approval: the submitted one is still usable
      * @param actorInvolved the actor owns, raised or submitted the finding, or owns one of its actions
      */
-    record Context(FindingStatus status, int actions, long openMandatoryActions, boolean evidenceAvailable,
+    record Context(FindingStatus status, int actions, long openMandatoryActions, boolean evidenceValid,
                    boolean actorInvolved) {
     }
 
@@ -55,12 +56,15 @@ final class FindingWorkflow {
                 return conflict(open == 1 ? "1 mandatory corrective action is still open."
                         : open + " mandatory corrective actions are still open.");
             }
-            if (!ctx.evidenceAvailable()) {
+            if (!ctx.evidenceValid()) {
                 return conflict("Record a passing re-inspection of the same requirement first.");
             }
         }
         if (command.role == Role.REVIEWER && ctx.actorInvolved()) {
             return forbidden("You worked on this finding, so someone else must review it.");
+        }
+        if (command == FindingCommand.APPROVE && !ctx.evidenceValid()) {
+            return conflict("A later inspection failed, so the submitted evidence is outdated. Reject it and ask for a new re-inspection.");
         }
         return Decision.ALLOWED;
     }
