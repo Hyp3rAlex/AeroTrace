@@ -1,6 +1,6 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { Params, Router } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 import { Hit, HitType } from '../core/models';
@@ -199,9 +199,23 @@ export class Palette {
         void this.router.navigate(path, { queryParams: params });
       },
     }));
-    return [...records, ...this.pages().filter((p) => p.label.toLowerCase().includes(q))];
+    // pages come first: results that arrive later must not move the entry that is about to be opened
+    return [...this.pages().filter((p) => p.label.toLowerCase().includes(q)), ...records];
   });
   protected readonly active = linkedSignal({ source: this.query, computation: () => 0 });
+  /** Enter was pressed. The entry opens as soon as the results belong to the current text. */
+  private readonly openWhenReady = linkedSignal({ source: this.query, computation: () => false });
+
+  constructor() {
+    effect(() => {
+      if (!this.openWhenReady() || this.hits.isLoading()) return;
+      const entry = this.entries()[this.active()];
+      untracked(() => {
+        this.openWhenReady.set(false);
+        if (entry) this.choose(entry);
+      });
+    });
+  }
 
   protected key(event: KeyboardEvent): void {
     const count = this.entries().length;
@@ -212,8 +226,7 @@ export class Palette {
       document.getElementById('palette-' + this.active())?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
-      const entry = this.entries()[this.active()];
-      if (entry) this.choose(entry);
+      this.openWhenReady.set(true);
     }
   }
   protected choose(entry: Entry): void {
