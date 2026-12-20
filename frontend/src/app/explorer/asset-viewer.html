@@ -1,4 +1,12 @@
-<div class="stage" #stage [class.failed]="failure()">
+<div
+  class="stage"
+  #stage
+  [class.failed]="failure()"
+  tabindex="0"
+  role="group"
+  aria-label="3D view. Arrow keys turn the model, plus and minus zoom."
+  (keydown)="shortcut($event)"
+>
   <canvas #canvas aria-hidden="true"></canvas>
 
   @if (failure(); as message) {
@@ -29,24 +37,125 @@
             [style.top.px]="pin.y"
             [attr.aria-pressed]="pin.ref === selected()"
             [attr.aria-label]="pin.name + ', ' + pin.label"
-            [title]="pin.name"
+            [title]="pin.name + ', ' + pin.label"
             (click)="picked.emit(pin.ref)"
           ></button>
         }
       }
     </div>
-    <div class="tools" role="toolbar" aria-label="3D view">
-      <button type="button" [attr.aria-pressed]="exploded()" (click)="toggleExploded()">
-        @if (exploded()) {
-          <svg lucideShrink aria-hidden="true"></svg> Assemble
-        } @else {
-          <svg lucideExpand aria-hidden="true"></svg> Explode
+
+    <div class="top">
+      <div class="bar" role="group" aria-label="Viewpoint">
+        @for (v of views; track v.name) {
+          <button
+            type="button"
+            [attr.aria-pressed]="view() === v.name"
+            [attr.aria-keyshortcuts]="v.key"
+            [title]="v.label + ' view, key ' + v.key"
+            (click)="show(v.name)"
+          >
+            {{ v.label }}
+          </button>
         }
+      </div>
+      <div class="bar" role="group" aria-label="Surface" aria-keyshortcuts="M">
+        <button type="button" [attr.aria-pressed]="mode() === 'material'" title="Metal surfaces, key M" (click)="mode.set('material')">
+          Material
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="mode() === 'status'"
+          title="Colour by quality status, key M"
+          (click)="mode.set('status')"
+        >
+          Status
+        </button>
+      </div>
+    </div>
+    @if (mode() === 'status') {
+      <ul class="legend" aria-label="Status colours">
+        @for (l of legend(); track l.label) {
+          <li [class]="l.tone">
+            {{ l.label }}<span>{{ l.count }}</span>
+          </li>
+        }
+      </ul>
+    }
+
+    <svg class="axes" viewBox="-40 -40 80 80" aria-hidden="true">
+      @for (a of axes(); track a.name) {
+        <g [class.behind]="a.behind">
+          <line [attr.x2]="a.x" [attr.y2]="a.y" />
+          <text [attr.x]="a.x * 1.25" [attr.y]="a.y * 1.35 + 3" [attr.text-anchor]="a.x < -4 ? 'end' : a.x > 4 ? 'start' : 'middle'">
+            {{ a.name }}
+          </text>
+        </g>
+      }
+    </svg>
+
+    <div class="bar tools" role="toolbar" aria-label="3D view">
+      <button type="button" title="Assemble, key E" (click)="explode(0)">
+        <svg lucideShrink aria-hidden="true"></svg><span>Assemble</span>
       </button>
-      <button type="button" [attr.aria-pressed]="isolated()" [disabled]="!selected()" (click)="toggleIsolated()">
-        <svg lucideFocus aria-hidden="true"></svg> {{ isolated() ? 'Show all' : 'Isolate' }}
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        aria-label="Exploded view"
+        [attr.aria-valuetext]="explosion() + ' percent'"
+        [value]="explosion()"
+        (input)="explode(+$any($event.target).value, 0.2)"
+      />
+      <button type="button" title="Explode, key E" (click)="explode(100)">
+        <svg lucideExpand aria-hidden="true"></svg><span>Explode</span>
       </button>
-      <button type="button" (click)="reset()"><svg lucideRotateCcw aria-hidden="true"></svg> Reset view</button>
+      <button
+        type="button"
+        class="split"
+        [disabled]="!selected()"
+        [attr.aria-pressed]="focused()"
+        aria-keyshortcuts="F"
+        title="Move closer to the selected part, key F"
+        (click)="focus()"
+      >
+        <svg lucideCrosshair aria-hidden="true"></svg><span>Focus</span>
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="isolated()"
+        [disabled]="!selected()"
+        aria-keyshortcuts="I"
+        title="Fade all other parts, key I"
+        (click)="toggleIsolated()"
+      >
+        <svg lucideFocus aria-hidden="true"></svg><span>{{ isolated() ? 'Show all' : 'Isolate' }}</span>
+      </button>
+      <button type="button" aria-keyshortcuts="R" title="Reset view, key R" (click)="reset()">
+        <svg lucideRotateCcw aria-hidden="true"></svg><span>Reset view</span>
+      </button>
+    </div>
+    <div class="bar column" role="group" aria-label="Zoom">
+      <button type="button" aria-label="Zoom in" title="Zoom in, key +" (click)="zoom(0.8)">
+        <svg lucidePlus aria-hidden="true"></svg>
+      </button>
+      <button type="button" aria-label="Zoom out" title="Zoom out, key -" (click)="zoom(1.25)">
+        <svg lucideMinus aria-hidden="true"></svg>
+      </button>
+      @if (canFullscreen) {
+        <button
+          type="button"
+          [attr.aria-label]="fullscreen() ? 'Leave full screen' : 'Full screen'"
+          [title]="fullscreen() ? 'Leave full screen' : 'Full screen'"
+          (click)="toggleFullscreen()"
+        >
+          @if (fullscreen()) {
+            <svg lucideMinimize aria-hidden="true"></svg>
+          } @else {
+            <svg lucideMaximize aria-hidden="true"></svg>
+          }
+        </button>
+      }
     </div>
   }
 </div>

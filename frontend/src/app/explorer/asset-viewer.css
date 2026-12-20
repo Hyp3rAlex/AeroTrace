@@ -7,7 +7,9 @@
   height: 100%;
   overflow: hidden;
   color: var(--studio-ink);
-  background: radial-gradient(ellipse at 50% 42%, var(--studio-2), var(--studio) 72%);
+  container-type: inline-size;
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 0.32), transparent 34%), radial-gradient(ellipse 75% 62% at 50% 44%, #39434a, var(--studio) 78%);
 }
 canvas {
   position: absolute;
@@ -57,7 +59,9 @@ canvas:active {
   display: grid;
   white-space: nowrap;
   pointer-events: none;
-  text-shadow: 0 1px 6px var(--studio);
+  padding: 4px 10px 6px;
+  border-radius: 4px;
+  background: rgb(23 28 32 / 0.82);
 }
 .callout.left {
   translate: -100% -50%;
@@ -98,53 +102,146 @@ canvas:active {
 .pin:focus-visible {
   outline-color: #fff;
 }
-.pin.bad {
+.bad {
   --pin: #ff7a6b;
 }
-.pin.warn {
+.warn {
   --pin: #f2b34c;
 }
-.pin.info {
+.info {
   --pin: #a7a1ff;
 }
-.pin.idle {
+.idle {
   --pin: #a9b5bb;
 }
-.pin.ok {
+.ok {
   --pin: #6fcf9c;
+}
+.stage:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+.bar {
+  display: flex;
+  border: 1px solid #46525a;
+  border-radius: 4px;
+  background: rgb(23 28 32 / 0.88);
+}
+.bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 150ms var(--ease);
+}
+.bar button:hover:not(:disabled) {
+  background: #333d44;
+}
+.bar button[aria-pressed='true'],
+.bar button[aria-pressed='true']:hover:not(:disabled) {
+  background: #e8edef;
+  color: var(--studio);
+}
+.bar button:disabled {
+  color: #87939a;
+}
+.bar :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.bar button[aria-pressed='true']:focus-visible {
+  outline-color: var(--aero);
+}
+.top {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+}
+.top button {
+  min-height: 32px;
+  font-size: 12.5px;
+}
+.legend {
+  position: absolute;
+  bottom: 160px;
+  left: 14px;
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid #46525a;
+  border-radius: 4px;
+  background: rgb(23 28 32 / 0.88);
+  font-size: 12.5px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend li::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pin);
+}
+.legend span {
+  margin-left: auto;
+  padding-left: 12px;
+  font-weight: 600;
+}
+.axes {
+  position: absolute;
+  left: 10px;
+  bottom: 60px;
+  width: 84px;
+  height: 84px;
+  overflow: visible;
+  pointer-events: none;
+}
+.axes line {
+  stroke: var(--studio-ink);
+  stroke-width: 1.5;
+}
+.axes text {
+  fill: var(--studio-ink);
+  font-size: 10.5px;
+}
+.axes .behind line {
+  stroke-dasharray: 3 3;
 }
 .tools {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  bottom: 14px;
   translate: -50%;
-  display: flex;
-  border: 1px solid #46525a;
-  border-radius: 4px;
-  background: rgb(23 28 32 / 0.86);
+  align-items: stretch;
 }
-.tools button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
+.tools input {
+  width: 130px;
+  margin: 0 4px;
+  accent-color: #8fb0f3;
+  cursor: pointer;
 }
-.tools button + button {
+.tools .split {
   border-left: 1px solid #46525a;
 }
-.tools button:hover:not(:disabled) {
-  background: #333d44;
+.column {
+  position: absolute;
+  right: 14px;
+  bottom: 64px;
+  flex-direction: column;
 }
-.tools button:disabled {
-  color: #87939a;
-}
-.tools button:focus-visible {
-  outline-color: #fff;
-  outline-offset: -2px;
+.column button {
+  padding: 0;
 }
 
 .pin.covered:not(.active)::before {
@@ -152,10 +249,47 @@ canvas:active {
   opacity: 0.7;
 }
 
-/* On narrow stages the record is directly below, so the callout would only cover the model. */
-@media (max-width: 560px) {
+/* Sizes follow the stage, not the window. */
+@container (max-width: 700px) {
+  .top {
+    top: 74px;
+    left: 14px;
+    right: auto;
+    flex-wrap: wrap;
+  }
+  .tools button:not(:first-child):not(:nth-child(3)) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* On small stages the record is directly below, so the callout would only cover the model. */
+@container (max-width: 560px) {
   .leader,
-  .callout {
+  .callout,
+  .axes {
     display: none;
+  }
+  .legend {
+    bottom: 60px;
+    padding: 5px 9px;
+  }
+  .top button {
+    padding: 0 8px;
+  }
+  .tools input {
+    width: 84px;
+  }
+  .tools button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .column {
+    bottom: 60px;
   }
 }

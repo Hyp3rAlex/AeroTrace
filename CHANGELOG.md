@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 - CI collects the same evidence and has one gate job.
 - Requirements matrix with gaps and outdated evidence, traceability graph with table view, engineering timeline.
 - Software requirements of AeroTrace linked to its automated tests.
+- 3D view: stepless exploded view, viewpoints, focus on a part, status colours, orientation, full screen, shortcuts.
 - Contribution workflow, issue and pull request templates.
 
 ## [0.1.0] - 2026-12-20
