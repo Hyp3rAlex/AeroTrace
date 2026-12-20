@@ -7,7 +7,7 @@ import { COMMAND, SEVERITY, isoDate } from '../core/labels';
 import { Action, Command, FindingDetail, FindingInput, Inspection, Requirement, TransitionInput, User } from '../core/models';
 import { FieldSpec, FieldValue, FormDialog, FormDialogData } from './form-dialog';
 
-type Values = Record<string, FieldValue>;
+export type Values = Record<string, FieldValue>;
 
 /** Opens the record forms. Each method resolves to the saved record, or undefined when cancelled. */
 @Injectable({ providedIn: 'root' })
@@ -173,7 +173,7 @@ export class Forms {
     ];
   }
 
-  private async ownerField(value?: string): Promise<FieldSpec> {
+  async ownerField(value?: string): Promise<FieldSpec> {
     const users = await firstValueFrom(this.http.get<User[]>('/api/users'));
     return {
       key: 'owner',
@@ -194,7 +194,7 @@ export class Forms {
     };
   }
 
-  private open<T>(data: FormDialogData & { submit: (v: Values) => Observable<T> }): Promise<T | undefined> {
+  open<T>(data: FormDialogData & { submit: (v: Values) => Observable<T> }): Promise<T | undefined> {
     return firstValueFrom(this.dialog.open<T>(FormDialog, { data, ariaLabelledBy: 'dialog-title', autoFocus: 'first-tabbable' }).closed);
   }
 }

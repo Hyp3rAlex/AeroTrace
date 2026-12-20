@@ -79,6 +79,9 @@
                   @case ('IMPORT') {
                     <svg lucideImport></svg>
                   }
+                  @case ('PLANNING') {
+                    <svg lucideLayers></svg>
+                  }
                   @default {
                     <svg lucideFilePen></svg>
                   }
@@ -110,6 +113,9 @@
                       <a [routerLink]="['/assets', e.assetRef]" [queryParams]="{ component: e.componentRef }"
                         >Open component {{ e.componentRef }}</a
                       >
+                    }
+                    @if (planningPath(e.recordRef); as path) {
+                      <a [routerLink]="path" [queryParams]="{ ref: e.recordRef }">Open {{ e.recordRef }}</a>
                     }
                     @if (e.recordRef.startsWith('REQ-')) {
                       <a routerLink="/traceability" [queryParams]="{ ref: e.recordRef }">Open requirement</a>

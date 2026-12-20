@@ -282,7 +282,7 @@ export interface RunComparison {
   coverage: Coverage[];
 }
 
-export type HitType = 'ASSET' | 'COMPONENT' | 'REQUIREMENT' | 'FINDING' | 'TEST_RUN';
+export type HitType = 'ASSET' | 'COMPONENT' | 'REQUIREMENT' | 'FINDING' | 'TEST_RUN' | 'WORK_PACKAGE' | 'RISK' | 'DECISION';
 export interface Hit {
   type: HitType;
   ref: string;
@@ -353,7 +353,7 @@ export interface TraceGraph {
   nodes: TraceNode[];
   edges: TraceEdge[];
 }
-export type TimelineType = 'INSPECTION' | 'FINDING' | 'ACTION' | 'REVIEW' | 'TEST_RUN' | 'IMPORT' | 'OTHER';
+export type TimelineType = 'INSPECTION' | 'FINDING' | 'ACTION' | 'REVIEW' | 'TEST_RUN' | 'IMPORT' | 'PLANNING' | 'OTHER';
 export interface TimelineEvent {
   id: string;
   at: string;
@@ -366,4 +366,126 @@ export interface TimelineEvent {
   componentRef: string | null;
   assetRef: string | null;
   seeded: boolean;
+}
+
+export type WorkPackageStatus = 'PLANNED' | 'ACTIVE' | 'DONE' | 'CANCELLED';
+export type RiskStatus = 'OPEN' | 'MITIGATED' | 'ACCEPTED' | 'CLOSED';
+export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
+export type DecisionStatus = 'PROPOSED' | 'ACCEPTED' | 'REJECTED' | 'SUPERSEDED';
+export type Person = Pick<User, 'username' | 'displayName'>;
+export interface RecordLink {
+  ref: string;
+  title: string;
+}
+export interface WorkPackage {
+  ref: string;
+  version: number;
+  title: string;
+  scope: string;
+  deliverable: string;
+  owner: Person;
+  dueDate: string;
+  overdue: boolean;
+  status: WorkPackageStatus;
+  actions: number;
+  actionsDone: number;
+  risks: number;
+  updatedAt: string;
+}
+export interface LinkedAction {
+  ref: string;
+  description: string;
+  status: 'OPEN' | 'DONE';
+  dueDate: string;
+  findingRef: string;
+}
+export interface Risk {
+  ref: string;
+  version: number;
+  title: string;
+  description: string;
+  likelihood: number;
+  impact: number;
+  /** likelihood times impact, computed by the server */
+  score: number;
+  level: RiskLevel;
+  mitigation: string;
+  residualLikelihood: number | null;
+  residualImpact: number | null;
+  residualScore: number | null;
+  residualLevel: RiskLevel | null;
+  owner: Person;
+  dueDate: string;
+  overdue: boolean;
+  status: RiskStatus;
+  workPackage: RecordLink | null;
+  updatedAt: string;
+}
+export interface Decision {
+  ref: string;
+  version: number;
+  title: string;
+  context: string;
+  alternatives: string;
+  outcome: string;
+  rationale: string;
+  status: DecisionStatus;
+  proposedBy: Person;
+  decidedBy: Person | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  workPackage: RecordLink | null;
+  requirement: RecordLink | null;
+  review: RecordLink | null;
+  supersedes: RecordLink | null;
+  supersededBy: string | null;
+  updatedAt: string;
+}
+export interface WorkPackageDetail {
+  workPackage: WorkPackage;
+  actions: LinkedAction[];
+  risks: Risk[];
+  decisions: Decision[];
+  history: AuditEvent[];
+}
+export type DueType = 'FINDING' | 'ACTION' | 'WORK_PACKAGE' | 'RISK';
+export interface DueItem {
+  type: DueType;
+  ref: string;
+  title: string;
+  parent: string | null;
+  owner: string;
+  dueDate: string;
+  overdue: boolean;
+}
+export interface PlanningCounts {
+  findings: number;
+  findingsActive: number;
+  findingsOverdue: number;
+  reviewsPending: number;
+  oldestPendingReview: string | null;
+  actions: number;
+  actionsOpen: number;
+  actionsOverdue: number;
+  workPackages: number;
+  workPackagesOpen: number;
+  workPackagesOverdue: number;
+  risks: number;
+  risksActive: number;
+  risksHigh: number;
+  decisions: number;
+  decisionsProposed: number;
+}
+export interface RiskCell {
+  likelihood: number;
+  impact: number;
+  count: number;
+}
+export interface PlanningOverview {
+  counts: PlanningCounts;
+  requirements: { applicable: number; gaps: number };
+  due: DueItem[];
+  dueTotal: number;
+  dueWithinDays: number;
+  riskMatrix: RiskCell[];
 }

@@ -8,6 +8,7 @@ import {
   LucideFlag,
   LucideFlaskConical,
   LucideImport,
+  LucideLayers,
   LucideScale,
   LucideWrench,
 } from '@lucide/angular';
@@ -29,6 +30,7 @@ const PAGE_SIZE = 30;
     LucideFlag,
     LucideFlaskConical,
     LucideImport,
+    LucideLayers,
     LucideScale,
     LucideWrench,
     RouterLink,
@@ -73,6 +75,10 @@ export class Timeline {
   }
   protected clear(): void {
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+  }
+  protected planningPath(ref: string): string | null {
+    const page = { WP: 'work-packages', RSK: 'risks', DEC: 'decisions' }[ref.split('-')[0]];
+    return page ? `/planning/${page}` : null;
   }
   protected toggle(id: string): void {
     this.expanded.update((open) => (open === id ? null : id));

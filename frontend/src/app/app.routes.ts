@@ -59,6 +59,29 @@ export const routes: Routes = [
         loadComponent: () => import('./traceability/graph').then((m) => m.TraceabilityGraph),
       },
       {
+        path: 'planning',
+        loadComponent: () => import('./planning/planning').then((m) => m.Planning),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Planning | AeroTrace',
+            loadComponent: () => import('./planning/overview').then((m) => m.PlanningOverviewPage),
+          },
+          {
+            path: 'work-packages',
+            title: 'Work packages | AeroTrace',
+            loadComponent: () => import('./planning/work-packages').then((m) => m.WorkPackages),
+          },
+          { path: 'risks', title: 'Risks | AeroTrace', loadComponent: () => import('./planning/risks').then((m) => m.Risks) },
+          {
+            path: 'decisions',
+            title: 'Decisions | AeroTrace',
+            loadComponent: () => import('./planning/decisions').then((m) => m.Decisions),
+          },
+        ],
+      },
+      {
         path: 'timeline',
         title: 'Timeline | AeroTrace',
         loadComponent: () => import('./traceability/timeline').then((m) => m.Timeline),

@@ -20,6 +20,9 @@ const HIT: Record<HitType, { kind: string; target: (h: Hit) => { path: string[];
   COMPONENT: { kind: 'Component', target: (h) => ({ path: ['/assets', h.parent!], params: { component: h.ref } }) },
   REQUIREMENT: { kind: 'Requirement', target: (h) => ({ path: ['/traceability'], params: { ref: h.ref } }) },
   FINDING: { kind: 'Finding', target: (h) => ({ path: ['/findings', h.ref] }) },
+  WORK_PACKAGE: { kind: 'Work package', target: (h) => ({ path: ['/planning/work-packages'], params: { ref: h.ref } }) },
+  RISK: { kind: 'Risk', target: (h) => ({ path: ['/planning/risks'], params: { ref: h.ref } }) },
+  DECISION: { kind: 'Decision', target: (h) => ({ path: ['/planning/decisions'], params: { ref: h.ref } }) },
   TEST_RUN: { kind: 'Test run', target: (h) => ({ path: ['/verification', h.ref] }) },
 };
 
@@ -178,6 +181,10 @@ export class Palette {
       page('Requirements and evidence', '/traceability'),
       page('Traceability graph', '/traceability/graph'),
       page('Timeline', '/timeline'),
+      page('Planning overview', '/planning'),
+      page('Work packages', '/planning/work-packages'),
+      page('Risks', '/planning/risks'),
+      page('Decisions', '/planning/decisions'),
       page('Software verification', '/verification'),
       ...(this.session.has('REVIEWER', 'ADMIN') ? [page('Audit log', '/audit')] : []),
       {
