@@ -1,0 +1,126 @@
+import { Locator, Page, expect, test } from '@playwright/test';
+import { signIn } from './support';
+
+const stage = (page: Page) => page.getByRole('group', { name: /^3D view/ });
+const pin = (page: Page, name: RegExp) => page.getByRole('group', { name: 'Parts in the 3D view' }).getByRole('button', { name });
+const at = async (locator: Locator) => {
+  const box = (await locator.boundingBox())!;
+  return { x: Math.round(box.x), y: Math.round(box.y) };
+};
+/** Waits until a pin stops moving, which means that the running movement has ended. */
+async function atRest(locator: Locator): Promise<{ x: number; y: number }> {
+  let last = { x: -1, y: -1 };
+  await expect
+    .poll(
+      async () => {
+        const now = await at(locator);
+        const still = now.x === last.x && now.y === last.y;
+        last = now;
+        return still;
+      },
+      { intervals: [500] },
+    )
+    .toBe(true);
+  return last;
+}
+
+test('slider, viewpoints and reset move the model and keep the selection', async ({ page }) => {
+  await signIn(page, 'engineer', '/assets/AT-0042?component=CMP-0007');
+  const nozzle = pin(page, /Exhaust nozzle/);
+  const spinner = pin(page, /Spinner cone/);
+  await expect(nozzle).toHaveAttribute('aria-pressed', 'true');
+  const home = await atRest(nozzle);
+
+  // from the side the front is left of the rear, from the rear both lie on the axis
+  await page.getByRole('button', { name: 'Side', exact: true }).click();
+  const width = async () => (await at(nozzle)).x - (await at(spinner)).x;
+  await expect.poll(width).toBeGreaterThan(200);
+  const assembled = await width();
+
+  // the slider works with the keyboard and stops anywhere
+  const slider = page.getByRole('slider', { name: 'Exploded view' });
+  await slider.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveValue('20');
+  await page.keyboard.press('End');
+  await expect(slider).toHaveValue('100');
+  await page.getByRole('button', { name: 'Assemble' }).click();
+  await expect(slider).toHaveValue('0');
+  await expect.poll(width).toBe(assembled);
+
+  await page.getByRole('button', { name: 'Rear', exact: true }).click();
+  await expect.poll(async () => Math.abs(await width())).toBeLessThan(6);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await expect.poll(() => at(nozzle)).toEqual(home);
+  await expect(nozzle).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('clicking the model selects the part, isolation makes the others unreachable', async ({ page }) => {
+  await signIn(page, 'engineer', '/assets/AT-0042?component=CMP-0007');
+  const record = page.getByRole('region', { name: 'Component record' });
+  await page.getByRole('button', { name: 'Front', exact: true }).click();
+  await atRest(pin(page, /Spinner cone/));
+  const box = (await stage(page).boundingBox())!;
+  const middle = { x: box.width / 2 + 25, y: box.height / 2 + 25 };
+  await stage(page).locator('canvas').click({ position: middle });
+  await expect(record.getByRole('heading', { name: 'Spinner cone' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Spinner cone/ }).first()).toHaveAttribute('aria-pressed', 'true');
+
+  await pin(page, /Fan case/).click();
+  await page.getByRole('button', { name: 'Isolate' }).click();
+  await stage(page).locator('canvas').click({ position: middle });
+  await expect(record.getByRole('heading', { name: 'Fan case' })).toBeVisible();
+});
+
+test('status colours come from the records and always have a text legend', async ({ page }) => {
+  await signIn(page, 'engineer');
+  await expect(page.getByRole('list', { name: 'Status colours' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Status', exact: true }).click();
+  const components: { status: string }[] = (await (await page.request.get('/api/assets/AT-0042')).json()).components;
+  const due = components.filter((c) => c.status === 'INSPECTION_DUE').length;
+  await expect(page.getByRole('list', { name: 'Status colours' })).toContainText(`Inspection due${due}`);
+});
+
+test('shortcuts work only inside the 3D view', async ({ page }) => {
+  await signIn(page, 'engineer');
+  const slider = page.getByRole('slider', { name: 'Exploded view' });
+  await page.getByRole('searchbox', { name: 'Search assets' }).pressSequentially('e');
+  await expect(slider).toHaveValue('0');
+  await stage(page).focus();
+  await page.keyboard.press('e');
+  await expect(slider).toHaveValue('100');
+  await page.keyboard.press('3');
+  await expect(page.getByRole('button', { name: 'Side', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('button', { name: 'Side', exact: true })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('full screen returns to the same view', async ({ page }) => {
+  await signIn(page, 'engineer');
+  await page.getByRole('button', { name: 'Side', exact: true }).click();
+  const rotor = pin(page, /Fan rotor/);
+  const before = await atRest(rotor);
+  await page.getByRole('button', { name: 'Full screen' }).click();
+  await expect(page.getByRole('button', { name: 'Leave full screen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Front', exact: true }).click();
+  await page.getByRole('button', { name: 'Leave full screen' }).click();
+  await expect(page.getByRole('button', { name: 'Side', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => at(rotor)).toEqual(before);
+});
+
+test.describe('with normal motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('animations end where the instant change ends, also when interrupted', async ({ page }) => {
+    await signIn(page, 'engineer', '/assets/AT-0042?component=CMP-0007');
+    const nozzle = pin(page, /Exhaust nozzle/);
+    const home = await atRest(nozzle);
+    await page.getByRole('button', { name: 'Explode' }).click();
+    await page.getByRole('button', { name: 'Focus' }).click();
+    await page.getByRole('button', { name: 'Front', exact: true }).click();
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    // one pixel of rounding is accepted
+    await expect.poll(async () => Math.hypot((await at(nozzle)).x - home.x, (await at(nozzle)).y - home.y)).toBeLessThanOrEqual(1.5);
+    await expect(page.getByRole('slider', { name: 'Exploded view' })).toHaveValue('0');
+  });
+});
