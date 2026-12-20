@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 ## [Unreleased]
 ### Added
 - 3D view: stepless exploded view, viewpoints, focus on a part, status colours, orientation, full screen, shortcuts.
+- Dark theme, search across records and pages with Ctrl K, finding preview, owner and overdue filters, severity sorting.
+- Inspections show the margin to the nearest limit and say when there is no measured value.
+- Screenshot baselines for four screens in both themes.
+### Changed
+- The start page opens the asset that needs attention first instead of a fixed one.
+### Fixed
+- After a finding step the keyboard focus stays at the next step.
+- A review can no longer be approved when a later inspection of the same requirement failed.
 
 ## [0.2.0] - 2026-12-20
 ### Added
