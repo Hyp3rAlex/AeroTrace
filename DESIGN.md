@@ -42,8 +42,16 @@ Radius: 4 px for controls, 8 px for dialogs, 0 for panes, which meet at hairline
 - Severity is shown as filled bars plus the word, in text colour, because it is not a status.
 - `Ctrl K` opens the search across records and pages.
 - Tables become stacked rows below 760 px.
+- A register (reviews, work packages, risks, decisions) is a list of rows. The selected record opens beside it, or above it
+  on small screens, and the selection is part of the address.
+- Figures are sentences with their total ("2 of 4 corrective actions are open") and lead to the records. No KPI cards.
+- The risk matrix is a real table. Its colours show the scale; the number and the level in words carry the meaning.
 - Every data area has loading, empty and error states.
 - Icons: Lucide, 16 px, always next to text or with an accessible name.
+
+## Paper
+The review packet is always light, A4, black on white, without navigation. Each page carries the finding reference and the
+page number. It states when and by whom it was created, which version of the record it shows, and that it is not signed.
 
 ## Motion
 150 to 250 ms with `--ease`. Only where it shows a change: selection, dialog, isolation. The exploded view takes 900 ms
