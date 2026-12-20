@@ -15,6 +15,9 @@ flowchart TD
   quality --> audit
   quality --> identity[identity: accounts, sign-in, roles]
   audit --> identity
+  verification[verification: imported test evidence] --> audit
+  traceability[traceability: matrix, graph, timeline, read only] -. SQL .-> quality
+  traceability -. SQL .-> verification
   asset --> common
   identity --> common
 ```
@@ -32,7 +35,22 @@ erDiagram
   FINDING ||--o{ TECHNICAL_REVIEW : "is decided in"
   INSPECTION ||--o{ TECHNICAL_REVIEW : "is evidence for"
   FINDING ||--o{ AUDIT_EVENT : "is logged in"
+  REQUIREMENT ||--o{ REQUIREMENT_RELATION : "refines or depends on"
+  REQUIREMENT ||--o{ REQUIREMENT_TEST : "is checked by"
+  VERIFICATION_RUN ||--o{ TEST_RESULT : contains
+  REQUIREMENT_TEST }o..o{ TEST_RESULT : "same test key"
 ```
+
+Inspections of synthetic assets and results of real software tests are separate records. They meet only in the requirement.
+
+## Software evidence
+
+```mermaid
+flowchart LR
+  R[JUnit and JaCoCo reports<br/>local run or GitHub Actions] --> C[collect_evidence.py] --> F[evidence.json<br/>commit, source, time]
+  F -->|administrator imports| A[/api/verification/runs] --> D[(PostgreSQL)]
+```
+Nothing is imported automatically, and a run that was not executed is stored as not run (ADR 0005).
 
 ## Finding lifecycle
 

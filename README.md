@@ -15,6 +15,8 @@ not affiliated with any manufacturer, and not for operational maintenance or saf
   mandatory actions are done and a passing re-inspection exists. Only a reviewer can resolve it.
 - **Trace and history**: requirement, failed inspection, corrective action, evidence and review on one page, with an
   append-only audit trail.
+- **Verification Center**: results of AeroTrace's own automated tests, imported from real reports with commit and source.
+- **Traceability**: requirements with their evidence, open gaps and outdated results, as matrix, graph and timeline.
 
 ![Exploded view of the same assembly](docs/screenshots/exploded.png)
 

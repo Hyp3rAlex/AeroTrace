@@ -1,46 +1,47 @@
 # Status
 
-**Checkpoint:** Phase 0 and Phase 1 complete, 2026-12-20. Nothing has been pushed or published.
+**Checkpoint:** v0.2.0, Verification and Traceability, 2026-12-20. The repository is private; nothing is deployed.
 
-## Verified results (local, WSL2 Ubuntu, 2026-12-20)
+## Verified results
+Measured by GitHub Actions for pull request 12, commit `2a7ed25`
+([run](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50633497996)).
+
 | Check | Command | Result |
 |---|---|---|
-| Backend unit tests | `./mvnw verify` in `backend` | 31 passed |
-| Backend integration tests on PostgreSQL 17 | same command | 12 passed |
-| Coverage, whole backend, no exclusions | same command | 97.3 % lines (603/620), 88.5 % branches (139/157); gate 80 % / 65 % |
-| Frontend unit and component tests | `npx ng test --watch=false` | 23 passed |
-| End to end, containers, Chromium | `scripts/e2e.sh` | 10 passed, includes axe scans of 5 screens and 1 dialog |
-| Production build | `npx ng build` | 87 kB initial transfer, 3D chunk 147 kB (estimates by Angular CLI) |
-| Demo stack | `docker compose up -d --build --wait` | db, api and web healthy on http://localhost:8088 |
+| Backend unit tests | `./mvnw verify` in `backend` | 38 passed |
+| Backend integration tests on PostgreSQL 17 | same command | 26 passed |
+| Backend coverage, no exclusions | same command | 97.9 % lines (1054/1077), 89.3 % branches (335/375); gate 80 % / 65 % |
+| Frontend unit and component tests | `npx ng test --watch=false` | 34 passed |
+| End to end, containers, Chromium | `scripts/e2e.sh` | 14 passed, includes axe scans and width checks at 390, 820 and 1280 px |
 
 ## Golden path (specification, section 2)
 | Step | State |
 |---|---|
 | 1 to 5: sign in, select, inspect, act, review | works, covered end to end |
-| 6: trace chain | works for inspections. **Software test evidence is missing** (plan 1 and 2) |
+| 6: trace chain | works, including software tests |
 | 7: persistence, history, 3D status from backend data | works, covered |
-| 8: export of a review packet, QA evidence in the app | **missing** (plan 1 and 3) |
+| 8: QA evidence in the app / export of a review packet | works / **missing** (step 2D) |
+
+## Open gaps that the application itself shows
+- REQ-0212: no test with a real screen reader.
+- REQ-0213: no frame rate measured on a real graphics card.
 
 ## Not verified
-- The GitHub Actions workflow has never run. There is no remote.
-- Browsers other than Chromium, real phones and screen readers.
-- 3D frame rate on a real graphics card. Tests render in software at about 2 s per frame; the model has about 69,000
-  triangles per frame, and an idle view draws nothing.
-- Dependency vulnerabilities have not been scanned.
+- Browsers other than Chromium, and real phones.
+- Dependency vulnerabilities (step 2E).
 - Kubernetes and native Windows operation.
 
 ## Known limitations
-- `/assets` always opens AT-0042. With other seed data this redirect has to change.
+- `/assets` always opens AT-0042 (step 2C).
 - The asset registry is read-only, and the list shows at most 50 assets.
-- When a step changes the available buttons, keyboard focus goes back to the page instead of the next button.
 - Sign-in has no rate limit. Do not expose the demo to the internet.
 - The audit trigger prevents accidental changes. A database owner can remove it.
+- Evidence files are checked for form and consistency, not signed. Trust rests on the administrator who imports them.
 - Demo dates are relative to the day the database was first seeded.
 
 ## Decisions
-See `docs/adr`. Two deviations from the specification need to be known: PrimeNG was dropped because version 22 needs a
-commercial or yearly renewed licence (ADR 0002), and the 3D model is generated in code instead of loaded as GLB (ADR 0003).
+See `docs/adr`. PrimeNG was dropped because version 22 needs a commercial or yearly renewed licence (ADR 0002). The 3D model
+is generated in code (ADR 0003). Evidence is imported, never created in the application (ADR 0005).
 
 ## Next smallest task
-Plan item 1, Verification Center: write `scripts/collect-evidence` to turn `backend/target/surefire-reports`,
-`failsafe-reports`, `site/jacoco/jacoco.csv` and `frontend/test-results/junit.xml` into one JSON file with commit and time.
+Step 2C, pull request for the 3D explorer, then the findings screen.
