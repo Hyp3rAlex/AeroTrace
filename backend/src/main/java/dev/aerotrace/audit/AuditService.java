@@ -33,6 +33,11 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
+    public List<AuditEventView> historyOfRecord(String entityRef) {
+        return events.findByEntityRefOrderByOccurredAtAscIdAsc(entityRef).stream().map(AuditEvent::toView).toList();
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<AuditEventView> latest(int page, int size) {
         return PageResponse.of(events.findAllByOrderByIdDesc(PageRequest.of(page, size)), AuditEvent::toView);
     }

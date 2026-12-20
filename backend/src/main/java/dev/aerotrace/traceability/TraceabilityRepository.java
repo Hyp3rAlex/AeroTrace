@@ -58,7 +58,10 @@ class TraceabilityRepository {
                   UNION ALL SELECT 'COMPONENT', 2, c.ref, c.name, a.ref, c.ref || ' ' || c.name FROM asset_component c JOIN asset a ON a.id = c.asset_id
                   UNION ALL SELECT 'FINDING', 3, ref, title, NULL, ref || ' ' || title FROM finding
                   UNION ALL SELECT 'REQUIREMENT', 4, ref, title, NULL, ref || ' ' || title FROM requirement
-                  UNION ALL SELECT 'TEST_RUN', 5, ref, 'Software test run on ' || left(commit_sha, 7), NULL, ref || ' ' || commit_sha
+                  UNION ALL SELECT 'WORK_PACKAGE', 5, ref, title, NULL, ref || ' ' || title FROM work_package
+                  UNION ALL SELECT 'RISK', 6, ref, title, NULL, ref || ' ' || title FROM risk
+                  UNION ALL SELECT 'DECISION', 7, ref, title, NULL, ref || ' ' || title FROM decision
+                  UNION ALL SELECT 'TEST_RUN', 8, ref, 'Software test run on ' || left(commit_sha, 7), NULL, ref || ' ' || commit_sha
                     FROM verification_run
                 ) records
                 WHERE text ILIKE '%' || :literal || '%'
@@ -195,6 +198,7 @@ class TraceabilityRepository {
                          e.finding_ref, c.ref AS component_ref, a.ref AS asset_ref, e.source = 'SEED' AS seeded,
                          CASE WHEN e.action IN ('FINDING_SUBMIT', 'FINDING_APPROVE', 'FINDING_REJECT') THEN 'REVIEW'
                               WHEN e.entity_type IN ('INSPECTION', 'FINDING', 'ACTION') THEN e.entity_type
+                              WHEN e.entity_type IN ('WORK_PACKAGE', 'RISK', 'DECISION') THEN 'PLANNING'
                               WHEN e.entity_type = 'VERIFICATION_RUN' THEN 'IMPORT' ELSE 'OTHER' END AS type
                   FROM audit_event e LEFT JOIN app_user u ON u.username = e.actor
                   LEFT JOIN inspection i ON i.ref = e.entity_ref LEFT JOIN finding f ON f.ref = e.finding_ref LEFT JOIN inspection fi ON fi.id = f.inspection_id
