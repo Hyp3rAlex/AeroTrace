@@ -1,0 +1,51 @@
+# AeroTrace design system
+
+Direction: **Titanium Precision** for the workspace, **Aerospace Studio** for the 3D stage. Tokens live in
+`frontend/src/styles.css`; this file explains how to use them.
+
+## Idea
+An engineering drawing and a measuring bench, not a dashboard. The asset is the centre of the screen. Two elements carry
+the identity, everything else stays quiet:
+1. **Leader line**: the selected part is tied to its reference by a drawing-style callout.
+2. **Tolerance gauge**: a measured value is always shown against its limits, never as a bare number.
+
+## Colour
+| Token | Light value | Use |
+|---|---|---|
+| `--canvas` | `#e6e9ea` titanium | page background |
+| `--surface` / `--sunken` | `#fbfcfc` / `#f0f2f3` | panels / inset areas |
+| `--ink` / `--ink-2` | `#1c2327` / `#515d64` | text / secondary text |
+| `--line` | `#d0d6d9` | hairlines |
+| `--aero` | `#1a4fb4` | actions, selection, focus. Nothing else. |
+| `--studio` | `#171c20` | 3D stage only |
+
+Status colours always appear with a text label and an icon: `--bad` red (open finding), `--warn` amber (deviation),
+`--info` blue-violet (in verification), `--idle` grey (inspection due), `--ok` green (conforming).
+
+## Type
+Geist Variable for everything; IBM Plex Mono only for record identifiers and measured values.
+Scale: 12, 13, 14 (base), 16, 20, 28 px. Sentence case. No uppercase labels, no label above a heading.
+
+## Layout
+Top bar 52 px. Workspace: 280 px registry, flexible stage, 400 px inspector. Below 1100 px the inspector moves under
+the stage; below 760 px everything stacks and the stage is 46 vh high. Spacing in steps of 4 px.
+Radius: 4 px for controls, 8 px for dialogs, 0 for panes, which meet at hairlines.
+
+## Components
+- Buttons: one `btn-primary` per area; `btn` for the rest; `btn-quiet` inside dense rows. Minimum height 34 px, 40 px on touch.
+- A blocked step stays visible, is disabled, and shows the server's reason next to it.
+- Forms: label above field, error below field in words, server errors at the top of the dialog.
+- Dialogs: Angular CDK, focus is trapped and returns to the trigger, Escape closes.
+- Tables become stacked rows below 760 px.
+- Every data area has loading, empty and error states.
+- Icons: Lucide, 16 px, always next to text or with an accessible name.
+
+## Motion
+150 to 250 ms with `--ease`. Only where it shows a change: selection, dialog, isolation. The exploded view takes 900 ms
+(GSAP). With `prefers-reduced-motion` all durations are 0. Nothing moves by itself.
+
+## 3D
+- Mesh group name equals `asset_component.mesh_key`.
+- Each part has a real HTML button on the stage and an entry in the list; both select the same record.
+- Frames are rendered on demand. No idle loop.
+- If WebGL is missing or the context is lost, the stage explains it and the list keeps working.
