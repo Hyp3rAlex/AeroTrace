@@ -25,6 +25,8 @@ services:
       AEROTRACE_DB_URL: jdbc:postgresql://db:5432/aerotrace
       AEROTRACE_DB_PASSWORD: ${AEROTRACE_DB_PASSWORD:?copy .env.example to .env}
       AEROTRACE_DEMO_PASSWORD: ${AEROTRACE_DEMO_PASSWORD:?copy .env.example to .env}
+      # lets the app tell whether test evidence belongs to the running version; scripts/demo.sh sets it
+      AEROTRACE_REVISION: ${AEROTRACE_REVISION:-}
     depends_on:
       db:
         condition: service_healthy
