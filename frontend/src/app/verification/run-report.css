@@ -120,6 +120,11 @@ h2 .ref {
   gap: 12px;
   font-size: 13px;
 }
+.result strong {
+  display: inline-block;
+  min-width: 58px;
+  font-weight: 600;
+}
 .bar {
   display: flex;
   gap: 2px;
