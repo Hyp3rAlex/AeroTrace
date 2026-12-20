@@ -3,6 +3,8 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified scope.
 
 ## [Unreleased]
+### Added
+- 3D view: stepless exploded view, viewpoints, focus on a part, status colours, orientation, full screen, shortcuts.
 
 ## [0.2.0] - 2026-12-20
 ### Added

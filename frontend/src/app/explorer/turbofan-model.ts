@@ -23,6 +23,8 @@ import {
 export interface ModelPart {
   group: Group;
   materials: MeshStandardMaterial[];
+  /** original look of each material, to return to from the status view */
+  finishes: { color: number; roughness: number; metalness: number }[];
   anchor: Vector3;
   explode: Vector3;
 }
@@ -149,7 +151,8 @@ export function buildTurbofan(): Map<string, ModelPart> {
       mesh.name = key;
       group.add(mesh);
     });
-    parts.set(key, { group, materials, anchor: new Vector3(...anchor), explode: new Vector3(explodeX, lift, 0) });
+    const finishes = materials.map((m) => ({ color: m.color.getHex(), roughness: m.roughness, metalness: m.metalness }));
+    parts.set(key, { group, materials, finishes, anchor: new Vector3(...anchor), explode: new Vector3(explodeX, lift, 0) });
   };
 
   // Spinner

@@ -48,4 +48,8 @@ Radius: 4 px for controls, 8 px for dialogs, 0 for panes, which meet at hairline
 - Mesh group name equals `asset_component.mesh_key`.
 - Each part has a real HTML button on the stage and an entry in the list; both select the same record.
 - Frames are rendered on demand. No idle loop.
+- All camera movement goes through `camera-rig.ts`. The person's own movement always stops an animation.
+- Lighting is a generated photo studio (`studio.ts`). Soft shadows are dropped on slow or software-only graphics.
+- Pressed toolbar buttons are light, so the state does not depend on hue. Status colours always come with the legend.
+- Shortcuts work only while the 3D view has the focus. Where the page scrolls, the wheel scrolls it; Ctrl and wheel zooms.
 - If WebGL is missing or the context is lost, the stage explains it and the list keeps working.
