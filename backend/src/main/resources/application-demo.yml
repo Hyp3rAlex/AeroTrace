@@ -1,0 +1,7 @@
+# Demo profile: adds synthetic records and activates local demo accounts. Never use for a real deployment.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+aerotrace:
+  demo:
+    password: ${AEROTRACE_DEMO_PASSWORD:}

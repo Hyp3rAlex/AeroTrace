@@ -1,0 +1,63 @@
+package dev.aerotrace.identity;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+
+/**
+ * Same-origin session cookie plus CSRF token (cookie XSRF-TOKEN, header X-XSRF-TOKEN).
+ * Spring's own login filter handles session fixation and token rotation.
+ */
+@Configuration
+class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain api(HttpSecurity http) throws Exception {
+        return http
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/audit").hasAnyRole("REVIEWER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/inspections", "/api/findings",
+                                "/api/findings/*/actions", "/api/actions/*/complete").hasRole("ENGINEER")
+                        .requestMatchers(HttpMethod.PUT, "/api/findings/*").hasRole("ENGINEER")
+                        // transitions are role-checked per command by FindingWorkflow
+                        .requestMatchers(HttpMethod.POST, "/api/findings/*/transitions").hasAnyRole("ENGINEER", "REVIEWER")
+                        .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+                        .anyRequest().denyAll())
+                .csrf(csrf -> csrf.spa())
+                .formLogin(login -> login
+                        .loginProcessingUrl("/api/auth/login")
+                        .successHandler((req, res, auth) -> res.setStatus(HttpStatus.NO_CONTENT.value()))
+                        .failureHandler((req, res, ex) -> res.setStatus(HttpStatus.UNAUTHORIZED.value())))
+                .logout(logout -> logout
+                        .logoutUrl("/api/auth/logout")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .build();
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    UserDetailsService userDetailsService(UserAccountRepository users) {
+        return username -> users.findByUsername(username)
+                .filter(u -> u.getPasswordHash() != null)
+                .map(u -> User.withUsername(u.getUsername()).password(u.getPasswordHash())
+                        .roles(u.getRole().name()).disabled(!u.isEnabled()).build())
+                .orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
+    }
+}
