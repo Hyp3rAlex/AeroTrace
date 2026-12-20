@@ -1,6 +1,22 @@
-import { Command, ComponentStatus, FindingStatus, Role, Severity } from './models';
+import {
+  Command,
+  ComponentStatus,
+  FindingStatus,
+  Role,
+  RunSource,
+  RunStatus,
+  Severity,
+  StageName,
+  StageStatus,
+  TestCategory,
+  TestStatus,
+} from './models';
 
 export type Tone = 'bad' | 'warn' | 'info' | 'idle' | 'ok';
+export interface StatusView {
+  label: string;
+  tone: Tone;
+}
 
 export const COMPONENT_STATUS: Record<ComponentStatus, { label: string; tone: Tone }> = {
   FINDING_OPEN: { label: 'Finding open', tone: 'bad' },
@@ -24,6 +40,54 @@ export const COMMAND: Record<Command, { label: string; note: string | null }> = 
   REJECT: { label: 'Reject', note: 'What is missing or wrong?' },
   REOPEN: { label: 'Reopen', note: 'Why does this finding need more work?' },
 };
+
+export const RUN_STATUS: Record<RunStatus, StatusView> = {
+  PASSED: { label: 'Passed', tone: 'ok' },
+  FAILED: { label: 'Failed', tone: 'bad' },
+  INCOMPLETE: { label: 'Incomplete', tone: 'warn' },
+};
+export const STAGE_STATUS: Record<StageStatus, StatusView> = {
+  PASSED: { label: 'Passed', tone: 'ok' },
+  FAILED: { label: 'Failed', tone: 'bad' },
+  SKIPPED: { label: 'Skipped', tone: 'idle' },
+  NOT_RUN: { label: 'Not run', tone: 'idle' },
+};
+export const TEST_STATUS: Record<TestStatus, StatusView> = {
+  PASSED: { label: 'Passed', tone: 'ok' },
+  FAILED: { label: 'Failed', tone: 'bad' },
+  ERROR: { label: 'Error', tone: 'bad' },
+  SKIPPED: { label: 'Skipped', tone: 'idle' },
+};
+export const STAGE: Record<StageName, string> = {
+  BUILD: 'Build',
+  UNIT_TESTS: 'Unit tests',
+  INTEGRATION_TESTS: 'Integration tests',
+  FRONTEND_TESTS: 'Frontend tests',
+  QUALITY_GATE: 'Coverage gate',
+  CONTAINER_BUILD: 'Container build',
+  E2E_TESTS: 'End-to-end tests',
+  RELEASE: 'Release',
+};
+export const CATEGORY: Record<TestCategory, string> = {
+  BACKEND_UNIT: 'Backend unit',
+  BACKEND_INTEGRATION: 'Backend integration',
+  FRONTEND: 'Frontend',
+  E2E: 'End to end',
+};
+export const RUN_SOURCE: Record<RunSource, string> = { LOCAL: 'Local run', GITHUB_ACTIONS: 'GitHub Actions' };
+
+/** 850 ms, 12.3 s, 2 min 5 s */
+export function duration(ms: number): string {
+  if (ms < 1000) return `${ms} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
+/** Rounded down, so that 99.96 % is never shown as 100 %. */
+export function percent(part: number, whole: number): string {
+  return whole ? `${(Math.floor((part / whole) * 1000) / 10).toFixed(1)} %` : 'unknown';
+}
 
 /** Local calendar date as yyyy-mm-dd, the format of date inputs and of the API. */
 export function isoDate(daysFromToday = 0): string {

@@ -15,6 +15,7 @@ import { Wordmark } from '../ui/wordmark';
       <nav aria-label="Main">
         <a routerLink="/assets" routerLinkActive="on" ariaCurrentWhenActive="page">Assets</a>
         <a routerLink="/findings" routerLinkActive="on" ariaCurrentWhenActive="page">Findings</a>
+        <a routerLink="/verification" routerLinkActive="on" ariaCurrentWhenActive="page">Verification</a>
         @if (session.has('REVIEWER', 'ADMIN')) {
           <a routerLink="/audit" routerLinkActive="on" ariaCurrentWhenActive="page">Audit log</a>
         }

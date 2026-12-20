@@ -21,6 +21,16 @@ export const routes: Routes = [
         title: 'Finding | AeroTrace',
         loadComponent: () => import('./findings/finding-page').then((m) => m.FindingPage),
       },
+      {
+        path: 'verification',
+        title: 'Software verification | AeroTrace',
+        loadComponent: () => import('./verification/verification').then((m) => m.Verification),
+      },
+      {
+        path: 'verification/:ref',
+        title: 'Software verification | AeroTrace',
+        loadComponent: () => import('./verification/verification').then((m) => m.Verification),
+      },
       { path: 'audit', title: 'Audit log | AeroTrace', loadComponent: () => import('./shell/audit-log').then((m) => m.AuditLog) },
     ],
   },

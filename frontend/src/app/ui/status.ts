@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LucideCircleAlert, LucideCircleCheck, LucideCircleDashed, LucideSearchCheck, LucideTriangleAlert } from '@lucide/angular';
-import { COMPONENT_STATUS, FINDING_STATUS, Tone } from '../core/labels';
+import { COMPONENT_STATUS, FINDING_STATUS, StatusView } from '../core/labels';
 import { ComponentStatus, FindingStatus } from '../core/models';
 
 /** Status as icon plus words. Colour is never the only signal. */
@@ -62,7 +62,10 @@ import { ComponentStatus, FindingStatus } from '../core/models';
 export class Status {
   readonly component = input<ComponentStatus>();
   readonly finding = input<FindingStatus>();
-  protected readonly view = computed<{ label: string; tone: Tone }>(() => {
+  readonly state = input<StatusView>();
+  protected readonly view = computed<StatusView>(() => {
+    const state = this.state();
+    if (state) return state;
     const component = this.component();
     const finding = this.finding();
     if (component) return COMPONENT_STATUS[component];

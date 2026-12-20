@@ -1,0 +1,71 @@
+<div class="page">
+  <header>
+    <h1>Software verification</h1>
+    <p class="muted">
+      Automated tests of the AeroTrace software, imported from real runs. They are separate from inspections and never change the status of
+      an asset.
+    </p>
+  </header>
+
+  @if (latest.error(); as e) {
+    <app-load-error [error]="e" (retry)="latest.reload()" />
+  } @else if (latest.hasValue() && !latestRef()) {
+    <section class="empty">
+      <h2>No verification run has been imported</h2>
+      <p>Run all checks and import the result from the project folder:</p>
+      <pre><code>scripts/verify.sh --import</code></pre>
+    </section>
+  } @else if (selected(); as ref) {
+    <div class="split">
+      <aside aria-label="Run history">
+        <div class="filters">
+          <select class="input" aria-label="Filter by result" (change)="filter('status', $any($event.target).value)">
+            <option value="">All results</option>
+            <option value="PASSED">Passed</option>
+            <option value="FAILED">Failed</option>
+            <option value="INCOMPLETE">Incomplete</option>
+          </select>
+          <select class="input" aria-label="Filter by source" (change)="filter('source', $any($event.target).value)">
+            <option value="">All sources</option>
+            <option value="LOCAL">Local run</option>
+            <option value="GITHUB_ACTIONS">GitHub Actions</option>
+          </select>
+        </div>
+        @if (runs.error(); as e) {
+          <app-load-error [error]="e" (retry)="runs.reload()" />
+        } @else if (runs.hasValue()) {
+          <ol>
+            @for (r of runs.value().items; track r.ref) {
+              <li>
+                <a [routerLink]="['/verification', r.ref]" [class.on]="r.ref === ref" routerLinkActive ariaCurrentWhenActive="page">
+                  <span class="row"
+                    ><span class="ref">{{ r.ref }}</span
+                    ><app-status [state]="runStatus[r.status]"
+                  /></span>
+                  <span class="row muted"
+                    ><span>{{ r.executedAt | date: 'd MMM y, HH:mm' }}</span
+                    ><span>{{ r.counts.total }} tests</span></span
+                  >
+                  <span class="muted branch">{{ runSource[r.source] }}, {{ r.branch }}</span>
+                </a>
+              </li>
+            } @empty {
+              <li class="none">No run matches these filters.</li>
+            }
+          </ol>
+          @if (runs.value().total > pageSize) {
+            <footer>
+              <button type="button" class="btn" [disabled]="page() === 0" (click)="page.set(page() - 1)">Newer</button>
+              <button type="button" class="btn" [disabled]="(page() + 1) * pageSize >= runs.value().total" (click)="page.set(page() + 1)">
+                Older
+              </button>
+            </footer>
+          }
+        }
+      </aside>
+      <app-run-report [ref]="ref" [latest]="ref === latestRef()" [history]="runs.hasValue() ? runs.value().items : []" />
+    </div>
+  } @else {
+    <p class="muted">Loading verification runs</p>
+  }
+</div>
