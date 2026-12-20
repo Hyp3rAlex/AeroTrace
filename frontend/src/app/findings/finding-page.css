@@ -65,7 +65,9 @@ dd {
   align-items: center;
   gap: 6px 12px;
 }
-.edit {
+.tools {
+  display: flex;
+  flex-wrap: wrap;
   margin-left: auto;
 }
 .steps .notice {

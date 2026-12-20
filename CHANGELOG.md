@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 - Dark theme, search across records and pages with Ctrl K, finding preview, owner and overdue filters, severity sorting.
 - Inspections show the margin to the nearest limit and say when there is no measured value.
 - Screenshot baselines for four screens in both themes.
+- Reviews: list of waiting and decided reviews, comparison of the measurements before and after, decision with an optional
+  follow-up action.
+- Review packet of a finding for printing or saving as PDF.
 ### Changed
 - The start page opens the asset that needs attention first instead of a fixed one.
 ### Fixed

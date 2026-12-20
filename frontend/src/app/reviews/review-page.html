@@ -1,0 +1,144 @@
+@if (detail.error(); as e) {
+  <app-load-error [error]="e" (retry)="detail.reload()" />
+} @else if (detail.hasValue() && record()) {
+  @let f = detail.value().finding;
+  @let r = record()!;
+  <div class="page">
+    <header>
+      <p class="line">
+        <span class="ref">{{ r.ref }}</span><app-status [state]="state[r.outcome ?? 'PENDING']" />
+      </p>
+      <h1>{{ f.title }}</h1>
+      <p class="facts">
+        <a class="ref" [routerLink]="['/findings', f.ref]">{{ f.ref }}</a>
+        <app-severity [value]="f.severity" />
+        <span
+          ><a [routerLink]="['/assets', f.asset.ref]" [queryParams]="{ component: f.component.ref }">{{ f.component.name }}</a
+          >, {{ f.asset.name }}</span
+        >
+      </p>
+    </header>
+
+    <div class="main">
+      <section aria-labelledby="proof-h">
+        <h2 id="proof-h">Evidence against the requirement</h2>
+        <p>
+          <a class="ref" routerLink="/traceability" [queryParams]="{ ref: f.requirement.ref }">{{ f.requirement.ref }}</a>
+          {{ f.requirement.title }}. {{ f.requirement.acceptanceCriteria }}.
+        </p>
+        <div class="compare">
+          @for (
+            i of [
+              { title: 'Before', inspection: f.inspection },
+              { title: 'After', inspection: r.evidence },
+            ];
+            track i.title
+          ) {
+            <div>
+              <p class="line">
+                <strong>{{ i.title }}</strong><span class="ref">{{ i.inspection.ref }}</span>
+              </p>
+              <app-status [state]="i.inspection.outcome === 'PASS' ? { label: 'Passed', tone: 'ok' } : { label: 'Failed', tone: 'bad' }" />
+              @if (i.inspection.measuredValue !== null) {
+                <app-tolerance-gauge
+                  [value]="i.inspection.measuredValue"
+                  [min]="f.requirement.minValue"
+                  [max]="f.requirement.maxValue"
+                  [unit]="i.inspection.unit"
+                />
+                <p>{{ margin(i.inspection.measuredValue, f.requirement.minValue, f.requirement.maxValue, i.inspection.unit) }}</p>
+              } @else {
+                <p>Checked by observation, without a measured value.</p>
+              }
+              <p class="muted">{{ i.inspection.observation }}</p>
+              <p class="muted">{{ i.inspection.performedOn | date: 'd MMM y' }}, {{ i.inspection.inspector.displayName }}</p>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section aria-labelledby="actions-h">
+        <h2 id="actions-h">Corrective actions</h2>
+        <ul class="actions">
+          @for (a of f.actions; track a.ref) {
+            <li>
+              <p class="line">
+                <strong>{{ a.description }}</strong><span class="ref">{{ a.ref }}</span>
+              </p>
+              <p class="muted">
+                {{ a.mandatory ? 'Mandatory' : 'Optional' }}, {{ a.owner.displayName }},
+                {{ a.completedAt ? 'done on ' + (a.completedAt | date: 'd MMM y') : 'due ' + (a.dueDate | date: 'd MMM y') }}
+              </p>
+              @if (a.completionNote) {
+                <p>{{ a.completionNote }}</p>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (others().length) {
+        <section aria-labelledby="others-h">
+          <h2 id="others-h">Other submissions for {{ f.ref }}</h2>
+          <ul class="actions">
+            @for (o of others(); track o.ref) {
+              <li>
+                <p class="line">
+                  <app-status [state]="state[o.outcome ?? 'PENDING']" /><a class="ref" [routerLink]="['/reviews', o.ref]">{{ o.ref }}</a>
+                </p>
+                <p class="muted">{{ o.comment ?? o.submissionNote }}</p>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <section #decision class="decision" tabindex="-1" aria-labelledby="decision-h">
+      <h2 id="decision-h">Decision</h2>
+      @if (problem(); as p) {
+        <p class="notice notice-bad" role="alert">{{ p }}</p>
+      }
+      <div class="said">
+        <p class="muted">Submitted by {{ r.submittedBy.displayName }}, {{ r.submittedAt | date: 'd MMM y, HH:mm' }}</p>
+        <p>{{ r.submissionNote }}</p>
+      </div>
+      @if (r.outcome) {
+        <div class="said">
+          <p class="muted">{{ state[r.outcome].label }} by {{ r.reviewer?.displayName }}, {{ r.decidedAt | date: 'd MMM y, HH:mm' }}</p>
+          <p>{{ r.comment }}</p>
+        </div>
+        @for (a of followUps(); track a.ref) {
+          <div class="said">
+            <p class="muted">
+              Follow-up <span class="ref">{{ a.ref }}</span>, {{ a.status === 'DONE' ? 'done' : 'open' }}
+            </p>
+            <p>{{ a.description }}</p>
+          </div>
+        }
+      } @else {
+        @for (c of commands(); track c.command) {
+          <div class="step">
+            <button
+              type="button"
+              class="btn"
+              [class.btn-primary]="c.command === 'APPROVE'"
+              [disabled]="!c.allowed"
+              (click)="decide(f, c.command)"
+            >
+              {{ commandLabel[c.command].label }}
+            </button>
+            @if (c.reason) {
+              <p class="muted">{{ c.reason }}</p>
+            }
+          </div>
+        } @empty {
+          <p class="muted">{{ waiting(r.submittedAt) }}. A reviewer who did not work on this finding decides.</p>
+        }
+      }
+      <a class="btn btn-quiet" [routerLink]="['/findings', f.ref, 'packet']">Print packet</a>
+    </section>
+  </div>
+} @else {
+  <p class="muted loading">Loading review</p>
+}

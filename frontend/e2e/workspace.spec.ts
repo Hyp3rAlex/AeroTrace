@@ -101,6 +101,8 @@ test('main screens have no automatically detectable accessibility violations', a
   for (const [path, heading] of [
     ['/findings?preview=QA-0001', 'Findings'],
     ['/findings/QA-0002', 'Missing witness marks on casing flange'],
+    ['/reviews', 'Reviews'],
+    ['/reviews/REV-0001', 'Missing witness marks on casing flange'],
     ['/verification', 'Software verification'],
     ['/traceability?ref=REQ-0101', 'Requirements and evidence'],
     ['/traceability/graph?focus=REQ-0101', 'Traceability graph'],
@@ -116,6 +118,9 @@ test('main screens have no automatically detectable accessibility violations', a
     await expectAccessible(page);
     await page.getByRole('button', { name: 'Use light colours' }).click();
   }
+  await page.goto('/findings/QA-0003/packet');
+  await expect(page.getByRole('heading', { name: /Nozzle roughness/ })).toBeVisible();
+  await expectAccessible(page);
   await page.goto('/findings/QA-0002');
   await page.getByRole('button', { name: 'Reject' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -135,6 +140,9 @@ for (const width of [390, 820, 1280]) {
       '/findings',
       '/findings?preview=QA-0001',
       '/findings/QA-0003',
+      '/findings/QA-0003/packet',
+      '/reviews',
+      '/reviews/REV-0001',
       '/verification',
       '/traceability',
       '/traceability/graph',

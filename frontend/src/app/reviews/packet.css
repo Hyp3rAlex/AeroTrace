@@ -1,0 +1,131 @@
+.desk {
+  min-height: 100dvh;
+  padding: 20px 16px 48px;
+  display: grid;
+  gap: 16px;
+  justify-content: center;
+  align-content: start;
+  grid-template-columns: minmax(0, 210mm);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sheet {
+  padding: 16mm 15mm;
+  background: #fff;
+  color: var(--ink);
+  font-size: 10.5pt;
+  line-height: 1.45;
+  box-shadow: 0 1px 12px var(--shadow);
+  animation: none;
+  overflow-wrap: anywhere;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+}
+h1 {
+  margin: 18px 0 12px;
+  font-size: 17pt;
+}
+h1 .ref {
+  display: block;
+  font-size: 11pt;
+}
+h2 {
+  font-size: 12pt;
+  margin-bottom: 6px;
+  break-after: avoid;
+}
+section {
+  margin-top: 20px;
+  display: grid;
+  gap: 5px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50mm, 1fr));
+  gap: 8px 16px;
+  margin: 6px 0;
+}
+dt {
+  font-size: 8.5pt;
+  color: var(--ink-2);
+}
+.notice {
+  margin-top: 12px;
+  display: block;
+  font-size: 9.5pt;
+}
+strong {
+  font-weight: 600;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+thead {
+  display: table-header-group;
+}
+tr,
+.review,
+.limits {
+  break-inside: avoid;
+}
+th {
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 1px solid var(--ink);
+}
+th,
+td {
+  padding: 5px 10px 5px 0;
+  vertical-align: top;
+}
+td {
+  border-bottom: 1px solid var(--line);
+}
+.time {
+  white-space: nowrap;
+}
+.review {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+}
+.review + .review {
+  border-top: 1px solid var(--line);
+}
+.limits ul {
+  padding-left: 16px;
+  list-style: disc;
+  font-size: 9.5pt;
+}
+@media (max-width: 700px) {
+  .sheet {
+    padding: 20px 16px;
+  }
+  .time {
+    white-space: normal;
+  }
+}
+@media print {
+  .desk {
+    display: block;
+    padding: 0;
+  }
+  .tools {
+    display: none;
+  }
+  .sheet {
+    padding: 0;
+    box-shadow: none;
+  }
+}

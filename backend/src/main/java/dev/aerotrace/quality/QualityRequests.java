@@ -1,5 +1,6 @@
 package dev.aerotrace.quality;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -57,6 +58,14 @@ final class QualityRequests {
             @NotNull(message = "Choose a step.") FindingCommand command,
             @NotNull(message = "The record version is missing.") Long version,
             @Size(max = 1000, message = "Use at most 1000 characters.") String note,
-            String evidenceInspectionRef) {
+            String evidenceInspectionRef,
+            @Valid FollowUp followUp) {
+    }
+
+    /** A mandatory corrective action that a reviewer asks for together with a rejection. */
+    record FollowUp(
+            @NotBlank(message = "Describe the action.") @Size(max = 1000, message = "Use at most 1000 characters.") String description,
+            @NotBlank(message = "Choose an owner.") String owner,
+            @NotNull(message = "Enter a due date.") LocalDate dueDate) {
     }
 }

@@ -29,6 +29,16 @@ export const routes: Routes = [
         loadComponent: () => import('./findings/finding-page').then((m) => m.FindingPage),
       },
       {
+        path: 'reviews',
+        title: 'Reviews | AeroTrace',
+        loadComponent: () => import('./reviews/review-list').then((m) => m.ReviewList),
+      },
+      {
+        path: 'reviews/:ref',
+        title: 'Review | AeroTrace',
+        loadComponent: () => import('./reviews/review-page').then((m) => m.ReviewPage),
+      },
+      {
         path: 'verification',
         title: 'Software verification | AeroTrace',
         loadComponent: () => import('./verification/verification').then((m) => m.Verification),
@@ -55,6 +65,13 @@ export const routes: Routes = [
       },
       { path: 'audit', title: 'Audit log | AeroTrace', loadComponent: () => import('./shell/audit-log').then((m) => m.AuditLog) },
     ],
+  },
+  {
+    // outside the shell: the page is made for paper
+    path: 'findings/:ref/packet',
+    title: 'Review packet | AeroTrace',
+    canActivate: [signedIn],
+    loadComponent: () => import('./reviews/packet').then((m) => m.PacketPage),
   },
   { path: '**', redirectTo: '' },
 ];

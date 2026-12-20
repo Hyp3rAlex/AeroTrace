@@ -3,7 +3,7 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toProblem } from '../core/api';
-import { COMMAND } from '../core/labels';
+import { COMMAND, REVIEW_STATE } from '../core/labels';
 import { Action, Command, FindingDetail } from '../core/models';
 import { Session } from '../core/session';
 import { Forms } from '../ui/forms';
@@ -30,6 +30,7 @@ export class FindingPage {
   /** Guards against double clicks. Buttons stay enabled, because a disabled trigger cannot take focus back from a dialog. */
   private busy = false;
   protected readonly commandLabel = COMMAND;
+  protected readonly reviewState = REVIEW_STATE;
   protected readonly canEdit = computed(() => this.session.isEngineer() && this.finding.hasValue() && this.finding.value().editable);
   protected readonly waitingFor = computed(() => {
     if (!this.finding.hasValue() || this.finding.value().commands.length) return null;

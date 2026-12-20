@@ -26,6 +26,8 @@ public class CorrectiveAction extends BaseEntity {
     private String completionNote;
     private Instant createdAt;
     private Instant completedAt;
+    @ManyToOne(fetch = FetchType.LAZY)
+    private TechnicalReview requestedByReview;
 
     protected CorrectiveAction() {
     }
@@ -46,6 +48,10 @@ public class CorrectiveAction extends BaseEntity {
         this.status = ActionStatus.DONE;
         this.completionNote = note;
         this.completedAt = now;
+    }
+
+    void requestedBy(TechnicalReview review) {
+        this.requestedByReview = review;
     }
 
     boolean blocksSubmission() {
@@ -86,5 +92,9 @@ public class CorrectiveAction extends BaseEntity {
 
     public Instant getCompletedAt() {
         return completedAt;
+    }
+
+    public TechnicalReview getRequestedByReview() {
+        return requestedByReview;
     }
 }

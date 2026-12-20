@@ -55,9 +55,12 @@
       @if (waitingFor(); as w) {
         <p class="muted">{{ w }}</p>
       }
-      @if (canEdit()) {
-        <button type="button" class="btn btn-quiet edit" (click)="edit(f)">Edit finding</button>
-      }
+      <span class="tools">
+        @if (canEdit()) {
+          <button type="button" class="btn btn-quiet" (click)="edit(f)">Edit finding</button>
+        }
+        <a class="btn btn-quiet" [routerLink]="['/findings', f.ref, 'packet']">Print packet</a>
+      </span>
     </section>
 
     <ol class="trace" aria-label="Trace from requirement to review">
@@ -101,6 +104,9 @@
               } @else {
                 due {{ a.dueDate | date: 'd MMM y' }}
               }
+              @if (a.requestedByReview) {
+                <br />Requested by {{ a.requestedByReview }}
+              }
             </p>
             @if (a.completionNote) {
               <p>{{ a.completionNote }}</p>
@@ -121,9 +127,9 @@
         @for (r of f.reviews; track r.ref) {
           <div class="item">
             <p class="line">
-              <strong>{{
-                r.outcome === 'APPROVED' ? 'Approved' : r.outcome === 'REJECTED' ? 'Rejected' : 'Waiting for review'
-              }}</strong><span class="ref">{{ r.ref }}</span>
+              <strong>{{ reviewState[r.outcome ?? 'PENDING'].label }}</strong><a class="ref" [routerLink]="['/reviews', r.ref]">{{
+                r.ref
+              }}</a>
             </p>
             <p>
               Re-inspection <span class="ref">{{ r.evidence.ref }}</span> passed on {{ r.evidence.performedOn | date: 'd MMM y' }}.

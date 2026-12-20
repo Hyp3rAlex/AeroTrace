@@ -52,6 +52,10 @@ public class TechnicalReview extends BaseEntity {
         return ref;
     }
 
+    public Finding getFinding() {
+        return finding;
+    }
+
     public Inspection getEvidenceInspection() {
         return evidenceInspection;
     }

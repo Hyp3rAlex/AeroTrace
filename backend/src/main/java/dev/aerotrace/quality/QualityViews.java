@@ -66,10 +66,11 @@ final class QualityViews {
     }
 
     record ActionView(String ref, String description, boolean mandatory, ActionStatus status, UserView owner,
-                      LocalDate dueDate, String completionNote, Instant completedAt) {
+                      LocalDate dueDate, String completionNote, Instant completedAt, String requestedByReview) {
         static ActionView of(CorrectiveAction a) {
             return new ActionView(a.getRef(), a.getDescription(), a.isMandatory(), a.getStatus(), UserView.of(a.getOwner()),
-                    a.getDueDate(), a.getCompletionNote(), a.getCompletedAt());
+                    a.getDueDate(), a.getCompletionNote(), a.getCompletedAt(),
+                    a.getRequestedByReview() == null ? null : a.getRequestedByReview().getRef());
         }
     }
 
@@ -79,6 +80,23 @@ final class QualityViews {
             return new ReviewView(r.getRef(), InspectionView.of(r.getEvidenceInspection()), UserView.of(r.getSubmittedBy()),
                     r.getSubmittedAt(), r.getSubmissionNote(), UserView.of(r.getReviewer()), r.getOutcome(), r.getComment(), r.getDecidedAt());
         }
+    }
+
+    /** One entry of the review list. {@code outcome} is null while the review waits for a decision. */
+    record ReviewSummary(String ref, ReviewOutcome outcome, FindingSummary finding, String requirementRef, UserView submittedBy,
+                         Instant submittedAt, UserView reviewer, Instant decidedAt) {
+        static ReviewSummary of(TechnicalReview r, LocalDate today) {
+            return new ReviewSummary(r.getRef(), r.getOutcome(), FindingSummary.of(r.getFinding(), today),
+                    r.getEvidenceInspection().getRequirement().getRef(), UserView.of(r.getSubmittedBy()), r.getSubmittedAt(),
+                    UserView.of(r.getReviewer()), r.getDecidedAt());
+        }
+    }
+
+    record ReviewDetail(ReviewSummary review, FindingDetail finding) {
+    }
+
+    /** @param applicationVersion commit of the running application, null when unknown */
+    record Packet(Instant generatedAt, UserView generatedBy, String applicationVersion, FindingDetail finding) {
     }
 
     /** A step in the current role's lifecycle; when not allowed, the reason says what is missing. */
