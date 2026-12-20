@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { ROLE } from '../core/labels';
 import { Session } from '../core/session';
 import { Wordmark } from '../ui/wordmark';
@@ -15,6 +17,8 @@ import { Wordmark } from '../ui/wordmark';
       <nav aria-label="Main">
         <a routerLink="/assets" routerLinkActive="on" ariaCurrentWhenActive="page">Assets</a>
         <a routerLink="/findings" routerLinkActive="on" ariaCurrentWhenActive="page">Findings</a>
+        <a routerLink="/traceability" routerLinkActive="on" ariaCurrentWhenActive="page">Traceability</a>
+        <a routerLink="/timeline" routerLinkActive="on" ariaCurrentWhenActive="page">Timeline</a>
         <a routerLink="/verification" routerLinkActive="on" ariaCurrentWhenActive="page">Verification</a>
         @if (session.has('REVIEWER', 'ADMIN')) {
           <a routerLink="/audit" routerLinkActive="on" ariaCurrentWhenActive="page">Audit log</a>
@@ -36,6 +40,7 @@ import { Wordmark } from '../ui/wordmark';
     :host {
       display: grid;
       grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr); /* the menu must not widen the page */
       height: 100dvh;
     }
     header {
@@ -56,8 +61,12 @@ import { Wordmark } from '../ui/wordmark';
     nav {
       display: flex;
       gap: 20px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
     nav a {
+      flex: none;
       display: flex;
       align-items: center;
       color: var(--ink-2);
@@ -142,6 +151,21 @@ export class Shell {
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
   protected readonly role = ROLE;
+
+  constructor() {
+    // on narrow screens the menu scrolls sideways; keep the current entry visible
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const injector = inject(Injector);
+    const reveal = () =>
+      afterNextRender(() => host.querySelector('nav a.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), { injector });
+    reveal();
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(reveal);
+  }
 
   protected skip(event: Event): void {
     event.preventDefault();
