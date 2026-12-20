@@ -1,0 +1,28 @@
+import { Routes } from '@angular/router';
+import { signedIn } from './core/session';
+
+export const routes: Routes = [
+  { path: 'sign-in', title: 'Sign in | AeroTrace', loadComponent: () => import('./shell/sign-in').then((m) => m.SignIn) },
+  {
+    path: '',
+    canActivate: [signedIn],
+    loadComponent: () => import('./shell/shell').then((m) => m.Shell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'assets/AT-0042' },
+      { path: 'assets', pathMatch: 'full', redirectTo: 'assets/AT-0042' },
+      { path: 'assets/:ref', title: 'Assets | AeroTrace', loadComponent: () => import('./workspace/workspace').then((m) => m.Workspace) },
+      {
+        path: 'findings',
+        title: 'Findings | AeroTrace',
+        loadComponent: () => import('./findings/finding-list').then((m) => m.FindingList),
+      },
+      {
+        path: 'findings/:ref',
+        title: 'Finding | AeroTrace',
+        loadComponent: () => import('./findings/finding-page').then((m) => m.FindingPage),
+      },
+      { path: 'audit', title: 'Audit log | AeroTrace', loadComponent: () => import('./shell/audit-log').then((m) => m.AuditLog) },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

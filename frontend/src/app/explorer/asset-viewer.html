@@ -1,0 +1,52 @@
+<div class="stage" #stage [class.failed]="failure()">
+  <canvas #canvas aria-hidden="true"></canvas>
+
+  @if (failure(); as message) {
+    <p class="fallback" role="status">{{ message }} Use the component list instead; it shows the same records.</p>
+  } @else {
+    @if (callout(); as c) {
+      <svg class="leader" aria-hidden="true">
+        <polyline [attr.points]="c.points" />
+        <circle [attr.cx]="c.pin.x" [attr.cy]="c.pin.y" r="4" />
+      </svg>
+      <div class="callout" [class.left]="!c.right" [style.left.px]="c.endX + (c.right ? 32 : -32)" [style.top.px]="c.endY">
+        <strong>{{ c.pin.name }}</strong>
+        <span
+          ><span class="ref">{{ c.pin.ref }}</span> {{ c.pin.label }}</span
+        >
+      </div>
+    }
+    <div class="pins" role="group" aria-label="Parts in the 3D view">
+      @for (pin of pins(); track pin.ref) {
+        @if (pin.visible) {
+          <button
+            type="button"
+            class="pin"
+            [class]="pin.tone"
+            [class.active]="pin.ref === selected()"
+            [class.covered]="pin.hidden"
+            [style.left.px]="pin.x"
+            [style.top.px]="pin.y"
+            [attr.aria-pressed]="pin.ref === selected()"
+            [attr.aria-label]="pin.name + ', ' + pin.label"
+            [title]="pin.name"
+            (click)="picked.emit(pin.ref)"
+          ></button>
+        }
+      }
+    </div>
+    <div class="tools" role="toolbar" aria-label="3D view">
+      <button type="button" [attr.aria-pressed]="exploded()" (click)="toggleExploded()">
+        @if (exploded()) {
+          <svg lucideShrink aria-hidden="true"></svg> Assemble
+        } @else {
+          <svg lucideExpand aria-hidden="true"></svg> Explode
+        }
+      </button>
+      <button type="button" [attr.aria-pressed]="isolated()" [disabled]="!selected()" (click)="toggleIsolated()">
+        <svg lucideFocus aria-hidden="true"></svg> {{ isolated() ? 'Show all' : 'Isolate' }}
+      </button>
+      <button type="button" (click)="reset()"><svg lucideRotateCcw aria-hidden="true"></svg> Reset view</button>
+    </div>
+  }
+</div>

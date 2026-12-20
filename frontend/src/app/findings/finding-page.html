@@ -1,0 +1,172 @@
+@if (finding.error(); as e) {
+  <app-load-error [error]="e" (retry)="finding.reload()" />
+} @else if (finding.hasValue()) {
+  @let f = finding.value();
+  <div class="page">
+    <header>
+      <p class="line">
+        <span class="ref">{{ f.ref }}</span><app-status [finding]="f.status" />
+      </p>
+      <h1>{{ f.title }}</h1>
+      <p class="text">{{ f.description }}</p>
+      <dl>
+        <div>
+          <dt>Severity</dt>
+          <dd>{{ severity[f.severity] }}</dd>
+        </div>
+        <div>
+          <dt>Owner</dt>
+          <dd>{{ f.owner.displayName }}</dd>
+        </div>
+        <div>
+          <dt>Due</dt>
+          <dd [class.late]="f.overdue">{{ f.dueDate | date: 'd MMM y' }}{{ f.overdue ? ' (overdue)' : '' }}</dd>
+        </div>
+        <div>
+          <dt>Component</dt>
+          <dd>
+            <a [routerLink]="['/assets', f.asset.ref]" [queryParams]="{ component: f.component.ref }">{{ f.component.name }}</a>,
+            {{ f.asset.name }}
+          </dd>
+        </div>
+      </dl>
+    </header>
+
+    <section class="steps" aria-label="Next step">
+      @if (problem(); as p) {
+        <p class="notice notice-bad" role="alert">{{ p }}</p>
+      }
+      @for (c of f.commands; track c.command) {
+        <div class="step">
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="c.command !== 'REJECT' && c.command !== 'REOPEN'"
+            [disabled]="!c.allowed"
+            (click)="step(f, c.command)"
+          >
+            {{ commandLabel[c.command].label }}
+          </button>
+          @if (c.reason) {
+            <span class="muted">{{ c.reason }}</span>
+          }
+        </div>
+      }
+      @if (waitingFor(); as w) {
+        <p class="muted">{{ w }}</p>
+      }
+      @if (canEdit()) {
+        <button type="button" class="btn btn-quiet edit" (click)="edit(f)">Edit finding</button>
+      }
+    </section>
+
+    <ol class="trace" aria-label="Trace from requirement to review">
+      <li class="done">
+        <h2>Requirement</h2>
+        <p class="line">
+          <strong>{{ f.requirement.title }}</strong><span class="ref">{{ f.requirement.ref }}</span>
+        </p>
+        <p>{{ f.requirement.acceptanceCriteria }}</p>
+        <p class="muted">{{ f.requirement.description }}</p>
+      </li>
+      <li class="failed">
+        <h2>Failed inspection</h2>
+        <p class="line">
+          <span>{{ f.inspection.performedOn | date: 'd MMM y' }} by {{ f.inspection.inspector.displayName }}</span
+          ><span class="ref">{{ f.inspection.ref }}</span>
+        </p>
+        @if (f.inspection.measuredValue !== null) {
+          <app-tolerance-gauge
+            [value]="f.inspection.measuredValue"
+            [min]="f.requirement.minValue"
+            [max]="f.requirement.maxValue"
+            [unit]="f.inspection.unit"
+          />
+        }
+        <p class="muted">{{ f.inspection.observation }}</p>
+      </li>
+      <li [class.done]="f.actions.length && f.actions.every((a) => a.status === 'DONE')">
+        <h2>Corrective actions</h2>
+        @for (a of f.actions; track a.ref) {
+          <div class="item">
+            <p class="line">
+              <strong>{{ a.description }}</strong><span class="ref">{{ a.ref }}</span>
+            </p>
+            <p class="muted">
+              {{ a.mandatory ? 'Mandatory' : 'Optional' }}, {{ a.owner.displayName }},
+              @if (a.completedAt) {
+                done on {{ a.completedAt | date: 'd MMM y' }}
+              } @else {
+                due {{ a.dueDate | date: 'd MMM y' }}
+              }
+            </p>
+            @if (a.completionNote) {
+              <p>{{ a.completionNote }}</p>
+            }
+            @if (a.status === 'OPEN' && session.isEngineer() && f.status === 'IN_PROGRESS') {
+              <button type="button" class="btn" (click)="complete(a)">Complete action</button>
+            }
+          </div>
+        } @empty {
+          <p class="muted">No corrective action yet.</p>
+        }
+        @if (canEdit()) {
+          <button type="button" class="btn" (click)="addAction(f)">Add corrective action</button>
+        }
+      </li>
+      <li [class.done]="f.status === 'RESOLVED'">
+        <h2>Evidence and review</h2>
+        @for (r of f.reviews; track r.ref) {
+          <div class="item">
+            <p class="line">
+              <strong>{{
+                r.outcome === 'APPROVED' ? 'Approved' : r.outcome === 'REJECTED' ? 'Rejected' : 'Waiting for review'
+              }}</strong><span class="ref">{{ r.ref }}</span>
+            </p>
+            <p>
+              Re-inspection <span class="ref">{{ r.evidence.ref }}</span> passed on {{ r.evidence.performedOn | date: 'd MMM y' }}.
+            </p>
+            @if (r.evidence.measuredValue !== null) {
+              <app-tolerance-gauge
+                [value]="r.evidence.measuredValue"
+                [min]="f.requirement.minValue"
+                [max]="f.requirement.maxValue"
+                [unit]="r.evidence.unit"
+              />
+            }
+            <p class="muted">{{ r.submittedBy.displayName }}: {{ r.submissionNote }}</p>
+            @if (r.reviewer) {
+              <p class="muted">{{ r.reviewer.displayName }}: {{ r.comment }}</p>
+            }
+          </div>
+        } @empty {
+          @if (f.evidenceCandidates[0]; as i) {
+            <p>
+              Re-inspection <span class="ref">{{ i.ref }}</span> passed and can be submitted as evidence.
+            </p>
+          } @else {
+            <p class="muted">
+              No passing re-inspection yet.
+              <a [routerLink]="['/assets', f.asset.ref]" [queryParams]="{ component: f.component.ref }">Open the component</a> to record
+              one.
+            </p>
+          }
+        }
+      </li>
+    </ol>
+
+    <section class="history" aria-labelledby="history-h">
+      <h2 id="history-h">History</h2>
+      <ol>
+        @for (e of f.history; track e.id) {
+          <li>
+            <time class="muted" [attr.datetime]="e.occurredAt">{{ e.occurredAt | date: 'd MMM y, HH:mm' }}</time><span>{{ e.summary }}</span
+            ><span class="muted">{{ e.actor }}{{ e.source === 'SEED' ? ' (seeded)' : '' }}</span>
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+} @else {
+  <p class="muted loading">Loading finding</p>
+}

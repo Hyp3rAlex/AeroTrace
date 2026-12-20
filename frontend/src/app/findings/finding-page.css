@@ -1,0 +1,147 @@
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px 32px;
+  align-items: start;
+}
+.loading {
+  padding: 28px 20px;
+}
+header {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -0.025em;
+}
+.text {
+  max-width: 72ch;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+header .line {
+  justify-content: flex-start;
+  align-items: center;
+}
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 4px;
+}
+dt {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+dd {
+  font-weight: 500;
+}
+.late {
+  color: var(--bad);
+}
+.steps {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--aero);
+}
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.edit {
+  margin-left: auto;
+}
+.steps .notice {
+  width: 100%;
+}
+.trace {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 20px 20px 4px;
+}
+.trace > li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 0 0 26px 30px;
+}
+.trace > li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  z-index: 1;
+}
+.trace > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.trace > .done::before {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+.trace > .failed::before {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+.trace strong {
+  font-weight: 500;
+}
+.trace .btn {
+  justify-self: start;
+}
+.item {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+.item + .item {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.history ol {
+  margin-top: 10px;
+  border-top: 1px solid var(--line-strong);
+}
+.history li {
+  display: grid;
+  gap: 1px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  h1 {
+    font-size: 22px;
+  }
+}

@@ -1,0 +1,66 @@
+import { httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { LucideBox, LucideSearch } from '@lucide/angular';
+import { AssetDetail, AssetSummary, ComponentDetail, Page } from '../core/models';
+import { AssetViewer } from '../explorer/asset-viewer';
+import { LoadError } from '../ui/load-error';
+import { Status } from '../ui/status';
+import { Inspector } from './inspector';
+
+@Component({
+  selector: 'app-workspace',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AssetViewer, Inspector, LoadError, LucideBox, LucideSearch, RouterLink, Status],
+  templateUrl: './workspace.html',
+  styleUrl: './workspace.css',
+})
+export class Workspace {
+  /** Route and query parameters: the selection is part of the address, so it survives reload and can be shared. */
+  readonly ref = input.required<string>();
+  readonly component = input<string>();
+  private readonly router = inject(Router);
+
+  protected readonly query = signal('');
+  protected readonly assets = httpResource<Page<AssetSummary>>(() => ({ url: '/api/assets', params: { q: this.query(), size: 50 } }));
+  protected readonly asset = httpResource<AssetDetail>(() => `/api/assets/${encodeURIComponent(this.ref())}`);
+
+  /** The chosen component, or the most urgent one when the address names none. */
+  protected readonly selected = computed(() => {
+    const parts = this.asset.hasValue() ? this.asset.value().components : [];
+    const wanted = this.component();
+    if (wanted && parts.some((p) => p.ref === wanted)) return wanted;
+    const order = ['FINDING_OPEN', 'DEVIATION', 'IN_VERIFICATION', 'INSPECTION_DUE', 'CONFORMING'];
+    return [...parts].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))[0]?.ref ?? null;
+  });
+  protected readonly detail = httpResource<ComponentDetail>(() => {
+    const ref = this.selected();
+    return ref ? `/api/components/${ref}` : undefined;
+  });
+
+  /** Keep the last data on screen while the next request runs, so panes do not flicker. */
+  protected readonly shownAssets = linkedSignal<Page<AssetSummary> | undefined, Page<AssetSummary> | undefined>({
+    source: () => (this.assets.hasValue() ? this.assets.value() : undefined),
+    computation: (next, previous) => next ?? previous?.value,
+  });
+  protected readonly shownDetail = linkedSignal<ComponentDetail | undefined, ComponentDetail | undefined>({
+    source: () => (this.detail.hasValue() ? this.detail.value() : undefined),
+    computation: (next, previous) => next ?? previous?.value,
+  });
+
+  protected openCount(a: AssetSummary): string {
+    if (!a.activeFindings) return 'No open findings';
+    const count = a.activeFindings === 1 ? '1 open finding' : `${a.activeFindings} open findings`;
+    return a.overdueFindings ? `${count}, ${a.overdueFindings} overdue` : count;
+  }
+
+  protected select(ref: string): void {
+    void this.router.navigate([], { queryParams: { component: ref }, queryParamsHandling: 'merge' });
+  }
+
+  protected refresh(): void {
+    this.asset.reload();
+    this.detail.reload();
+    this.assets.reload();
+  }
+}

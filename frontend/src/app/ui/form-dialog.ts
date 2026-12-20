@@ -1,0 +1,197 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormControl, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable, finalize } from 'rxjs';
+import { ApiProblem, toProblem } from '../core/api';
+
+export type FieldValue = string | number | boolean | null;
+export interface FieldSpec {
+  key: string;
+  label: string;
+  type: 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox';
+  value?: FieldValue;
+  options?: { value: string; label: string }[];
+  hint?: string;
+  required?: boolean;
+  maxLength?: number;
+  min?: string;
+  max?: string;
+}
+export interface FormDialogData {
+  title: string;
+  intro?: string;
+  submitLabel: string;
+  fields: FieldSpec[];
+  /** Sends the values. The dialog stays open and shows the problem if this fails. */
+  submit: (values: Record<string, FieldValue>) => Observable<unknown>;
+}
+
+/** One dialog for all record forms, so validation, server errors and focus behave the same everywhere. */
+@Component({
+  selector: 'app-form-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule],
+  template: `
+    <form class="sheet panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <header>
+        <h2 id="dialog-title">{{ data.title }}</h2>
+        @if (data.intro) {
+          <p class="muted">{{ data.intro }}</p>
+        }
+      </header>
+      @if (problem(); as p) {
+        <p class="notice notice-bad" role="alert">{{ p.message }}</p>
+      }
+      @for (f of data.fields; track f.key) {
+        <div class="field" [class.check]="f.type === 'checkbox'">
+          <label [for]="'f-' + f.key">{{ f.label }}{{ f.required === false ? ' (optional)' : '' }}</label>
+          @switch (f.type) {
+            @case ('textarea') {
+              <textarea
+                class="input"
+                [id]="'f-' + f.key"
+                [formControlName]="f.key"
+                [attr.aria-invalid]="!!errors()[f.key]"
+                [attr.aria-describedby]="'d-' + f.key"
+              ></textarea>
+            }
+            @case ('select') {
+              <select
+                class="input"
+                [id]="'f-' + f.key"
+                [formControlName]="f.key"
+                [attr.aria-invalid]="!!errors()[f.key]"
+                [attr.aria-describedby]="'d-' + f.key"
+              >
+                <option value="" disabled>Choose</option>
+                @for (o of f.options; track o.value) {
+                  <option [value]="o.value">{{ o.label }}</option>
+                }
+              </select>
+            }
+            @case ('checkbox') {
+              <input type="checkbox" [id]="'f-' + f.key" [formControlName]="f.key" />
+            }
+            @case ('number') {
+              <input
+                class="input"
+                type="number"
+                step="any"
+                inputmode="decimal"
+                [id]="'f-' + f.key"
+                [formControlName]="f.key"
+                [attr.aria-invalid]="!!errors()[f.key]"
+                [attr.aria-describedby]="'d-' + f.key"
+              />
+            }
+            @default {
+              <input
+                class="input"
+                [type]="f.type"
+                [id]="'f-' + f.key"
+                [formControlName]="f.key"
+                [attr.min]="f.min"
+                [attr.max]="f.max"
+                [attr.aria-invalid]="!!errors()[f.key]"
+                [attr.aria-describedby]="'d-' + f.key"
+              />
+            }
+          }
+          <div [id]="'d-' + f.key">
+            @if (errors()[f.key]; as message) {
+              <span class="error">{{ message }}</span>
+            } @else if (f.hint) {
+              <span class="hint">{{ f.hint }}</span>
+            }
+          </div>
+        </div>
+      }
+      <footer>
+        <button type="button" class="btn" (click)="ref.close()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Saving' : data.submitLabel }}</button>
+      </footer>
+    </form>
+  `,
+  styles: `
+    .panel {
+      display: grid;
+      gap: 16px;
+      padding: 24px;
+      width: min(520px, calc(100vw - 24px));
+      max-height: calc(100vh - 24px);
+      overflow: auto;
+      background: var(--surface);
+      border-radius: 8px;
+      box-shadow: 0 24px 60px rgb(23 28 32 / 0.35);
+    }
+    header {
+      display: grid;
+      gap: 4px;
+    }
+    footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .check {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+    .check input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--aero);
+    }
+  `,
+})
+export class FormDialog {
+  protected readonly data = inject<FormDialogData>(DIALOG_DATA);
+  protected readonly ref = inject<DialogRef<unknown>>(DialogRef);
+  protected readonly busy = signal(false);
+  protected readonly problem = signal<ApiProblem | null>(null);
+  private readonly local = signal<Record<string, string>>({});
+  protected readonly errors = computed(() => ({ ...(this.problem()?.fields ?? {}), ...this.local() }));
+
+  protected readonly form = new FormRecord<FormControl<FieldValue>>(
+    Object.fromEntries(
+      this.data.fields.map((f) => [
+        f.key,
+        new FormControl<FieldValue>(f.value ?? (f.type === 'number' ? null : ''), {
+          validators: [
+            ...(f.required === false || f.type === 'checkbox' ? [] : [Validators.required]),
+            ...(f.maxLength ? [Validators.maxLength(f.maxLength)] : []),
+          ],
+        }),
+      ]),
+    ),
+  );
+
+  protected save(): void {
+    this.problem.set(null);
+    const invalid = this.data.fields.filter((f) => this.form.controls[f.key].invalid);
+    this.local.set(
+      Object.fromEntries(
+        invalid.map((f) => [
+          f.key,
+          this.form.controls[f.key].hasError('maxlength') ? `Use at most ${f.maxLength} characters.` : 'This field is required.',
+        ]),
+      ),
+    );
+    if (invalid.length) {
+      document.getElementById('f-' + invalid[0].key)?.focus();
+      return;
+    }
+    this.busy.set(true);
+    this.data
+      .submit(this.form.getRawValue())
+      .pipe(finalize(() => this.busy.set(false)))
+      .subscribe({
+        next: (result) => this.ref.close(result),
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 401) this.ref.close();
+          else this.problem.set(toProblem(error));
+        },
+      });
+  }
+}

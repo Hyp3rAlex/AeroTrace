@@ -1,0 +1,93 @@
+:host {
+  display: block;
+}
+header,
+section {
+  padding: 16px 18px;
+  display: grid;
+  gap: 6px;
+}
+section {
+  border-top: 1px solid var(--line);
+  gap: 10px;
+}
+.notice {
+  margin: 0 18px 16px;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+header .line {
+  justify-content: flex-start;
+  align-items: center;
+}
+.finding {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--bad);
+  color: var(--ink);
+  text-decoration: none;
+}
+.finding.closed {
+  border-left-color: var(--line-strong);
+}
+.finding:hover {
+  background: var(--sunken);
+}
+.finding strong {
+  font-weight: 500;
+}
+.finding .late {
+  color: var(--bad);
+}
+ul {
+  display: grid;
+  gap: 8px;
+}
+article {
+  display: grid;
+  gap: 6px;
+}
+article + article {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.pass {
+  color: var(--ok);
+}
+.fail {
+  color: var(--bad);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+details ul {
+  margin-top: 6px;
+  gap: 4px;
+  font-size: 13px;
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  :host {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  header {
+    grid-column: 1 / -1;
+  }
+  section + section {
+    border-left: 1px solid var(--line);
+  }
+}

@@ -1,0 +1,85 @@
+<section class="registry" aria-label="Asset registry">
+  <div class="search">
+    <svg lucideSearch aria-hidden="true"></svg>
+    <input
+      type="search"
+      class="input"
+      placeholder="Search assets"
+      aria-label="Search assets"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      maxlength="100"
+    />
+  </div>
+  @if (assets.error(); as e) {
+    <app-load-error [error]="e" (retry)="assets.reload()" />
+  }
+  <ul>
+    @for (a of shownAssets()?.items; track a.ref) {
+      <li>
+        <a class="asset" [routerLink]="['/assets', a.ref]" [attr.aria-current]="a.ref === ref() ? 'true' : null">
+          <span class="ref">{{ a.ref }}</span>
+          <strong>{{ a.name }}</strong>
+          <span class="muted">{{ openCount(a) }}</span>
+        </a>
+        @if (a.ref === ref() && asset.hasValue()) {
+          <ul class="parts" aria-label="Components">
+            @for (c of asset.value().components; track c.ref) {
+              <li>
+                <button type="button" [attr.aria-pressed]="c.ref === selected()" (click)="select(c.ref)">
+                  <span>{{ c.name }}</span><app-status [component]="c.status" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </li>
+    } @empty {
+      @if (shownAssets()) {
+        <li class="empty muted">No asset matches “{{ query() }}”.</li>
+      } @else if (!assets.error()) {
+        <li class="empty muted">Loading assets</li>
+      }
+    }
+  </ul>
+</section>
+
+<section class="stage" aria-label="Asset view">
+  @if (asset.error(); as e) {
+    <div class="stage-message"><app-load-error [error]="e" (retry)="asset.reload()" /></div>
+  } @else if (asset.hasValue()) {
+    <header>
+      <h1>{{ asset.value().name }}</h1>
+      <p>
+        <span class="ref">{{ asset.value().ref }}</span> Serial <span class="ref">{{ asset.value().serialNumber }}</span>
+      </p>
+      <p class="where">{{ asset.value().location }}</p>
+    </header>
+    @if (asset.value().modelKey === 'turbofan-display') {
+      @defer (on immediate) {
+        <app-asset-viewer [components]="asset.value().components" [selected]="selected()" (picked)="select($event)" />
+      } @placeholder {
+        <p class="stage-message">Loading 3D view</p>
+      } @error {
+        <p class="stage-message">The 3D view could not be loaded. The component list shows the same records.</p>
+      }
+    } @else {
+      <div class="stage-message">
+        <svg lucideBox aria-hidden="true"></svg>
+        <p>No 3D model is registered for this asset. Choose a component from the list.</p>
+      </div>
+    }
+  } @else {
+    <p class="stage-message">Loading asset</p>
+  }
+</section>
+
+<section class="inspector" aria-label="Component record" [attr.aria-busy]="detail.isLoading()">
+  @if (detail.error(); as e) {
+    <app-load-error [error]="e" (retry)="detail.reload()" />
+  } @else if (shownDetail(); as d) {
+    <app-inspector [detail]="d" (changed)="refresh()" />
+  } @else {
+    <p class="muted p-4">Loading component</p>
+  }
+</section>

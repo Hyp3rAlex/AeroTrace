@@ -1,0 +1,229 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@angular/cdk/overlay-prebuilt.css';
+
+:root {
+  --canvas: #e6e9ea;
+  --surface: #fbfcfc;
+  --sunken: #f0f2f3;
+  --ink: #1c2327;
+  --ink-2: #515d64;
+  --line: #d0d6d9;
+  --line-strong: #818d94;
+  --aero: #1a4fb4;
+  --aero-deep: #143f91;
+  --aero-tint: #e3ebf9;
+  --bad: #ab2a20;
+  --warn: #855000;
+  --info: #4b45b0;
+  --idle: #566168;
+  --ok: #1d6846;
+  --studio: #171c20;
+  --studio-2: #2a3238;
+  --studio-ink: #e8edef;
+  --studio-ink-2: #a9b5bb;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-aero: var(--aero);
+  --color-aero-tint: var(--aero-tint);
+  --color-bad: var(--bad);
+  --color-ok: var(--ok);
+}
+
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  a {
+    color: var(--aero);
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  button,
+  [type='button'],
+  [type='submit'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--aero);
+    outline-offset: 2px;
+  }
+  svg[class*='lucide'] {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  /* links inside running text must not rely on colour alone */
+  p a,
+  dd a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+@layer components {
+  .ref {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .muted {
+    color: var(--ink-2);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background 150ms var(--ease),
+      border-color 150ms var(--ease);
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--sunken);
+    border-color: var(--ink-2);
+    text-decoration: none;
+  }
+  .btn:disabled {
+    color: var(--ink-2);
+    border-color: var(--line);
+    background: var(--sunken);
+  }
+  .btn-primary {
+    background: var(--aero);
+    border-color: var(--aero);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--aero-deep);
+    border-color: var(--aero-deep);
+  }
+  .btn-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--aero);
+    padding: 0 8px;
+  }
+  .field {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .field > label,
+  .field > legend {
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .field .hint {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .field .error {
+    font-size: 12.5px;
+    color: var(--bad);
+  }
+  .input {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--bad);
+  }
+  textarea.input {
+    min-height: 84px;
+    resize: vertical;
+  }
+  .notice {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--line-strong);
+    background: var(--sunken);
+    font-size: 13px;
+  }
+  .notice-bad {
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+  .cdk-overlay-dark-backdrop {
+    background: rgb(23 28 32 / 0.5);
+  }
+  .sheet {
+    animation: sheet-in 180ms var(--ease);
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (pointer: coarse) {
+  .btn {
+    min-height: 40px;
+  }
+  .input {
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

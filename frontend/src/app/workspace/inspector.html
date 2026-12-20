@@ -1,0 +1,89 @@
+@let d = detail();
+<header>
+  <h2>{{ d.name }}</h2>
+  <p class="line">
+    <span class="ref">{{ d.ref }}</span><app-status [component]="d.status" />
+  </p>
+  <p class="muted">{{ d.description }}</p>
+</header>
+@if (problem(); as p) {
+  <p class="notice notice-bad" role="alert">{{ p }}</p>
+}
+
+<section aria-labelledby="findings-h">
+  <h3 id="findings-h">Findings</h3>
+  <ul>
+    @for (f of d.findings; track f.ref) {
+      <li>
+        <a class="finding" [class.closed]="f.status === 'RESOLVED'" [routerLink]="['/findings', f.ref]">
+          <span class="line"
+            ><span class="ref">{{ f.ref }}</span
+            ><app-status [finding]="f.status"
+          /></span>
+          <strong>{{ f.title }}</strong>
+          <span class="muted" [class.late]="f.overdue">{{ facts(f) }}</span>
+        </a>
+      </li>
+    } @empty {
+      <li class="muted">No findings on this component.</li>
+    }
+  </ul>
+</section>
+
+<section aria-labelledby="req-h">
+  <h3 id="req-h">Requirements</h3>
+  @for (check of d.requirements; track check.requirement.ref) {
+    @let latest = check.inspections[0];
+    <article>
+      <p class="line">
+        <strong>{{ check.requirement.title }}</strong><span class="ref">{{ check.requirement.ref }}</span>
+      </p>
+      <p class="muted">{{ check.requirement.acceptanceCriteria }}</p>
+      @if (latest) {
+        @if (latest.measuredValue !== null) {
+          <app-tolerance-gauge
+            [value]="latest.measuredValue"
+            [min]="check.requirement.minValue"
+            [max]="check.requirement.maxValue"
+            [unit]="latest.unit"
+          />
+        }
+        <p>
+          <b [class.pass]="latest.outcome === 'PASS'" [class.fail]="latest.outcome === 'FAIL'">{{
+            latest.outcome === 'PASS' ? 'Passed' : 'Failed'
+          }}</b>
+          on {{ latest.performedOn | date: 'd MMM y' }} by {{ latest.inspector.displayName }}
+          <span class="ref muted">{{ latest.ref }}</span>
+        </p>
+        <p class="muted">{{ latest.observation }}</p>
+      } @else {
+        <p>Not inspected yet.</p>
+      }
+      @if (session.isEngineer()) {
+        <p class="actions">
+          @if (latest && needsFinding(check)) {
+            <button type="button" class="btn btn-primary" (click)="raise(latest, check.requirement)">Raise finding</button>
+          }
+          <button type="button" class="btn" (click)="inspect(check.requirement)">Record inspection</button>
+        </p>
+      }
+      @if (check.inspections.length > 1) {
+        <details>
+          <summary>Earlier inspections ({{ check.inspections.length - 1 }})</summary>
+          <ul>
+            @for (i of check.inspections.slice(1); track i.ref) {
+              <li>
+                <span class="ref">{{ i.ref }}</span> {{ i.performedOn | date: 'd MMM y' }}, {{ i.outcome === 'PASS' ? 'passed' : 'failed' }}
+                @if (i.measuredValue !== null) {
+                  , {{ i.measuredValue }} {{ i.unit }}
+                }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </article>
+  } @empty {
+    <p class="muted">No requirements are linked to this component.</p>
+  }
+</section>
