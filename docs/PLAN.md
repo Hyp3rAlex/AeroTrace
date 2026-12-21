@@ -12,11 +12,11 @@ The full brief is `docs/PHASE_2_SPEC.md`. Work is tracked in GitHub issues.
 | 2B | Requirements matrix, graph, timeline | done, v0.2.0 |
 | 2C | 3D explorer, findings and inspection screens, search, dark theme | done, v0.3.0 |
 | 2D | Review workspace and printable packet, work packages, risks, decisions, overview | done, v0.3.0 |
-| 2E | Regression experiment, dependency scan, final documents | next |
+| 2E | Regression experiment, dependency scan, sign-in throttling, registry editing, final documents | done, v0.3.0 |
 
 Deferred: a board view of findings. Dragging a card would need the same checks, notes and evidence choice as the finding
 page, so the filtered table stays the one list until there is a real need.
 
 ## Phase 3: presentation and release
-Cinematic presentation page, operating manual, optional Kubernetes and Windows
+Cinematic presentation page, optional Kubernetes and Windows
 notes, case study, CV text. Publication only after approval.

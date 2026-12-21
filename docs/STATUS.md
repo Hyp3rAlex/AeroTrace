@@ -1,18 +1,28 @@
 # Status
 
-**Checkpoint:** v0.2.0, Verification and Traceability, 2026-12-20. The repository is private; nothing is deployed.
+**Checkpoint:** v0.3.0, Engineering Management, 2026-12-21. The repository is private; nothing is deployed.
 
 ## Verified results
-Measured by GitHub Actions for pull request 12, commit `2a7ed25`
-([run](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50633497996)).
+Measured by GitHub Actions on `main`, commit `4f19ba5`
+([run](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50838728297)). The pull request that adds this page adds one
+browser test; its own run is linked from the pull request.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit tests | `./mvnw verify` in `backend` | 38 passed |
-| Backend integration tests on PostgreSQL 17 | same command | 26 passed |
-| Backend coverage, no exclusions | same command | 97.9 % lines (1054/1077), 89.3 % branches (335/375); gate 80 % / 65 % |
-| Frontend unit and component tests | `npx ng test --watch=false` | 34 passed |
-| End to end, containers, Chromium | `scripts/e2e.sh` | 14 passed, includes axe scans and width checks at 390, 820 and 1280 px |
+| Backend unit tests | `./mvnw verify` in `backend` | 54 passed |
+| Backend integration tests on PostgreSQL 17 | same command | 45 passed |
+| Backend coverage, no exclusions | same command | 97.3 % lines (1528/1571), 87.7 % branches (513/585); gate 80 % / 65 % |
+| Frontend unit and component tests | `npx ng test --watch=false` | 49 passed |
+| End to end, containers, Chromium | `scripts/e2e.sh` | 28 passed, includes axe scans, width checks at 390, 820 and 1280 px and 8 screenshot comparisons |
+| Dependency scan | `scripts/scan_dependencies.py` | Maven and npm: no known vulnerability. 16 advisories for nginx 1.30.6 in the web image, none for a feature in use ([details](SECURITY.md)) |
+
+## Regression experiment (issue 7)
+A defect was introduced on purpose to show that the checks stop it, in draft pull request 19, which was closed without
+merging. The upper inspection limit was made exclusive:
+- commit `b2ebe41`: [run 50836859330](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50836859330) failed in
+  `InspectionOutcomeTest#limitsAreInclusiveOnBothSides` (expected PASS, got FAIL at exactly 1.80 mm); the gate refused.
+- commit `9950ddc` restored it: [run 50837362132](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50837362132) passed.
+Both runs are imported into the local Verification Center as separate runs. `main` never contained the defect.
 
 ## Golden path (specification, section 2)
 | Step | State |
@@ -20,27 +30,30 @@ Measured by GitHub Actions for pull request 12, commit `2a7ed25`
 | 1 to 5: sign in, select, inspect, act, review | works, covered end to end |
 | 6: trace chain | works, including software tests |
 | 7: persistence, history, 3D status from backend data | works, covered |
-| 8: QA evidence in the app / export of a review packet | works / **missing** (step 2D) |
+| 8: QA evidence in the app, review packet to print or save as PDF | works, covered |
 
 ## Open gaps that the application itself shows
 - REQ-0212: no test with a real screen reader.
 - REQ-0213: no frame rate measured on a real graphics card.
+- REQ-0106 and REQ-0108: demo assets without inspections. This is synthetic data and is shown as not run on purpose.
 
 ## Not verified
 - Browsers other than Chromium, and real phones.
-- Dependency vulnerabilities (step 2E).
+- HTTPS operation and the `Secure` cookie flag.
 - Kubernetes and native Windows operation.
 
 ## Known limitations
-- The asset registry is read-only, and the list shows at most 50 assets.
-- Sign-in has no rate limit. Do not expose the demo to the internet.
+- Sign-in throttling counts in memory: a restart clears it, and several API instances would count separately.
+- The nginx base image pins nginx 1.30.6. Rebuild when it publishes a newer version.
 - The audit trigger prevents accidental changes. A database owner can remove it.
 - Evidence files are checked for form and consistency, not signed. Trust rests on the administrator who imports them.
 - Demo dates are relative to the day the database was first seeded.
+- Planning scores are a planning aid for synthetic data, not a safety assessment.
 
 ## Decisions
 See `docs/adr`. PrimeNG was dropped because version 22 needs a commercial or yearly renewed licence (ADR 0002). The 3D model
-is generated in code (ADR 0003). Evidence is imported, never created in the application (ADR 0005).
+is generated in code (ADR 0003). Evidence is imported, never created in the application (ADR 0005). Reviews and planning
+records are kept as history (ADR 0007). Sign-in throttling and image updates: ADR 0008.
 
 ## Next smallest task
-Step 2D, review workspace and printable packet (issue 5), then planning records (issue 6).
+Phase 2 is complete. Phase 3, the separate product page, starts only after explicit approval.
