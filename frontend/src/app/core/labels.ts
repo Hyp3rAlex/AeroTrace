@@ -3,6 +3,7 @@ import {
   ComponentStatus,
   DecisionStatus,
   DueType,
+  LifecycleStatus,
   EdgeType,
   EvidenceCheck,
   EvidenceStatus,
@@ -162,6 +163,13 @@ export const DUE_TYPE: Record<DueType, string> = {
   ACTION: 'Corrective action',
   WORK_PACKAGE: 'Work package',
   RISK: 'Open risk',
+};
+
+export const LIFECYCLE: Record<LifecycleStatus, string> = {
+  IN_ASSEMBLY: 'In assembly',
+  ACTIVE: 'Active',
+  IN_STORAGE: 'In storage',
+  RETIRED: 'Retired',
 };
 
 /** 850 ms, 12.3 s, 2 min 5 s */

@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { Page, expect, test } from '@playwright/test';
-import { signIn, watchConsole } from './support';
+import { signIn, signOut, watchConsole } from './support';
 
 async function expectAccessible(page: Page): Promise<void> {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
@@ -79,6 +79,33 @@ test('roles limit what is offered and what is allowed', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Approve and resolve' })).toHaveCount(0);
   await page.goto('/findings/QA-9999');
   await expect(page.getByRole('alert')).toContainText('Finding QA-9999 does not exist.');
+});
+
+test('an engineer edits the details of an asset, and retiring one with open findings is refused', async ({ page }) => {
+  const problems = watchConsole(page, [/status of (401|409)/]);
+  const dialog = page.getByRole('dialog');
+  await signIn(page, 'engineer', '/assets/AT-0044');
+  const registry = page.getByRole('region', { name: 'Asset registry' });
+  await registry.getByRole('button', { name: 'Edit asset details' }).click();
+  await dialog.getByLabel('Location').fill('Demo workshop, bay 5');
+  await dialog.getByLabel('Lifecycle').selectOption('IN_STORAGE');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Demo workshop, bay 5, in storage')).toBeVisible();
+
+  await registry.getByRole('link', { name: /Turbofan display assembly/ }).click();
+  await registry.getByRole('button', { name: 'Edit asset details' }).click();
+  await dialog.getByLabel('Lifecycle').selectOption('RETIRED');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('not resolved yet');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Demo hall A, stand 3, active')).toBeVisible();
+
+  await signOut(page);
+  await signIn(page, 'reviewer', '/assets/AT-0044');
+  await expect(page.getByRole('heading', { name: 'Casing alignment stand' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit asset details' })).toHaveCount(0);
+  expect(problems).toEqual([]);
 });
 
 test('a wrong password is refused and protected pages lead to sign-in', async ({ page }) => {

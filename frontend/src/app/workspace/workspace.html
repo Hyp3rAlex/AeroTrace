@@ -32,6 +32,9 @@
               </li>
             }
           </ul>
+          @if (session.isEngineer()) {
+            <button type="button" class="btn btn-quiet edit" (click)="edit(asset.value())">Edit asset details</button>
+          }
         }
       </li>
     } @empty {
@@ -42,6 +45,20 @@
       }
     }
   </ul>
+  @if (problem(); as p) {
+    <p class="notice notice-bad" role="alert">{{ p }}</p>
+  }
+  @if (shownAssets(); as l) {
+    @if (l.total > pageSize) {
+      <nav class="pager" aria-label="Asset pages">
+        <button type="button" class="btn btn-quiet" [disabled]="l.page === 0" (click)="page.set(l.page - 1)">Previous</button>
+        <span class="muted">{{ l.page * pageSize + 1 }} to {{ l.page * pageSize + l.items.length }} of {{ l.total }}</span>
+        <button type="button" class="btn btn-quiet" [disabled]="(l.page + 1) * pageSize >= l.total" (click)="page.set(l.page + 1)">
+          Next
+        </button>
+      </nav>
+    }
+  }
 </section>
 
 <section class="stage" aria-label="Asset view">
@@ -53,7 +70,7 @@
       <p>
         <span class="ref">{{ asset.value().ref }}</span> Serial <span class="ref">{{ asset.value().serialNumber }}</span>
       </p>
-      <p class="where">{{ asset.value().location }}</p>
+      <p class="where">{{ asset.value().location }}, {{ lifecycle[asset.value().lifecycleStatus].toLowerCase() }}</p>
     </header>
     @if (asset.value().modelKey === 'turbofan-display') {
       @defer (on immediate) {

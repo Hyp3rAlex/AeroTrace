@@ -55,4 +55,13 @@ public class Asset extends BaseEntity {
     public String getModelKey() {
         return modelKey;
     }
+
+    /** Reference, serial number, type and 3D model identify the asset and are not changed here. */
+    public void describe(String name, String description, String location, LifecycleStatus lifecycleStatus, Instant now) {
+        this.name = name;
+        this.description = description;
+        this.location = location;
+        this.lifecycleStatus = lifecycleStatus;
+        this.updatedAt = now;
+    }
 }

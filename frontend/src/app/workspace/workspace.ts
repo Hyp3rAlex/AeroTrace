@@ -2,8 +2,12 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LucideBox, LucideSearch } from '@lucide/angular';
+import { toProblem } from '../core/api';
+import { LIFECYCLE } from '../core/labels';
 import { AssetDetail, AssetSummary, ComponentDetail, Page } from '../core/models';
+import { Session } from '../core/session';
 import { AssetViewer } from '../explorer/asset-viewer';
+import { Forms } from '../ui/forms';
 import { LoadError } from '../ui/load-error';
 import { Status } from '../ui/status';
 import { Inspector } from './inspector';
@@ -22,7 +26,17 @@ export class Workspace {
   private readonly router = inject(Router);
 
   protected readonly query = signal('');
-  protected readonly assets = httpResource<Page<AssetSummary>>(() => ({ url: '/api/assets', params: { q: this.query(), size: 50 } }));
+  protected readonly pageSize = 25;
+  /** Starts again at the first page whenever the search changes. */
+  protected readonly page = linkedSignal({ source: this.query, computation: () => 0 });
+  protected readonly assets = httpResource<Page<AssetSummary>>(() => ({
+    url: '/api/assets',
+    params: { q: this.query(), page: this.page(), size: this.pageSize },
+  }));
+  protected readonly session = inject(Session);
+  private readonly forms = inject(Forms);
+  protected readonly problem = signal<string | null>(null);
+  protected readonly lifecycle = LIFECYCLE;
   protected readonly asset = httpResource<AssetDetail>(() => `/api/assets/${encodeURIComponent(this.ref())}`);
 
   /** The chosen component, or the most urgent one when the address names none. */
@@ -56,6 +70,16 @@ export class Workspace {
 
   protected select(ref: string): void {
     void this.router.navigate([], { queryParams: { component: ref }, queryParamsHandling: 'merge' });
+  }
+
+  protected async edit(current: AssetDetail): Promise<void> {
+    this.problem.set(null);
+    try {
+      await this.forms.editAsset(current);
+    } catch (error) {
+      this.problem.set(toProblem(error).message);
+    }
+    this.refresh();
   }
 
   protected refresh(): void {

@@ -97,6 +97,21 @@
   color: var(--studio-ink);
   margin-inline: 0 6px;
 }
+.registry .edit {
+  margin: 2px 0 8px 16px;
+}
+.registry .notice {
+  margin: 8px 12px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
 .stage-message {
   position: absolute;
   inset: 0;

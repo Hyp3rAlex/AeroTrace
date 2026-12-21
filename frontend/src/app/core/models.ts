@@ -22,6 +22,7 @@ export interface NamedRef {
   name: string;
 }
 
+export type LifecycleStatus = 'IN_ASSEMBLY' | 'ACTIVE' | 'IN_STORAGE' | 'RETIRED';
 export interface AssetSummary extends NamedRef {
   assetType: string;
   serialNumber: string;
@@ -37,11 +38,12 @@ export interface ComponentSummary extends NamedRef {
   activeFindings: number;
 }
 export interface AssetDetail extends NamedRef {
+  version: number;
   assetType: string;
   serialNumber: string;
   description: string;
   location: string;
-  lifecycleStatus: string;
+  lifecycleStatus: LifecycleStatus;
   modelKey: string | null;
   components: ComponentSummary[];
 }

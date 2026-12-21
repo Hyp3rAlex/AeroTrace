@@ -1,9 +1,8 @@
-import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, resource } from '@angular/core';
 import { Router } from '@angular/router';
-import { AssetSummary, Page } from '../core/models';
 import { LoadError } from '../ui/load-error';
-import { mostUrgent } from './first-asset';
+import { needsAttention } from './first-asset';
 
 /** Shown only when no asset could be opened. */
 @Component({
@@ -13,9 +12,9 @@ import { mostUrgent } from './first-asset';
   template: `
     <div class="mx-auto grid max-w-2xl gap-3 p-8">
       <h1>Assets</h1>
-      @if (assets.error(); as e) {
-        <app-load-error [error]="e" (retry)="assets.reload()" />
-      } @else if (assets.hasValue()) {
+      @if (first.error(); as e) {
+        <app-load-error [error]="e" (retry)="first.reload()" />
+      } @else if (first.hasValue()) {
         <p class="notice">No asset is registered yet. Start the application with the demo data to see an example.</p>
       } @else {
         <p class="muted">Loading assets</p>
@@ -24,12 +23,14 @@ import { mostUrgent } from './first-asset';
   `,
 })
 export class NoAssets {
-  protected readonly assets = httpResource<Page<AssetSummary>>(() => ({ url: '/api/assets', params: { size: 50 } }));
-  constructor() {
-    const router = inject(Router);
-    effect(() => {
-      const first = this.assets.hasValue() && mostUrgent(this.assets.value().items);
-      if (first) void router.navigate(['/assets', first.ref], { replaceUrl: true });
-    });
-  }
+  private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  /** Retrying here opens the asset as soon as the server answers again. */
+  protected readonly first = resource({
+    loader: async () => {
+      const ref = await needsAttention(this.http);
+      if (ref) await this.router.navigate(['/assets', ref], { replaceUrl: true });
+      return ref;
+    },
+  });
 }
