@@ -142,7 +142,9 @@ test('main screens have no automatically detectable accessibility violations', a
   ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
-    await expect(page.getByRole('listitem').or(page.getByRole('row')).first()).toBeVisible();
+    // loaded: records, or the empty notice of a stack where no run was imported yet (this test can run alone)
+    const empty = page.getByRole('heading', { name: 'No verification run has been imported' });
+    await expect(page.getByRole('listitem').or(page.getByRole('row')).or(empty).first()).toBeVisible();
     await expectAccessible(page);
     // the same screen in dark colours
     await page.getByRole('button', { name: 'Use dark colours' }).click();
@@ -193,3 +195,14 @@ for (const width of [390, 820, 1280]) {
     }
   });
 }
+
+test('the main menu shows every item from tablet to wide screens, also with the longest menu', async ({ page }) => {
+  await signIn(page, 'admin', '/verification');
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await expect(menu.getByRole('link', { name: 'Audit log' })).toBeVisible();
+  for (const width of [820, 1024, 1180, 1181, 1240, 1241, 1280, 1366, 1439, 1440, 1520, 1521, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const cut = await menu.evaluate((nav) => nav.scrollWidth - nav.clientWidth);
+    expect(cut, `menu cut off at ${width} px`).toBeLessThanOrEqual(0);
+  }
+});
