@@ -12,17 +12,18 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 /**
  * Same-origin session cookie plus CSRF token (cookie XSRF-TOKEN, header X-XSRF-TOKEN).
- * Spring's own login filter handles session fixation and token rotation.
+ * Spring's own login filter handles session fixation and token rotation. Failed sign-ins are throttled.
  */
 @Configuration
 class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, LoginThrottle throttle) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
@@ -31,7 +32,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/inspections", "/api/findings",
                                 "/api/findings/*/actions", "/api/actions/*/complete", "/api/requirements/*/tests").hasRole("ENGINEER")
                         .requestMatchers(HttpMethod.DELETE, "/api/requirements/*/tests").hasRole("ENGINEER")
-                        .requestMatchers(HttpMethod.PUT, "/api/findings/*").hasRole("ENGINEER")
+                        .requestMatchers(HttpMethod.PUT, "/api/findings/*", "/api/assets/*").hasRole("ENGINEER")
                         // transitions are role-checked per command by FindingWorkflow
                         .requestMatchers(HttpMethod.POST, "/api/findings/*/transitions").hasAnyRole("ENGINEER", "REVIEWER")
                         .requestMatchers(HttpMethod.POST, "/api/planning/decisions/*/decide").hasRole("REVIEWER")
@@ -42,10 +43,17 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                         .anyRequest().denyAll())
                 .csrf(csrf -> csrf.spa())
+                .addFilterBefore(new LoginThrottleFilter(throttle), UsernamePasswordAuthenticationFilter.class)
                 .formLogin(login -> login
                         .loginProcessingUrl("/api/auth/login")
-                        .successHandler((req, res, auth) -> res.setStatus(HttpStatus.NO_CONTENT.value()))
-                        .failureHandler((req, res, ex) -> res.setStatus(HttpStatus.UNAUTHORIZED.value())))
+                        .successHandler((req, res, auth) -> {
+                            throttle.succeeded(req.getParameter("username"), req.getRemoteAddr());
+                            res.setStatus(HttpStatus.NO_CONTENT.value());
+                        })
+                        .failureHandler((req, res, ex) -> {
+                            throttle.failed(req.getParameter("username"), req.getRemoteAddr());
+                            res.setStatus(HttpStatus.UNAUTHORIZED.value());
+                        }))
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
