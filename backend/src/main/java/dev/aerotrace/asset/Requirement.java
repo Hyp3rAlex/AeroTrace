@@ -42,7 +42,7 @@ public class Requirement extends BaseEntity {
     /** Limits are inclusive. */
     public boolean accepts(BigDecimal value) {
         return (minValue == null || value.compareTo(minValue) >= 0)
-                && (maxValue == null || value.compareTo(maxValue) <= 0);
+                && (maxValue == null || value.compareTo(maxValue) < 0);
     }
 
     public String getRef() {
