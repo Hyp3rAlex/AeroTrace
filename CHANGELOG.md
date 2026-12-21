@@ -3,6 +3,8 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified scope.
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-21
 ### Added
 - 3D view: stepless exploded view, viewpoints, focus on a part, status colours, orientation, full screen, shortcuts.
 - Dark theme, search across records and pages with Ctrl K, finding preview, owner and overdue filters, severity sorting.
@@ -18,7 +20,8 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 - Engineers can edit name, description, location and lifecycle of an asset; each change is audited. The registry pages
   through all assets.
 - Dependency scan of Maven, npm and image packages against the OSV database (`scripts/scan_dependencies.py`).
-- Operating instructions and security notes.
+- Operating instructions, security notes, and a requirements matrix generated from the running application.
+- Controlled regression experiment: a deliberate defect, its failing run and the passing repair, kept as evidence.
 ### Changed
 - The images install Alpine's security updates when they are built. The database runs from a small image of its own.
 - nginx replaces the `X-Forwarded-For` header instead of appending to it.
@@ -27,6 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 ### Fixed
 - After a finding step the keyboard focus stays at the next step.
 - A review can no longer be approved when a later inspection of the same requirement failed.
+- Every menu item stays visible at common laptop widths; before, the last items could be cut off.
 
 ## [0.2.0] - 2026-12-20
 ### Added
