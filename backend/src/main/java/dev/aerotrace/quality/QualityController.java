@@ -7,6 +7,7 @@ import dev.aerotrace.quality.QualityRequests.CompleteAction;
 import dev.aerotrace.quality.QualityRequests.RaiseFinding;
 import dev.aerotrace.quality.QualityRequests.RecordInspection;
 import dev.aerotrace.quality.QualityRequests.Transition;
+import dev.aerotrace.quality.QualityRequests.UpdateAsset;
 import dev.aerotrace.quality.QualityRequests.UpdateFinding;
 import dev.aerotrace.quality.QualityViews.AssetDetail;
 import dev.aerotrace.quality.QualityViews.AssetSummary;
@@ -23,6 +24,7 @@ import java.util.Map;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,10 +45,12 @@ class QualityController {
             "severity", "severity");
 
     private final AssetWorkspaceService workspace;
+    private final AssetService assets;
     private final FindingService service;
 
-    QualityController(AssetWorkspaceService workspace, FindingService service) {
+    QualityController(AssetWorkspaceService workspace, AssetService assets, FindingService service) {
         this.workspace = workspace;
+        this.assets = assets;
         this.service = service;
     }
 
@@ -55,6 +59,18 @@ class QualityController {
                                       @RequestParam(defaultValue = "0") @Min(0) int page,
                                       @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
         return workspace.search(q, page, size);
+    }
+
+    @GetMapping("/assets/needs-attention")
+    ResponseEntity<Map<String, String>> needsAttention() {
+        return workspace.needsAttention().map(ref -> ResponseEntity.ok(Map.of("ref", ref)))
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PutMapping("/assets/{ref}")
+    AssetDetail updateAsset(@PathVariable String ref, @Valid @RequestBody UpdateAsset request) {
+        assets.update(ref, request);
+        return workspace.asset(ref);
     }
 
     @GetMapping("/assets/{ref}")

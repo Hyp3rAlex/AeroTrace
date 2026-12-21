@@ -33,7 +33,7 @@ final class QualityViews {
                         boolean hasModel, int components, long activeFindings, long overdueFindings) {
     }
 
-    record AssetDetail(String ref, String name, String assetType, String serialNumber, String description, String location,
+    record AssetDetail(String ref, long version, String name, String assetType, String serialNumber, String description, String location,
                        LifecycleStatus lifecycleStatus, String modelKey, List<ComponentSummary> components) {
     }
 

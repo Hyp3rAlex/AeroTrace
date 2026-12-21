@@ -19,7 +19,9 @@ INSERT INTO requirement (id, ref, title, description, category, acceptance_crite
  ('30000000-0000-4000-8000-000000000215', 'REQ-0215', 'A review packet holds the stored record', 'The printed packet of a finding shows the same chain as the database, and stored text cannot add markup.', 'SOFTWARE', 'Content equals the record, markup appears as text, no account data beyond names', 'APPROVED', NULL),
  ('30000000-0000-4000-8000-000000000216', 'REQ-0216', 'A requested follow-up blocks the next submission', 'A rejection can ask for a corrective action. The finding cannot be submitted again before it is done.', 'SOFTWARE', 'Submission is refused with the reason', 'APPROVED', NULL),
  ('30000000-0000-4000-8000-000000000217', 'REQ-0217', 'Decisions need a second person and are not rewritten', 'The person who proposes a decision does not decide it. A decided record is replaced by a new one, never edited.', 'SOFTWARE', 'Own decisions and later edits are refused', 'APPROVED', NULL),
- ('30000000-0000-4000-8000-000000000218', 'REQ-0218', 'Planning figures come from the records', 'Risk scores, levels and the figures of the overview are calculated from stored records.', 'SOFTWARE', 'Figures equal the number of matching records', 'APPROVED', NULL)
+ ('30000000-0000-4000-8000-000000000218', 'REQ-0218', 'Planning figures come from the records', 'Risk scores, levels and the figures of the overview are calculated from stored records.', 'SOFTWARE', 'Figures equal the number of matching records', 'APPROVED', NULL),
+ ('30000000-0000-4000-8000-000000000219', 'REQ-0219', 'Repeated failed sign-ins are slowed down', 'After repeated wrong passwords for one account from one address, further attempts are refused for a while, even with the right password.', 'SOFTWARE', 'Five failures in 15 minutes block that account at that address; others are not affected', 'APPROVED', NULL),
+ ('30000000-0000-4000-8000-000000000220', 'REQ-0220', 'Asset details change only with the engineer role and an audit entry', 'Name, description, location and lifecycle of an asset can be edited. Identity fields cannot, and an asset with open findings cannot be retired.', 'SOFTWARE', 'Refused for other roles, outdated versions and open findings; each change is recorded', 'APPROVED', NULL)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO requirement_test (requirement_id, test_key, rationale, linked_by, linked_at)
@@ -59,7 +61,12 @@ SELECT r.id, m.test_key, m.rationale, 'seed', now() FROM (VALUES
  ('REQ-0217', 'backend:dev.aerotrace.PlanningIT#aDecisionNeedsASecondPersonAndIsReplacedNotEdited', 'Rule on the server'),
  ('REQ-0217', 'e2e:planning.spec.ts#a risk and a decision are planned, decided by a second person, and kept in the history', 'In the browser'),
  ('REQ-0218', 'backend:dev.aerotrace.PlanningIT#overviewCountsMatchTheRecords', 'Figures against the lists'),
- ('REQ-0218', 'backend:dev.aerotrace.planning.PlanningRulesTest#theRemainingRiskIsCompleteAndNeverHigher', 'Remaining risk')
+ ('REQ-0218', 'backend:dev.aerotrace.planning.PlanningRulesTest#theRemainingRiskIsCompleteAndNeverHigher', 'Remaining risk'),
+ ('REQ-0219', 'backend:dev.aerotrace.SecurityIT#repeatedFailedSignInsAreBlockedForThatAccountAndAddress', 'Through the real sign-in'),
+ ('REQ-0219', 'backend:dev.aerotrace.identity.LoginThrottleTest#fifthFailureBlocksUntilTheFirstLeavesTheWindow', 'Time window'),
+ ('REQ-0220', 'backend:dev.aerotrace.AssetIT#engineerEditsDescriptiveFieldsWithVersionAndAudit', 'Version and audit entry'),
+ ('REQ-0220', 'backend:dev.aerotrace.AssetIT#assetWithActiveFindingsCannotBeRetired', 'Open findings'),
+ ('REQ-0220', 'e2e:workspace.spec.ts#an engineer edits the details of an asset, and retiring one with open findings is refused', 'In the browser')
 ) AS m (requirement_ref, test_key, rationale) JOIN requirement r ON r.ref = m.requirement_ref
 ON CONFLICT DO NOTHING;
 
@@ -77,6 +84,8 @@ SELECT s.id, t.id, m.type, m.rationale FROM (VALUES
  ('REQ-0213', 'REQ-0209', 'REFINES', 'Speed of the same view'),
  ('REQ-0216', 'REQ-0202', 'REFINES', 'A follow-up is one more mandatory action'),
  ('REQ-0217', 'REQ-0206', 'DEPENDS_ON', 'The deciding person needs the reviewer role'),
+ ('REQ-0219', 'REQ-0206', 'REFINES', 'Sign-in is the first access check'),
+ ('REQ-0220', 'REQ-0205', 'DEPENDS_ON', 'Each change writes its entry'),
  ('REQ-0101', 'REQ-0102', 'DEPENDS_ON', 'Tip clearance is only meaningful with a round case'),
  ('REQ-0101', 'REQ-0103', 'DEPENDS_ON', 'Shaft run-out moves the blade tips'),
  ('REQ-0108', 'REQ-0103', 'DEPENDS_ON', 'The disc sits on the shaft')

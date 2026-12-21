@@ -7,6 +7,8 @@ COPY src src
 RUN ./mvnw -q -B package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
+# security fixes of Alpine that are newer than the base image (scripts/scan_dependencies.py)
+RUN apk upgrade --no-cache
 RUN addgroup -S app && adduser -S app -G app
 USER app
 WORKDIR /app

@@ -3,8 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
-import { COMMAND, SEVERITY, isoDate } from '../core/labels';
-import { Action, Command, FindingDetail, FindingInput, Inspection, Requirement, TransitionInput, User } from '../core/models';
+import { COMMAND, LIFECYCLE, SEVERITY, isoDate } from '../core/labels';
+import { Action, AssetDetail, Command, FindingDetail, FindingInput, Inspection, Requirement, TransitionInput, User } from '../core/models';
 import { FieldSpec, FieldValue, FormDialog, FormDialogData } from './form-dialog';
 
 export type Values = Record<string, FieldValue>;
@@ -171,6 +171,28 @@ export class Forms {
       await this.ownerField(f?.owner.username),
       { key: 'dueDate', label: 'Due date', type: 'date', value: f?.dueDate ?? isoDate(14), min: isoDate() },
     ];
+  }
+
+  editAsset(a: AssetDetail): Promise<AssetDetail | undefined> {
+    return this.open<AssetDetail>({
+      title: `Edit ${a.ref}`,
+      intro: 'Reference, serial number, type and 3D model identify the asset and stay as they are.',
+      submitLabel: 'Save changes',
+      fields: [
+        { key: 'name', label: 'Name', type: 'text', value: a.name, maxLength: 120 },
+        { key: 'description', label: 'Description', type: 'textarea', value: a.description, maxLength: 1000 },
+        { key: 'location', label: 'Location', type: 'text', value: a.location, maxLength: 120 },
+        {
+          key: 'lifecycleStatus',
+          label: 'Lifecycle',
+          type: 'select',
+          value: a.lifecycleStatus,
+          options: Object.entries(LIFECYCLE).map(([value, label]) => ({ value, label })),
+          hint: 'An asset can only be retired when all its findings are resolved.',
+        },
+      ],
+      submit: (v) => this.http.put<AssetDetail>(`/api/assets/${a.ref}`, { version: a.version, ...v }),
+    });
   }
 
   async ownerField(value?: string): Promise<FieldSpec> {

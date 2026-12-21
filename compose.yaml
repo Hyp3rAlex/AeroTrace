@@ -3,7 +3,7 @@
 name: aerotrace
 services:
   db:
-    image: postgres:17-alpine
+    build: ./db
     environment:
       POSTGRES_DB: aerotrace
       POSTGRES_USER: aerotrace

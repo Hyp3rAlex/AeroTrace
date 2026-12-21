@@ -1,5 +1,6 @@
 package dev.aerotrace.quality;
 
+import dev.aerotrace.asset.LifecycleStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -32,6 +33,14 @@ final class QualityRequests {
             @NotNull(message = "Choose a severity.") Severity severity,
             @NotBlank(message = "Choose an owner.") String owner,
             @NotNull(message = "Enter a due date.") LocalDate dueDate) {
+    }
+
+    record UpdateAsset(
+            @NotNull(message = "The record version is missing.") Long version,
+            @NotBlank(message = "Enter a name.") @Size(max = 120, message = "Use at most 120 characters.") String name,
+            @NotBlank(message = "Enter a description.") @Size(max = 1000, message = "Use at most 1000 characters.") String description,
+            @NotBlank(message = "Enter a location.") @Size(max = 120, message = "Use at most 120 characters.") String location,
+            @NotNull(message = "Choose a lifecycle status.") LifecycleStatus lifecycleStatus) {
     }
 
     record UpdateFinding(

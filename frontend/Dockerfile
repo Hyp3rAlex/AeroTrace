@@ -7,6 +7,10 @@ COPY . .
 RUN npx ng build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
+# security fixes of Alpine that are newer than the base image (scripts/scan_dependencies.py)
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist/aerotrace-web/browser /usr/share/nginx/html
 EXPOSE 8080

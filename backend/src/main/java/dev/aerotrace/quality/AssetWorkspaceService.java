@@ -23,10 +23,12 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,15 +41,29 @@ class AssetWorkspaceService {
     private final AssetComponentRepository components;
     private final InspectionRepository inspections;
     private final FindingRepository findings;
+    private final JdbcClient jdbc;
     private final Clock clock;
 
     AssetWorkspaceService(AssetRepository assets, AssetComponentRepository components, InspectionRepository inspections,
-                          FindingRepository findings, Clock clock) {
+                          FindingRepository findings, JdbcClient jdbc, Clock clock) {
+        this.jdbc = jdbc;
         this.assets = assets;
         this.components = components;
         this.inspections = inspections;
         this.findings = findings;
         this.clock = clock;
+    }
+
+    /** The asset with the most overdue, then the most active findings; a 3D model and the reference decide ties. */
+    Optional<String> needsAttention() {
+        return jdbc.sql("""
+                SELECT a.ref FROM asset a
+                LEFT JOIN asset_component c ON c.asset_id = a.id
+                LEFT JOIN inspection i ON i.component_id = c.id
+                LEFT JOIN finding f ON f.inspection_id = i.id AND f.status <> 'RESOLVED'
+                GROUP BY a.id, a.ref, a.model_key
+                ORDER BY count(f.id) FILTER (WHERE f.due_date < :today) DESC, count(f.id) DESC, (a.model_key IS NOT NULL) DESC, a.ref
+                LIMIT 1""").param("today", LocalDate.now(clock)).query(String.class).optional();
     }
 
     PageResponse<AssetSummary> search(String q, int page, int size) {
@@ -79,7 +95,7 @@ class AssetWorkspaceService {
                     status(c, inspectionsByPart.getOrDefault(c.getId(), List.of()), own),
                     own.stream().filter(f -> f.getStatus() != FindingStatus.RESOLVED).count());
         }).toList();
-        return new AssetDetail(a.getRef(), a.getName(), a.getAssetType(), a.getSerialNumber(), a.getDescription(),
+        return new AssetDetail(a.getRef(), a.getVersion(), a.getName(), a.getAssetType(), a.getSerialNumber(), a.getDescription(),
                 a.getLocation(), a.getLifecycleStatus(), a.getModelKey(), summaries);
     }
 
