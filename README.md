@@ -30,6 +30,12 @@ not affiliated with any manufacturer, and not for operational maintenance or saf
 
 ![Trace of one finding](docs/screenshots/finding.png)
 
+![Review with the measurements before and after](docs/screenshots/review.png)
+
+![Planning overview with what is due next and the risk matrix](docs/screenshots/planning.png)
+
+![Verification Center with imported test runs, including the failed experiment run](docs/screenshots/verification.png)
+
 Planned work and known gaps are listed openly in [docs/PLAN.md](docs/PLAN.md) and [docs/STATUS.md](docs/STATUS.md).
 Each requirement and its current evidence: [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md), generated from the running
 application with `scripts/requirements_matrix.py`.
