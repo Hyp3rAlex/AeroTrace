@@ -14,8 +14,16 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 - Planning: work packages with linked corrective actions, risk register with a documented score, decision register with a
   second person, and an overview of what is due next.
 - Planning records in search, timeline and audit trail. Four more software requirements linked to their tests.
+- Sign-in throttling: five failed attempts for one account from one address in 15 minutes block it for a while.
+- Engineers can edit name, description, location and lifecycle of an asset; each change is audited. The registry pages
+  through all assets.
+- Dependency scan of Maven, npm and image packages against the OSV database (`scripts/scan_dependencies.py`).
+- Operating instructions and security notes.
 ### Changed
-- The start page opens the asset that needs attention first instead of a fixed one.
+- The images install Alpine's security updates when they are built. The database runs from a small image of its own.
+- nginx replaces the `X-Forwarded-For` header instead of appending to it.
+- The start page opens the asset that needs attention first, chosen by the server across all assets, instead of a fixed
+  one.
 ### Fixed
 - After a finding step the keyboard focus stays at the next step.
 - A review can no longer be approved when a later inspection of the same requirement failed.
