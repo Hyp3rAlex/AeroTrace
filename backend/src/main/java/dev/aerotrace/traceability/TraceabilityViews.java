@@ -54,13 +54,13 @@ public final class TraceabilityViews {
     public record Graph(List<Node> nodes, List<Edge> edges) {
     }
 
-    public enum EventType { INSPECTION, FINDING, ACTION, REVIEW, TEST_RUN, IMPORT, OTHER }
+    public enum EventType { INSPECTION, FINDING, ACTION, REVIEW, TEST_RUN, IMPORT, PLANNING, OTHER }
 
     public record TimelineEvent(String id, Instant at, EventType type, String actor, String actorName, String summary, String recordRef,
                                 String findingRef, String componentRef, String assetRef, boolean seeded) {
     }
 
-    public enum HitType { ASSET, COMPONENT, REQUIREMENT, FINDING, TEST_RUN }
+    public enum HitType { ASSET, COMPONENT, REQUIREMENT, FINDING, TEST_RUN, WORK_PACKAGE, RISK, DECISION }
 
     /** A record found by the global search. parent is the asset of a component. */
     public record Hit(HitType type, String ref, String title, String parent) {

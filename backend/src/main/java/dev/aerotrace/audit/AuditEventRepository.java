@@ -13,4 +13,6 @@ interface AuditEventRepository extends Repository<AuditEvent, Long> {
     Page<AuditEvent> findAllByOrderByIdDesc(Pageable pageable);
 
     List<AuditEvent> findByFindingRefOrderByOccurredAtAscIdAsc(String findingRef);
+
+    List<AuditEvent> findByEntityRefOrderByOccurredAtAscIdAsc(String entityRef);
 }

@@ -1,0 +1,168 @@
+/* shared by the planning pages */
+.page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+  display: grid;
+  gap: 18px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.head p {
+  max-width: 76ch;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters input {
+  flex: 1 1 260px;
+  width: auto;
+}
+.filters select {
+  flex: 0 1 200px;
+}
+.split {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.open .split {
+  grid-template-columns: minmax(0, 1fr) 420px;
+}
+.list {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.list > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 20px;
+  padding: 13px 16px;
+  border-top: 1px solid var(--line);
+}
+.list > li:first-child {
+  border-top: 0;
+}
+.list > li:hover {
+  background: var(--sunken);
+}
+.list > li.on {
+  background: var(--aero-tint);
+  box-shadow: inset 3px 0 0 var(--aero);
+}
+.list > li > :nth-child(even) {
+  justify-self: end;
+}
+.main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+/* the whole row opens the record */
+.main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+.late {
+  color: var(--bad);
+  font-weight: 500;
+}
+aside {
+  display: grid;
+  gap: 4px;
+  animation: reveal 200ms var(--ease);
+}
+.close {
+  justify-self: end;
+}
+.panel {
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.panel > * {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+.panel > * + * {
+  border-top: 1px solid var(--line);
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+dl {
+  display: grid;
+  gap: 8px;
+}
+dt {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.items li {
+  display: grid;
+  gap: 1px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+/* a link inside a line of text needs more than its colour */
+.items .muted a {
+  text-decoration: underline;
+}
+.items li:first-child {
+  border-top: 0;
+}
+footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@media (max-width: 1100px) {
+  .open .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    order: -1;
+  }
+}
+@media (max-width: 560px) {
+  .list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list > li > :nth-child(even) {
+    justify-self: start;
+  }
+}

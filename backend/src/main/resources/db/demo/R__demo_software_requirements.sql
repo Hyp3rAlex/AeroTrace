@@ -15,7 +15,11 @@ INSERT INTO requirement (id, ref, title, description, category, acceptance_crite
  ('30000000-0000-4000-8000-000000000211', 'REQ-0211', 'Main screens are accessible', 'Main screens have no violations that an automatic check can find.', 'SOFTWARE', 'No finding in the automatic check (WCAG 2.2 A and AA rules of axe)', 'APPROVED', NULL),
  ('30000000-0000-4000-8000-000000000212', 'REQ-0212', 'Screens are usable with a screen reader', 'The inspection workflow can be completed with a screen reader.', 'SOFTWARE', 'Workflow completed by a tester with a screen reader', 'APPROVED', NULL),
  ('30000000-0000-4000-8000-000000000213', 'REQ-0213', '3D view is fluid on a graphics card', 'The 3D view keeps 30 frames per second on a reference computer.', 'SOFTWARE', 'Measured on documented hardware', 'APPROVED', NULL),
- ('30000000-0000-4000-8000-000000000214', 'REQ-0214', 'Operation without a network', 'The application can be used while the server is unreachable.', 'SOFTWARE', 'Not applicable', 'APPROVED', 'AeroTrace is a local demonstrator. Records are only valid when the server has stored them, so offline changes are excluded.')
+ ('30000000-0000-4000-8000-000000000214', 'REQ-0214', 'Operation without a network', 'The application can be used while the server is unreachable.', 'SOFTWARE', 'Not applicable', 'APPROVED', 'AeroTrace is a local demonstrator. Records are only valid when the server has stored them, so offline changes are excluded.'),
+ ('30000000-0000-4000-8000-000000000215', 'REQ-0215', 'A review packet holds the stored record', 'The printed packet of a finding shows the same chain as the database, and stored text cannot add markup.', 'SOFTWARE', 'Content equals the record, markup appears as text, no account data beyond names', 'APPROVED', NULL),
+ ('30000000-0000-4000-8000-000000000216', 'REQ-0216', 'A requested follow-up blocks the next submission', 'A rejection can ask for a corrective action. The finding cannot be submitted again before it is done.', 'SOFTWARE', 'Submission is refused with the reason', 'APPROVED', NULL),
+ ('30000000-0000-4000-8000-000000000217', 'REQ-0217', 'Decisions need a second person and are not rewritten', 'The person who proposes a decision does not decide it. A decided record is replaced by a new one, never edited.', 'SOFTWARE', 'Own decisions and later edits are refused', 'APPROVED', NULL),
+ ('30000000-0000-4000-8000-000000000218', 'REQ-0218', 'Planning figures come from the records', 'Risk scores, levels and the figures of the overview are calculated from stored records.', 'SOFTWARE', 'Figures equal the number of matching records', 'APPROVED', NULL)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO requirement_test (requirement_id, test_key, rationale, linked_by, linked_at)
@@ -47,7 +51,15 @@ SELECT r.id, m.test_key, m.rationale, 'seed', now() FROM (VALUES
  ('REQ-0209', 'frontend:src/app/explorer/turbofan-model.spec.ts#buildTurbofan > names every mesh after its part so that picking finds the record', 'Mesh names'),
  ('REQ-0210', 'e2e:workspace.spec.ts#without WebGL the same inspection data stays reachable through the list', 'Browser without WebGL'),
  ('REQ-0210', 'frontend:src/app/explorer/asset-viewer.spec.ts#AssetViewer without WebGL > explains the problem and points to the list instead of showing an empty stage', 'Explanation'),
- ('REQ-0211', 'e2e:workspace.spec.ts#main screens have no automatically detectable accessibility violations', 'Automatic check')
+ ('REQ-0211', 'e2e:workspace.spec.ts#main screens have no automatically detectable accessibility violations', 'Automatic check'),
+ ('REQ-0215', 'backend:dev.aerotrace.ReviewIT#packetHoldsTheStoredChainAndNoSecrets', 'Content of the packet'),
+ ('REQ-0215', 'e2e:reviews.spec.ts#a reviewer finds the waiting review, rejects it with a follow-up, and the packet holds the stored record', 'Page and PDF in a browser'),
+ ('REQ-0216', 'backend:dev.aerotrace.ReviewIT#rejectionCanRequestAFollowUpThatBlocksTheNextSubmission', 'Rule on the server'),
+ ('REQ-0216', 'backend:dev.aerotrace.ReviewIT#followUpIsValidatedAndBelongsToARejection', 'Invalid follow-ups change nothing'),
+ ('REQ-0217', 'backend:dev.aerotrace.PlanningIT#aDecisionNeedsASecondPersonAndIsReplacedNotEdited', 'Rule on the server'),
+ ('REQ-0217', 'e2e:planning.spec.ts#a risk and a decision are planned, decided by a second person, and kept in the history', 'In the browser'),
+ ('REQ-0218', 'backend:dev.aerotrace.PlanningIT#overviewCountsMatchTheRecords', 'Figures against the lists'),
+ ('REQ-0218', 'backend:dev.aerotrace.planning.PlanningRulesTest#theRemainingRiskIsCompleteAndNeverHigher', 'Remaining risk')
 ) AS m (requirement_ref, test_key, rationale) JOIN requirement r ON r.ref = m.requirement_ref
 ON CONFLICT DO NOTHING;
 
@@ -63,6 +75,8 @@ SELECT s.id, t.id, m.type, m.rationale FROM (VALUES
  ('REQ-0211', 'REQ-0210', 'DEPENDS_ON', 'The list carries the accessible path'),
  ('REQ-0212', 'REQ-0211', 'REFINES', 'Manual check beyond the automatic one'),
  ('REQ-0213', 'REQ-0209', 'REFINES', 'Speed of the same view'),
+ ('REQ-0216', 'REQ-0202', 'REFINES', 'A follow-up is one more mandatory action'),
+ ('REQ-0217', 'REQ-0206', 'DEPENDS_ON', 'The deciding person needs the reviewer role'),
  ('REQ-0101', 'REQ-0102', 'DEPENDS_ON', 'Tip clearance is only meaningful with a round case'),
  ('REQ-0101', 'REQ-0103', 'DEPENDS_ON', 'Shaft run-out moves the blade tips'),
  ('REQ-0108', 'REQ-0103', 'DEPENDS_ON', 'The disc sits on the shaft')

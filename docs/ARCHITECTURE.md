@@ -7,7 +7,8 @@ flowchart LR
   A -->|JPA, Flyway| D[(PostgreSQL 17)]
 ```
 
-The backend is one deployable with packages by feature. Dependencies point in one direction only:
+The backend is one deployable with packages by feature. Java dependencies point in one direction only.
+Dotted lines are read-only SQL on the tables of another package.
 
 ```mermaid
 flowchart TD
@@ -16,8 +17,13 @@ flowchart TD
   quality --> identity[identity: accounts, sign-in, roles]
   audit --> identity
   verification[verification: imported test evidence] --> audit
+  planning[planning: work packages, risks, decisions, overview] --> audit
+  planning --> identity
+  planning -. SQL .-> quality
+  planning --> traceability
   traceability[traceability: matrix, graph, timeline, read only] -. SQL .-> quality
   traceability -. SQL .-> verification
+  traceability -. SQL .-> planning
   asset --> common
   identity --> common
 ```
@@ -37,6 +43,13 @@ erDiagram
   FINDING ||--o{ AUDIT_EVENT : "is logged in"
   REQUIREMENT ||--o{ REQUIREMENT_RELATION : "refines or depends on"
   REQUIREMENT ||--o{ REQUIREMENT_TEST : "is checked by"
+  WORK_PACKAGE |o--o{ CORRECTIVE_ACTION : "plans"
+  WORK_PACKAGE |o--o{ RISK : "is affected by"
+  WORK_PACKAGE |o--o{ DECISION : "is shaped by"
+  DECISION |o--o| DECISION : "is replaced by"
+  REQUIREMENT |o--o{ DECISION : "is concerned by"
+  TECHNICAL_REVIEW |o--o{ DECISION : "leads to"
+  TECHNICAL_REVIEW |o--o| CORRECTIVE_ACTION : "can request"
   VERIFICATION_RUN ||--o{ TEST_RESULT : contains
   REQUIREMENT_TEST }o..o{ TEST_RESULT : "same test key"
 ```
@@ -64,12 +77,22 @@ stateDiagram-v2
   RESOLVED --> IN_PROGRESS: REOPEN (reviewer)
 ```
 
-The conditions for each step are in ADR 0004.
+The conditions for each step are in ADR 0004. A rejection can request a follow-up action (ADR 0007).
+
+## Decision lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> PROPOSED: engineer
+  PROPOSED --> ACCEPTED: another person, reviewer
+  PROPOSED --> REJECTED: another person, reviewer
+  ACCEPTED --> SUPERSEDED: a later decision is accepted
+```
 
 | Role | Can do |
 |---|---|
-| Engineer | record inspections, raise and edit findings, add and complete actions, start work, submit |
-| Reviewer | approve, reject, reopen, read the audit log |
+| Engineer | record inspections, raise and edit findings, add and complete actions, start work, submit, plan work packages and risks, propose decisions |
+| Reviewer | approve, reject with a follow-up, reopen, decide proposals, read the audit log |
 | Administrator | read records and the audit log |
 
 Every signed-in account can read assets, findings and the API description at `/api/docs/ui`.

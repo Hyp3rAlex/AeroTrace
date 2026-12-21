@@ -7,10 +7,13 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 - 3D view: stepless exploded view, viewpoints, focus on a part, status colours, orientation, full screen, shortcuts.
 - Dark theme, search across records and pages with Ctrl K, finding preview, owner and overdue filters, severity sorting.
 - Inspections show the margin to the nearest limit and say when there is no measured value.
-- Screenshot baselines for four screens in both themes.
+- Screenshot baselines for four screens in both themes, compared on fresh data with a limit of 100 pixels.
 - Reviews: list of waiting and decided reviews, comparison of the measurements before and after, decision with an optional
   follow-up action.
 - Review packet of a finding for printing or saving as PDF.
+- Planning: work packages with linked corrective actions, risk register with a documented score, decision register with a
+  second person, and an overview of what is due next.
+- Planning records in search, timeline and audit trail. Four more software requirements linked to their tests.
 ### Changed
 - The start page opens the asset that needs attention first instead of a fixed one.
 ### Fixed

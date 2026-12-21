@@ -4,6 +4,7 @@ import { signIn } from './support';
 /**
  * Screenshot baselines for representative screens. Dates in API answers are replaced, because the demo data is relative to
  * the day of seeding. The 3D canvas is covered: its pixels depend on the graphics driver.
+ * The file name makes it run first, on fresh data, because other tests add records.
  * After an intended change: `scripts/e2e.sh visual --update-snapshots`, look at the new images, then commit them.
  */
 test.use({ timezoneId: 'UTC', locale: 'en-GB', viewport: { width: 1280, height: 800 } });
@@ -37,9 +38,10 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`${name}-${theme}.png`, {
-        mask: [page.getByRole('region', { name: 'Asset view' }), page.locator('.page > header p .ref')],
+        mask: [page.getByRole('region', { name: 'Asset view' })],
         maskColor: '#171c20',
-        maxDiffPixelRatio: 0.01,
+        // small enough that one changed word fails
+        maxDiffPixels: 100,
       });
     }
   });

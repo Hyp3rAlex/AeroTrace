@@ -107,6 +107,10 @@ test('main screens have no automatically detectable accessibility violations', a
     ['/traceability?ref=REQ-0101', 'Requirements and evidence'],
     ['/traceability/graph?focus=REQ-0101', 'Traceability graph'],
     ['/timeline', 'Engineering timeline'],
+    ['/planning', 'Planning overview'],
+    ['/planning/work-packages?ref=WP-0001', 'Work packages'],
+    ['/planning/risks?ref=RSK-0001', 'Risks'],
+    ['/planning/decisions?ref=DEC-0002', 'Decisions'],
     ['/audit', 'Audit log'],
   ]) {
     await page.goto(path);
@@ -147,6 +151,10 @@ for (const width of [390, 820, 1280]) {
       '/traceability',
       '/traceability/graph',
       '/timeline',
+      '/planning',
+      '/planning/work-packages?ref=WP-0001',
+      '/planning/risks?ref=RSK-0003',
+      '/planning/decisions?ref=DEC-0001',
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

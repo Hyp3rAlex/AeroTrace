@@ -10,9 +10,9 @@ The full brief is `docs/PHASE_2_SPEC.md`. Work is tracked in GitHub issues.
 |---|---|---|
 | 2A | Verification Center with imported test evidence | done, v0.2.0 |
 | 2B | Requirements matrix, graph, timeline | done, v0.2.0 |
-| 2C | 3D explorer, findings and inspection screens, search, dark theme | done, unreleased |
-| 2D | Review workspace and printable packet, work packages, risks, decisions | next |
-| 2E | Regression experiment, dependency scan, final documents | open |
+| 2C | 3D explorer, findings and inspection screens, search, dark theme | done, v0.3.0 |
+| 2D | Review workspace and printable packet, work packages, risks, decisions, overview | done, v0.3.0 |
+| 2E | Regression experiment, dependency scan, final documents | next |
 
 Deferred: a board view of findings. Dragging a card would need the same checks, notes and evidence choice as the finding
 page, so the filtered table stays the one list until there is a real need.

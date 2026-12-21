@@ -34,6 +34,10 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/findings/*").hasRole("ENGINEER")
                         // transitions are role-checked per command by FindingWorkflow
                         .requestMatchers(HttpMethod.POST, "/api/findings/*/transitions").hasAnyRole("ENGINEER", "REVIEWER")
+                        .requestMatchers(HttpMethod.POST, "/api/planning/decisions/*/decide").hasRole("REVIEWER")
+                        .requestMatchers(HttpMethod.POST, "/api/planning/work-packages", "/api/planning/risks", "/api/planning/decisions")
+                        .hasRole("ENGINEER")
+                        .requestMatchers(HttpMethod.PUT, "/api/planning/**").hasRole("ENGINEER")
                         .requestMatchers(HttpMethod.POST, "/api/verification/runs").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                         .anyRequest().denyAll())

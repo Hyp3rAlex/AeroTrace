@@ -5,11 +5,11 @@ import { FormControl, FormRecord, ReactiveFormsModule, Validators } from '@angul
 import { Observable, finalize } from 'rxjs';
 import { ApiProblem, toProblem } from '../core/api';
 
-export type FieldValue = string | number | boolean | null;
+export type FieldValue = string | number | boolean | string[] | null;
 export interface FieldSpec {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox';
+  type: 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox' | 'checklist';
   value?: FieldValue;
   options?: { value: string; label: string }[];
   hint?: string;
@@ -44,9 +44,31 @@ export interface FormDialogData {
         <p class="notice notice-bad" role="alert">{{ p.message }}</p>
       }
       @for (f of data.fields; track f.key) {
-        <div class="field" [class.check]="f.type === 'checkbox'">
-          <label [for]="'f-' + f.key">{{ f.label }}{{ f.required === false ? ' (optional)' : '' }}</label>
+        <div
+          class="field"
+          [class.check]="f.type === 'checkbox'"
+          [attr.role]="f.type === 'checklist' ? 'group' : null"
+          [attr.aria-label]="f.type === 'checklist' ? f.label : null"
+        >
+          @if (f.type === 'checklist') {
+            <span class="name">{{ f.label }} (optional)</span>
+          } @else {
+            <label [for]="'f-' + f.key">{{ f.label }}{{ f.required === false ? ' (optional)' : '' }}</label>
+          }
           @switch (f.type) {
+            @case ('checklist') {
+              <div class="checks">
+                @for (o of f.options; track o.value) {
+                  <label
+                    ><input type="checkbox" [checked]="has(f.key, o.value)" (change)="toggle(f.key, o.value)" /><span>{{
+                      o.label
+                    }}</span></label
+                  >
+                } @empty {
+                  <span class="muted">Nothing to choose.</span>
+                }
+              </div>
+            }
             @case ('textarea') {
               <textarea
                 class="input"
@@ -64,7 +86,11 @@ export interface FormDialogData {
                 [attr.aria-invalid]="!!errors()[f.key]"
                 [attr.aria-describedby]="'d-' + f.key"
               >
-                <option value="" disabled>Choose</option>
+                @if (f.required === false) {
+                  <option value="">None</option>
+                } @else {
+                  <option value="" disabled>Choose</option>
+                }
                 @for (o of f.options; track o.value) {
                   <option [value]="o.value">{{ o.label }}</option>
                 }
@@ -138,6 +164,32 @@ export interface FormDialogData {
       grid-template-columns: 1fr auto;
       align-items: center;
     }
+    .name {
+      font-weight: 500;
+      font-size: 13px;
+    }
+    .checks {
+      display: grid;
+      max-height: 168px;
+      overflow: auto;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      background: var(--field);
+      padding: 4px 0;
+    }
+    .checks label {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .checks input {
+      accent-color: var(--aero);
+    }
+    .checks > .muted {
+      padding: 5px 10px;
+    }
     .check input {
       width: 18px;
       height: 18px;
@@ -157,15 +209,24 @@ export class FormDialog {
     Object.fromEntries(
       this.data.fields.map((f) => [
         f.key,
-        new FormControl<FieldValue>(f.value ?? (f.type === 'number' ? null : ''), {
+        new FormControl<FieldValue>(f.value ?? (f.type === 'number' ? null : f.type === 'checklist' ? [] : ''), {
           validators: [
-            ...(f.required === false || f.type === 'checkbox' ? [] : [Validators.required]),
+            ...(f.required === false || f.type === 'checkbox' || f.type === 'checklist' ? [] : [Validators.required]),
             ...(f.maxLength ? [Validators.maxLength(f.maxLength)] : []),
           ],
         }),
       ]),
     ),
   );
+
+  protected has(key: string, value: string): boolean {
+    return (this.form.controls[key].value as string[]).includes(value);
+  }
+  protected toggle(key: string, value: string): void {
+    const control = this.form.controls[key];
+    const chosen = control.value as string[];
+    control.setValue(chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value]);
+  }
 
   protected save(): void {
     this.problem.set(null);

@@ -1,6 +1,8 @@
 import {
   Command,
   ComponentStatus,
+  DecisionStatus,
+  DueType,
   EdgeType,
   EvidenceCheck,
   EvidenceStatus,
@@ -8,6 +10,8 @@ import {
   NodeType,
   RequirementCategory,
   ReviewOutcome,
+  RiskLevel,
+  RiskStatus,
   Role,
   RunSource,
   RunStatus,
@@ -17,6 +21,7 @@ import {
   TestCategory,
   TestStatus,
   TimelineType,
+  WorkPackageStatus,
 } from './models';
 
 export type Tone = 'bad' | 'warn' | 'info' | 'idle' | 'ok';
@@ -127,7 +132,36 @@ export const TIMELINE_TYPE: Record<TimelineType, string> = {
   REVIEW: 'Review',
   TEST_RUN: 'Software test run',
   IMPORT: 'Evidence import',
+  PLANNING: 'Planning record',
   OTHER: 'Other change',
+};
+
+export const WORK_PACKAGE_STATUS: Record<WorkPackageStatus, StatusView> = {
+  PLANNED: { label: 'Planned', tone: 'idle' },
+  ACTIVE: { label: 'Active', tone: 'info' },
+  DONE: { label: 'Done', tone: 'ok' },
+  CANCELLED: { label: 'Cancelled', tone: 'idle' },
+};
+export const RISK_STATUS: Record<RiskStatus, StatusView> = {
+  OPEN: { label: 'Open', tone: 'warn' },
+  MITIGATED: { label: 'Mitigated', tone: 'ok' },
+  ACCEPTED: { label: 'Accepted', tone: 'info' },
+  CLOSED: { label: 'Closed', tone: 'idle' },
+};
+export const RISK_LEVEL: Record<RiskLevel, string> = { LOW: 'low', MEDIUM: 'medium', HIGH: 'high' };
+export const LIKELIHOOD = ['Very unlikely', 'Unlikely', 'Possible', 'Likely', 'Very likely'];
+export const IMPACT = ['Negligible', 'Minor', 'Noticeable', 'Serious', 'Severe'];
+export const DECISION_STATUS: Record<DecisionStatus, StatusView> = {
+  PROPOSED: { label: 'Proposed', tone: 'info' },
+  ACCEPTED: { label: 'Accepted', tone: 'ok' },
+  REJECTED: { label: 'Rejected', tone: 'bad' },
+  SUPERSEDED: { label: 'Replaced', tone: 'idle' },
+};
+export const DUE_TYPE: Record<DueType, string> = {
+  FINDING: 'Finding',
+  ACTION: 'Corrective action',
+  WORK_PACKAGE: 'Work package',
+  RISK: 'Open risk',
 };
 
 /** 850 ms, 12.3 s, 2 min 5 s */

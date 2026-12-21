@@ -23,6 +23,7 @@ import { PaletteLauncher } from './palette';
         <a routerLink="/findings" routerLinkActive="on" ariaCurrentWhenActive="page">Findings</a>
         <a routerLink="/reviews" routerLinkActive="on" ariaCurrentWhenActive="page">Reviews</a>
         <a routerLink="/traceability" routerLinkActive="on" ariaCurrentWhenActive="page">Traceability</a>
+        <a routerLink="/planning" routerLinkActive="on" ariaCurrentWhenActive="page">Planning</a>
         <a routerLink="/timeline" routerLinkActive="on" ariaCurrentWhenActive="page">Timeline</a>
         <a routerLink="/verification" routerLinkActive="on" ariaCurrentWhenActive="page">Verification</a>
         @if (session.has('REVIEWER', 'ADMIN')) {
