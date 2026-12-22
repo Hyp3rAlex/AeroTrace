@@ -6,51 +6,81 @@
 
 :root,
 [data-theme='light'] {
-  --canvas: #e6e9ea;
-  --surface: #fbfcfc;
-  --sunken: #f0f2f3;
-  --ink: #1c2327;
-  --ink-2: #515d64;
-  --line: #d0d6d9;
-  --line-strong: #818d94;
-  --aero: #1a4fb4;
-  --aero-deep: #143f91;
-  --aero-tint: #e3ebf9;
-  --bad: #ab2a20;
-  --warn: #855000;
-  --info: #4b45b0;
-  --idle: #566168;
-  --ok: #1d6846;
-  --studio: #171c20;
-  --studio-2: #2a3238;
-  --studio-ink: #e8edef;
-  --studio-ink-2: #a9b5bb;
+  /* Titanium Precision: a light engineering workspace. Tune contrast in real renders, not in this file alone. */
+  --canvas: #f4f5f6;
+  --surface: #ffffff;
+  --sunken: #f0f2f4;
+  --ink: #16202a;
+  --ink-2: #52616d;
+  --ink-3: #637181;
+  --line: #dce2e7;
+  --line-strong: #7d8994;
+  --aero: #285ac7;
+  --aero-deep: #1f48a3;
+  --aero-tint: #e9effc;
+  --aero-line: #b8c9f0;
+  --bad: #b42318;
+  --bad-tint: #fdecea;
+  --warn: #8a5300;
+  --warn-tint: #fdf3e3;
+  --info: #5b45b8;
+  --info-tint: #f0edfb;
+  --idle: #5d6973;
+  --ok: #1f6e47;
+  --ok-tint: #e8f4ee;
   --field: #ffffff;
   --on-aero: #ffffff;
-  --shadow: rgb(28 35 39 / 0.16);
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow: rgb(22 32 42 / 0.16);
+  --shadow-1: 0 1px 2px rgb(22 32 42 / 0.06);
+  --shadow-2: 0 2px 6px rgb(22 32 42 / 0.08), 0 16px 40px -12px rgb(22 32 42 / 0.28);
+  /* Aerospace Studio: the 3D stage, identical in both themes */
+  --studio: #10161b;
+  --studio-2: #171f27;
+  --studio-3: #242e37;
+  --studio-ink: #e8edf0;
+  --studio-ink-2: #a6b3bd;
+  /* shape */
+  --r-ctl: 6px;
+  --r-panel: 10px;
+  /* motion: named curves and durations, see DESIGN.md */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-camera: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease: var(--ease-out);
+  --t-press: 110ms;
+  --t-hover: 160ms;
+  --t-list: 200ms;
+  --t-panel: 260ms;
   color-scheme: light;
 }
-/* The same roles on graphite. The 3D stage is identical in both themes. */
+/* The same roles on graphite. */
 [data-theme='dark'] {
-  --canvas: #1c2125;
-  --surface: #262c31;
-  --sunken: #20262a;
-  --ink: #e9edef;
-  --ink-2: #adb8be;
-  --line: #3c464d;
-  --line-strong: #7d8a92;
-  --aero: #9bb9f7;
-  --aero-deep: #bcd0fb;
-  --aero-tint: #2c3b57;
-  --bad: #ff9a8e;
-  --warn: #f0b95c;
-  --info: #bbb6ff;
-  --idle: #b2bdc3;
-  --ok: #7fd3a7;
-  --field: #1e2428;
-  --on-aero: #14203a;
+  --canvas: #11161b;
+  --surface: #182027;
+  --sunken: #141a20;
+  --ink: #e6ebee;
+  --ink-2: #a8b5bf;
+  --ink-3: #93a0ab;
+  --line: #2b353f;
+  --line-strong: #6f7c88;
+  --aero: #8fb0f5;
+  --aero-deep: #b5cbfa;
+  --aero-tint: #1e2b45;
+  --aero-line: #3d5488;
+  --bad: #ff9b8f;
+  --bad-tint: #3a1f1d;
+  --warn: #f2bc63;
+  --warn-tint: #33281a;
+  --info: #c0b5ff;
+  --info-tint: #27233f;
+  --idle: #aeb9c2;
+  --ok: #80d6a8;
+  --ok-tint: #17302a;
+  --field: #12181e;
+  --on-aero: #0f1a33;
   --shadow: rgb(0 0 0 / 0.45);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
@@ -75,18 +105,24 @@
     color: var(--ink);
     font-size: 14px;
     line-height: 1.5;
+    font-feature-settings: 'tnum' 0;
     -webkit-font-smoothing: antialiased;
   }
+  /* aligned figures wherever numbers are compared */
+  table,
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
   h1 {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.25;
+    font-size: 24px;
+    font-weight: 620;
+    letter-spacing: -0.022em;
+    line-height: 1.2;
   }
   h2 {
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.012em;
     line-height: 1.35;
   }
   h3 {
@@ -143,24 +179,33 @@
     min-height: 34px;
     padding: 0 12px;
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: var(--r-ctl);
     background: var(--surface);
     color: var(--ink);
     font-weight: 500;
     white-space: nowrap;
     transition:
-      background 150ms var(--ease),
-      border-color 150ms var(--ease);
+      background var(--t-hover) var(--ease-out),
+      border-color var(--t-hover) var(--ease-out),
+      color var(--t-hover) var(--ease-out),
+      transform var(--t-press) var(--ease-out);
   }
   .btn:hover:not(:disabled) {
     background: var(--sunken);
     border-color: var(--ink-2);
     text-decoration: none;
   }
+  /* tactile press without moving neighbours: transform does not change layout */
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
   .btn:disabled {
-    color: var(--ink-2);
+    color: var(--ink-3);
     border-color: var(--line);
     background: var(--sunken);
+  }
+  .btn[aria-busy='true'] {
+    cursor: progress;
   }
   .btn-primary {
     background: var(--aero);
@@ -170,12 +215,139 @@
   .btn-primary:hover:not(:disabled) {
     background: var(--aero-deep);
     border-color: var(--aero-deep);
+    color: var(--on-aero);
   }
   .btn-quiet {
     border-color: transparent;
     background: transparent;
     color: var(--aero);
     padding: 0 8px;
+  }
+  .btn-quiet:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--aero-tint);
+  }
+  .btn-icon {
+    width: 34px;
+    padding: 0;
+  }
+  .btn-danger {
+    color: var(--bad);
+  }
+
+  /* a bordered work surface; panes inside the workspace meet at hairlines instead */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    box-shadow: var(--shadow-1);
+  }
+  /* page header: title, one line of context, actions to the right */
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
+  .page-head > div:first-child {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .page-head p {
+    color: var(--ink-2);
+    max-width: 72ch;
+  }
+  .page-head .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  /* filter chips: real toggles with a pressed state and a count */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    transition:
+      background var(--t-hover) var(--ease-out),
+      border-color var(--t-hover) var(--ease-out);
+  }
+  .chip:hover {
+    border-color: var(--line-strong);
+  }
+  .chip[aria-pressed='true'] {
+    border-color: var(--aero);
+    background: var(--aero-tint);
+    box-shadow: inset 0 0 0 1px var(--aero);
+  }
+  .chip .count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  /* segmented control for real views or modes */
+  .segmented {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--r-ctl) + 2px);
+    background: var(--sunken);
+  }
+  .segmented > a,
+  .segmented > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-ctl);
+    background: transparent;
+    color: var(--ink-2);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background var(--t-hover) var(--ease-out),
+      color var(--t-hover) var(--ease-out);
+  }
+  .segmented > a:hover,
+  .segmented > button:hover {
+    color: var(--ink);
+  }
+  .segmented > [aria-current='page'],
+  .segmented > [aria-pressed='true'],
+  .segmented > [aria-selected='true'] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow:
+      var(--shadow-1),
+      0 0 0 1px var(--line);
+  }
+  /* a small neutral label, never a status */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
   }
   .field {
     display: grid;
@@ -200,9 +372,16 @@
     min-height: 36px;
     padding: 6px 10px;
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: var(--r-ctl);
     background: var(--field);
     color: var(--ink);
+    transition: border-color var(--t-hover) var(--ease-out);
+  }
+  .input:hover:not(:disabled) {
+    border-color: var(--ink-2);
+  }
+  .input::placeholder {
+    color: var(--ink-3);
   }
   .input[aria-invalid='true'] {
     border-color: var(--bad);
