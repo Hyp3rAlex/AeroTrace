@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { Page, expect, test } from '@playwright/test';
-import { signIn, signOut, watchConsole } from './support';
+import { PASSWORD, signIn, signOut, watchConsole } from './support';
 
 async function expectAccessible(page: Page): Promise<void> {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
@@ -196,13 +196,79 @@ for (const width of [390, 820, 1280]) {
   });
 }
 
-test('the main menu shows every item from tablet to wide screens, also with the longest menu', async ({ page }) => {
+test('the main menu shows every item at every width, as a bar on wide screens and a drawer below 1240 px', async ({ page }) => {
   await signIn(page, 'admin', '/verification');
-  const menu = page.getByRole('navigation', { name: 'Main' });
-  await expect(menu.getByRole('link', { name: 'Audit log' })).toBeVisible();
-  for (const width of [820, 1024, 1180, 1181, 1240, 1241, 1280, 1366, 1439, 1440, 1520, 1521, 1920]) {
+  const items = ['Assets', 'Findings', 'Reviews', 'Traceability', 'Timeline', 'Verification', 'Planning', 'Audit log'];
+  const header = page.getByRole('banner');
+  for (const width of [320, 360, 390, 768, 820, 1024, 1180, 1239, 1240, 1280, 1366, 1440, 1536, 1920]) {
     await page.setViewportSize({ width, height: 800 });
-    const cut = await menu.evaluate((nav) => nav.scrollWidth - nav.clientWidth);
-    expect(cut, `menu cut off at ${width} px`).toBeLessThanOrEqual(0);
+    // nothing in the top bar may run past the window, and the demo-data label stays in view
+    const over = await header.evaluate(
+      (h) =>
+        Math.max(
+          ...[...h.querySelectorAll<HTMLElement>('a, button')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().right),
+        ) - innerWidth,
+    );
+    expect(over, `top bar overflows at ${width} px`).toBeLessThanOrEqual(0);
+    await expect(header.getByRole('button', { name: 'Demo data' })).toBeVisible();
+    const bar = header.getByRole('navigation', { name: 'Main' });
+    if (width >= 1240) {
+      for (const name of items) await expect(bar.getByRole('link', { name, exact: true }), `${name} at ${width} px`).toBeVisible();
+      expect(await bar.evaluate((nav) => nav.scrollWidth - nav.clientWidth), `menu cut off at ${width} px`).toBeLessThanOrEqual(0);
+    } else {
+      await expect(bar).toBeHidden();
+      await expect(header.getByRole('button', { name: 'Menu' })).toBeVisible();
+    }
   }
+
+  // the drawer is a modal dialog: every item, Escape closes it and the focus goes back to the menu button
+  await page.setViewportSize({ width: 390, height: 844 });
+  const open = header.getByRole('button', { name: 'Menu' });
+  await open.click();
+  const drawer = page.getByRole('dialog');
+  for (const name of items) await expect(drawer.getByRole('link', { name, exact: true })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Verification', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(open).toBeFocused();
+  // choosing a page navigates and closes the drawer
+  await open.click();
+  await drawer.getByRole('link', { name: 'Reviews', exact: true }).click();
+  await expect(page).toHaveURL(/\/reviews/);
+  await expect(drawer).toBeHidden();
+});
+
+test('the demo-data label opens its full statement', async ({ page }) => {
+  await signIn(page, 'engineer', '/findings');
+  await page.getByRole('button', { name: 'Demo data' }).click();
+  const note = page.locator('#demo-note');
+  await expect(note.getByText('Synthetic demo data, not for operational use.')).toBeVisible();
+  await expect(note.getByText(/real test runs of the AeroTrace software/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+});
+
+test('an unknown address and a page the role may not open each explain themselves', async ({ page }) => {
+  await signIn(page, 'engineer', '/no-such-page');
+  await expect(page.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible();
+  await expect(page).toHaveTitle('Page not found | AeroTrace');
+  await page.getByRole('main').getByRole('link', { name: 'Go to assets' }).click();
+  await expect(page).toHaveURL(/\/assets\/AT-/);
+
+  // engineers are not offered the audit log; opening it directly says why instead of offering a retry
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Audit log' })).toHaveCount(0);
+  await page.goto('/audit');
+  await expect(page.getByRole('heading', { name: 'No access' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+});
+
+test('a session that ends while working says so and returns to the page after signing in again', async ({ page, context }) => {
+  await signIn(page, 'engineer', '/findings');
+  await context.clearCookies();
+  await page.getByRole('banner').getByRole('link', { name: 'Reviews', exact: true }).click();
+  await expect(page.getByText('Your session has ended. Sign in again to return to the page you were on.')).toBeVisible();
+  await page.getByLabel('User name').fill('engineer');
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/reviews/);
 });
