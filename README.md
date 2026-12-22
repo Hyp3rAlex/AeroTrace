@@ -45,6 +45,8 @@ not affiliated with any manufacturer, and not for operational maintenance or saf
 ![Verification Center with imported test runs, including the failed experiment run](docs/screenshots/verification.webp)
 
 Planned work and known gaps are listed openly in [docs/PLAN.md](docs/PLAN.md) and [docs/STATUS.md](docs/STATUS.md).
+The project in two pages: [case study](docs/CASE_STUDY.md). A 90-second walk-through: [demo storyboard](docs/DEMO.md).
+Lab page-load measurements: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 Each requirement and its current evidence: [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md), generated from the running
 application with `scripts/requirements_matrix.py`.
 

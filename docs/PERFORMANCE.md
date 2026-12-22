@@ -46,6 +46,10 @@ Targets from the Phase 3 specification: LCP at most 2.5 s, CLS at most 0.1.
 | | throttled | cold | 2240 | 2240 (2188 to 2264) | 0.000 | 62 | |
 | | | warm | 572 | 572 (556 to 624) | 0.000 | 101 | |
 
+A repeat of the throttled `/studio` loads after a later change to the tour (the model's button is hidden while the
+scene loads) gave cold 1956 ms (1904 to 2172) and warm 1668 ms (1156 to 2040), with the 3D first frame at 4031 and
+2757 ms: the cold figure is stable, the warm loads vary more between runs.
+
 Bold: above the 2.5 s target. Every route stays below the CLS target. The `/studio` rows are from the build with the
 scene loaded on demand (below); the other routes come from the run before that change, which does not touch them.
 
