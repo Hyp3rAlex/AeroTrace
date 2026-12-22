@@ -11,6 +11,13 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/studio-page').then((m) => m.StudioPage),
   },
   {
+    // Phase 3.1 motion experiments: no data, no sign-in
+    path: 'lab/motion',
+    title: 'Motion lab | AeroTrace',
+    loadComponent: () => import('./lab/motion-lab').then((m) => m.MotionLab),
+  },
+  { path: 'lab/bench', title: 'Motion bench | AeroTrace', loadComponent: () => import('./lab/bench').then((m) => m.Bench) },
+  {
     // outside the shell: the page is made for paper; before the shell, whose last child takes every other address
     path: 'findings/:ref/packet',
     title: 'Review packet | AeroTrace',

@@ -1,0 +1,85 @@
+<div class="lab">
+  <aside class="rail">
+    <a class="back" routerLink="/studio">AeroTrace</a>
+    <h1>Motion lab</h1>
+    <p class="intro">
+      Phase 3.1 experiments, each on the same procedural display model and camera. The counter in the stage corner reports the frames this
+      browser actually drew.
+    </p>
+    <nav aria-label="Experiments">
+      @for (e of experiments; track e.id) {
+        <button
+          type="button"
+          class="exp"
+          [class.on]="e.id === current().id"
+          [attr.aria-current]="e.id === current().id ? 'page' : null"
+          (click)="choose(e.id)"
+        >
+          <span class="name">{{ e.name }}</span>
+        </button>
+      }
+    </nav>
+    <section class="notes" aria-live="polite">
+      <h2>{{ current().name }}</h2>
+      <p>{{ current().technique }}</p>
+      <p class="cost">{{ current().cost }}</p>
+    </section>
+    <p class="fine">Illustrative synthetic model, not a real engine. Dimensions are scene units of the drawing.</p>
+  </aside>
+
+  <main class="stage" #stage data-stage [attr.data-experiment]="current().id">
+    @if (current().id === 'reveal-layers') {
+      <img class="layer" src="/lab/turbofan-drawing.webp" alt="" />
+      <img class="layer metal" src="/lab/turbofan-metal.webp" alt="Display model, revealed under the pointer" />
+      <div class="ring" aria-hidden="true"></div>
+    } @else {
+      <canvas #canvas aria-label="Display model"></canvas>
+    }
+    @if (current().id === 'explode') {
+      <svg class="leaders" aria-hidden="true">
+        @for (l of labels; track l.key) {
+          <line [attr.data-part]="l.key" />
+        }
+      </svg>
+      @for (l of labels; track l.key) {
+        <span class="tag" [attr.data-part]="l.key">{{ l.name }}</span>
+      }
+    }
+    @if (failed()) {
+      <p class="failed">This browser could not start WebGL.</p>
+    }
+    <pre class="hud" #hud aria-hidden="true">idle</pre>
+
+    <div class="controls">
+      @switch (current().id) {
+        @case ('reveal-cursor') {
+          <label>Lens <input type="range" min="80" max="320" value="170" (input)="setRadius($any($event.target).value)" /></label>
+          <button type="button" class="ctl" [attr.aria-pressed]="invert()" (click)="toggleInvert()">X-ray inside the lens</button>
+          <span class="seg" role="group" aria-label="View">
+            <button type="button" (click)="view('hero')">Three-quarter</button>
+            <button type="button" (click)="view('elevation')">Elevation</button>
+          </span>
+        }
+        @case ('reveal-scan') {
+          <label>Scan <input type="range" min="0" max="100" value="35" (input)="scrubScan($any($event.target).value)" /></label>
+          <span class="seg" role="group" aria-label="View">
+            <button type="button" (click)="view('elevation')">Elevation</button>
+            <button type="button" (click)="view('hero')">Three-quarter</button>
+          </span>
+          <span class="hint">or turn the wheel over the model</span>
+        }
+        @case ('reveal-layers') {
+          <label>Lens <input type="range" min="80" max="320" value="170" (input)="setRadius($any($event.target).value)" /></label>
+        }
+        @case ('explode') {
+          <button type="button" class="ctl primary" (click)="toggleExplode()">{{ exploded() ? 'Assemble' : 'Explode' }}</button>
+          <label>Scrub <input type="range" min="0" max="100" value="0" (input)="scrubExplode($any($event.target).value)" /></label>
+          <span class="hint">drag to orbit, wheel to zoom</span>
+        }
+        @case ('hologram') {
+          <button type="button" class="ctl primary" (click)="replay()">Replay</button>
+        }
+      }
+    </div>
+  </main>
+</div>

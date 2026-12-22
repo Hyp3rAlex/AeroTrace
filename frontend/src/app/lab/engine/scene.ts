@@ -1,0 +1,290 @@
+import { Scene, Vector2, Vector3 } from 'three';
+import { buildTurbofan, disposeParts, ModelPart } from '../../explorer/turbofan-model';
+import { Hologram } from './hologram';
+import { ContactShadow, Look, LOOK_DEFAULT, LookOptions } from './look';
+import { ExplodeSequence, EXPLODED_RIG, HERO_RIG, Orbit, placeRig, Rig, toScreen } from './motion';
+import { ConstructionOptions, drawConstruction, MODEL_EXTENT } from './overlay';
+import { DrawingPasses, Palette, PALETTE_GRAPHITE, REVEAL_CODE, RevealMode } from './passes';
+import { Stage, Tier } from './stage';
+
+export interface SceneOptions {
+  tier?: Tier | 'auto';
+  palette?: Palette;
+  look?: LookOptions;
+  construction: ConstructionOptions;
+  rig?: Rig;
+  mode?: RevealMode;
+  /** builds the point cloud; it costs about 60 ms once */
+  hologram?: boolean;
+  /** drag to orbit and wheel to zoom */
+  orbit?: boolean;
+}
+
+/**
+ * The shared 3D stage of the lab and the concepts: the procedural display model, studio light, contact shadow, the
+ * drawing passes and the motion controllers. Layers are redrawn only when the camera or the parts moved; the reveal,
+ * the lens and the hologram only re-run the composite.
+ */
+export class TurbofanScene {
+  readonly stage: Stage;
+  readonly parts: Map<string, ModelPart>;
+  readonly passes: DrawingPasses;
+  readonly explode: ExplodeSequence;
+  readonly rig: Rig;
+  hologram: Hologram | null = null;
+  private readonly look: Look;
+  private readonly shadow = new ContactShadow();
+  private readonly overlayCanvas = document.createElement('canvas');
+  private readonly pointsScene = new Scene();
+  private readonly orbit: Orbit | null = null;
+  private mode: RevealMode;
+  private dirty = true;
+  private shadowDirty = true;
+  private drawingWanted = true;
+  private readonly lens = { x: -9999, y: -9999, tx: -9999, ty: -9999, vx: 0, vy: 0, r: 0, tr: 0, radius: 170 };
+  private readonly scan = { x: MODEL_EXTENT.front - 0.6, target: MODEL_EXTENT.front - 0.6 };
+  private readonly holo = { progress: 0, target: 0, time: 0, handover: false };
+  /** called after the layers were redrawn, e.g. to move DOM annotations */
+  moved: () => void = () => undefined;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly options: SceneOptions,
+  ) {
+    this.stage = new Stage(canvas, options.tier ?? 'auto');
+    this.parts = buildTurbofan();
+    this.parts.forEach((p) => this.stage.scene.add(p.group));
+    this.look = new Look(this.stage.renderer, this.stage.scene, options.look ?? LOOK_DEFAULT);
+    this.stage.scene.add(this.shadow.plane);
+    this.passes = new DrawingPasses(this.overlayCanvas, this.stage.samples, options.palette ?? PALETTE_GRAPHITE);
+    this.rig = { ...(options.rig ?? HERO_RIG) };
+    this.mode = options.mode ?? 'metal';
+    this.explode = new ExplodeSequence(this.parts, this.rig, EXPLODED_RIG);
+    if (options.orbit) this.orbit = new Orbit(this.rig, canvas, () => this.stage.animate((dt) => this.orbitTick(dt)));
+    if (options.hologram) {
+      this.hologram = new Hologram(this.parts);
+      this.pointsScene.add(this.hologram.points);
+    }
+    this.stage.resized = (w, h, ratio) => {
+      this.passes.setSize(w, h, ratio);
+      this.dirty = true;
+    };
+    this.stage.draw = (renderer) => this.render(renderer);
+  }
+
+  async start(): Promise<void> {
+    placeRig(this.stage.camera, this.rig);
+    await this.stage.warm();
+    if (this.hologram) await this.stage.renderer.compileAsync(this.pointsScene, this.stage.camera);
+    this.stage.invalidate();
+  }
+
+  setSize(width: number, height: number): void {
+    this.stage.setSize(width, height);
+  }
+
+  setMode(mode: RevealMode): void {
+    this.mode = mode;
+    this.stage.invalidate();
+  }
+  get currentMode(): RevealMode {
+    return this.mode;
+  }
+
+  setPalette(palette: Palette): void {
+    this.passes.setPalette(palette);
+    this.stage.invalidate();
+  }
+
+  /** Moves the camera; the layers are redrawn once. */
+  setRig(rig: Partial<Rig>): void {
+    Object.assign(this.rig, rig);
+    this.orbit?.follow(this.rig);
+    this.dirty = true;
+    this.stage.invalidate();
+  }
+
+  /** Lens follows the pointer, in CSS pixels of the canvas; null closes it. */
+  pointLens(x: number | null, y = 0): void {
+    const l = this.lens;
+    if (x === null) l.tr = 0;
+    else {
+      if (l.r < 1) {
+        l.x = x;
+        l.y = y;
+      }
+      l.tx = x;
+      l.ty = y;
+      l.tr = l.radius;
+    }
+    this.stage.animate((dt) => this.lensTick(dt));
+  }
+  setLensRadius(radius: number): void {
+    this.lens.radius = radius;
+    if (this.lens.tr) this.lens.tr = radius;
+    this.stage.animate((dt) => this.lensTick(dt));
+  }
+  setLensInvert(invert: boolean): void {
+    this.passes.composite.uniforms['invert'].value = invert ? 1 : 0;
+    this.stage.invalidate();
+  }
+
+  /** Scan plane position from 0 (in front of the model) to 1 (behind it), smoothed. */
+  scanTo(p: number, immediate = false): void {
+    const x = MODEL_EXTENT.front - 0.6 + p * (MODEL_EXTENT.rear - MODEL_EXTENT.front + 1.2);
+    this.scan.target = x;
+    if (immediate) this.scan.x = x;
+    this.stage.animate((dt) => this.scanTick(dt));
+  }
+
+  playExplode(forward = true): void {
+    if (forward) this.explode.play();
+    else this.explode.reverse();
+    this.stage.animate((dt) => this.explodeTick(dt));
+  }
+  scrubExplode(p: number): void {
+    this.explode.scrubTo(p);
+    this.stage.animate((dt) => this.explodeTick(dt));
+  }
+
+  /** 0: points scattered, 1: assembled; the scan then hands over to the metal. */
+  hologramTo(p: number, handover = true): void {
+    this.holo.target = p;
+    this.holo.handover = handover && p >= 1;
+    this.stage.animate((dt) => this.holoTick(dt));
+  }
+
+  /** Screen position of a part's anchor, in CSS pixels of the canvas. */
+  anchor(key: string): { x: number; y: number } | null {
+    const part = this.parts.get(key);
+    if (!part) return null;
+    const world = part.anchor.clone().add(part.group.position);
+    const { width, height } = this.stage.size;
+    return toScreen(world, this.stage.camera, width, height);
+  }
+
+  /** Two still images from the same camera, for the pre-rendered reveal: the rendering and the drawing. */
+  stills(): { metal: string; drawing: string } {
+    const r = this.stage.renderer;
+    const out = (mode: RevealMode) => {
+      this.passes.composite.uniforms['mode'].value = REVEAL_CODE[mode];
+      this.passes.present(r, 0);
+      return (r.domElement as HTMLCanvasElement).toDataURL('image/webp', 0.9);
+    };
+    this.render(r);
+    const metal = out('metal');
+    const drawing = out('drawing');
+    this.stage.invalidate();
+    return { metal, drawing };
+  }
+
+  dispose(): void {
+    this.orbit?.dispose();
+    this.explode.dispose();
+    this.hologram?.dispose();
+    this.passes.dispose();
+    this.shadow.dispose();
+    this.look.dispose();
+    disposeParts(this.parts);
+    this.stage.dispose();
+  }
+
+  private render(renderer: import('three').WebGLRenderer): void {
+    const { camera } = this.stage;
+    const { width, height } = this.stage.size;
+    const wantsDrawing = this.mode !== 'metal' || !!this.hologram;
+    if (this.dirty || wantsDrawing !== this.drawingWanted) {
+      this.drawingWanted = wantsDrawing;
+      placeRig(camera, this.rig);
+      if (this.shadowDirty) {
+        this.shadow.update(renderer, this.stage.scene);
+        this.shadowDirty = false;
+      }
+      this.passes.layers(renderer, this.stage.scene, camera, wantsDrawing, [this.shadow.plane]);
+      if (wantsDrawing) {
+        drawConstruction(this.overlayCanvas, camera, width, height, this.stage.pixelRatio, this.parts, this.options.construction);
+        this.passes.overlay.needsUpdate = true;
+      }
+      this.dirty = false;
+      this.moved();
+    }
+    const u = this.passes.composite.uniforms;
+    const ratio = this.stage.pixelRatio;
+    u['mode'].value = REVEAL_CODE[this.mode];
+    (u['lens'].value as Vector2).set(this.lens.x * ratio, (height - this.lens.y) * ratio);
+    u['radius'].value = this.lens.r * ratio;
+    u['feather'].value = 1.5 * ratio;
+    u['paperMix'].value = this.hologram ? 0 : 1;
+    if (this.mode === 'scan') this.passes.setScan(this.scan.x, camera, width, height);
+    this.passes.present(renderer, performance.now() / 1000);
+    if (this.hologram && this.holo.progress > 0.001) {
+      this.hologram.set(this.holo.progress, this.scan.x, this.holo.time, ratio);
+      renderer.autoClear = false;
+      renderer.render(this.pointsScene, camera);
+      renderer.autoClear = true;
+    }
+  }
+
+  /** A critically damped spring on the lens: it trails the pointer by a few frames and never overshoots. */
+  private lensTick(dt: number): boolean {
+    const l = this.lens;
+    const w = 26;
+    const step = (x: number, v: number, target: number) => {
+      const a = w * w * (target - x) - 2 * w * v;
+      v += a * dt;
+      return [x + v * dt, v];
+    };
+    [l.x, l.vx] = step(l.x, l.vx, l.tx);
+    [l.y, l.vy] = step(l.y, l.vy, l.ty);
+    l.r += (l.tr - l.r) * (1 - Math.exp(-dt * 14));
+    const moving = Math.abs(l.tx - l.x) + Math.abs(l.ty - l.y) > 0.2 || Math.abs(l.vx) + Math.abs(l.vy) > 1 || Math.abs(l.tr - l.r) > 0.3;
+    if (!moving) {
+      l.x = l.tx;
+      l.y = l.ty;
+      l.r = l.tr;
+    }
+    return moving;
+  }
+
+  private scanTick(dt: number): boolean {
+    const s = this.scan;
+    s.x += (s.target - s.x) * (1 - Math.exp(-dt * 7));
+    if (Math.abs(s.target - s.x) < 0.002) {
+      s.x = s.target;
+      return false;
+    }
+    return true;
+  }
+
+  private explodeTick(dt: number): boolean {
+    const moving = this.explode.tick(dt);
+    Object.assign(this.rig, this.explode.rig);
+    this.dirty = true;
+    this.shadowDirty = true;
+    if (!moving) this.orbit?.follow(this.rig);
+    return moving;
+  }
+
+  private orbitTick(dt: number): boolean {
+    const moving = this.orbit?.tick(dt) ?? false;
+    this.dirty = true;
+    return moving;
+  }
+
+  private holoTick(dt: number): boolean {
+    const h = this.holo;
+    h.time += dt;
+    const speed = 1 / 2.6;
+    if (h.progress < h.target) h.progress = Math.min(h.target, h.progress + dt * speed);
+    else h.progress = Math.max(h.target, h.progress - dt * speed * 1.6);
+    // the scan starts only once the cloud has formed, whatever the frame rate
+    if (h.handover && h.progress >= 1) {
+      h.handover = false;
+      this.scanTo(1);
+    }
+    // points keep drifting slightly while the cloud is visible and not yet handed over
+    return h.progress !== h.target || (h.progress > 0 && this.scan.x < MODEL_EXTENT.rear + 0.5);
+  }
+}
+
+export { Vector3 };
