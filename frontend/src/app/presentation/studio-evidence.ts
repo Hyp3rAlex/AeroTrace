@@ -26,7 +26,7 @@ import { EXPERIMENT, RELEASE_RUN } from './facts';
             <span>{{ s }}</span><small>Passed</small>
           </li>
         }
-        <li class="idle"><span>Release</span><small>Not run: the version was tagged by hand</small></li>
+        <li class="idle"><span>Release</span><small>Not recorded by CI: tags are made by hand</small></li>
       </ol>
       <div class="pair">
         <div>
