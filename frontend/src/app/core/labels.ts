@@ -185,6 +185,12 @@ export function percent(part: number, whole: number): string {
   return whole ? `${(Math.floor((part / whole) * 1000) / 10).toFixed(1)} %` : 'unknown';
 }
 
+/** A recorded ratio such as a gate minimum, exactly as recorded: 0.8 is 80 %, 0.655 is 65.5 %. */
+export function ratioText(ratio: number): string {
+  const tenths = Math.round(ratio * 1000);
+  return `${tenths % 10 ? (tenths / 10).toFixed(1) : tenths / 10} %`;
+}
+
 /** Local calendar date as yyyy-mm-dd, the format of date inputs and of the API. */
 export function isoDate(daysFromToday = 0): string {
   const d = new Date();

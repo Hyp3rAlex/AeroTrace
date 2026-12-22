@@ -220,6 +220,8 @@ export interface Coverage {
   metric: 'LINE' | 'BRANCH';
   covered: number;
   total: number;
+  /** the gate's ratio recorded with the run; null when the run recorded none */
+  minimum?: number | null;
 }
 export interface RunSummary {
   ref: string;
