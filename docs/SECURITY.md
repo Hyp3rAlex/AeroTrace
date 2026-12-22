@@ -52,6 +52,10 @@ The base image `nginxinc/nginx-unprivileged:stable-alpine` installs its own ngin
 use: TLS or TLS 1.3 early data, HTTP/2, HTTP/3 or QUIC, the mail or stream modules, client certificates or OCSP,
 subrequests (SSI, mirror, `auth_request`, addition), `alias` or `root` built from variables, `map` with `try_files`,
 FastCGI, uWSGI or SCGI backends, or the mp4 module. The server is reachable only from this computer.
+Checked again on 22 Dec 2026 for the Phase 3 build (images of a separate stack, `AEROTRACE_SCAN_PROJECT`): the same 16
+advisories and no others, among 489 npm, 163 Maven and 120 Alpine packages. The registry's current
+`stable-alpine` image was still nginx 1.30.6, built 19 Oct 2026, so a rebuild could not help. The fixed versions that
+OSV names (1.30.7 to 1.30.9) are Alpine's own nginx package; moving to it would change the base image.
 **Next step:** when the base image publishes nginx 1.30.9 or newer, rebuild and run the scan again.
 
 ## Other limits
