@@ -42,6 +42,9 @@
       <label for="t-to">To</label>
       <input id="t-to" type="date" class="input" [value]="to() ?? ''" (change)="filter({ to: $any($event.target).value || null })" />
     </div>
+    @if (filtered()) {
+      <button type="button" class="btn btn-quiet clear" (click)="clear()">Clear filters</button>
+    }
   </form>
   @if (record(); as r) {
     <p class="notice">

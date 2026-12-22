@@ -58,15 +58,30 @@ test('without WebGL the same inspection data stays reachable through the list', 
 
 test('findings can be searched, filtered and shared by address', async ({ page }) => {
   await signIn(page, 'engineer', '/findings');
-  await page.getByLabel('Status').selectOption('RESOLVED');
+  const status = page.getByRole('group', { name: 'Status' });
+  const chip = (name: string) => status.getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
+  const count = async (name: string) => Number((await chip(name).locator('.count').textContent())?.trim());
+  // other tests may have added findings, so the counts are compared with what the page lists, not with the seed
+  await expect(chip('All')).toHaveAttribute('aria-pressed', 'true');
+  const all = await count('All');
+  await expect(page.getByText(`${all} ${all === 1 ? 'finding' : 'findings'}`, { exact: true })).toBeVisible();
+  await chip('Resolved').click();
   await page.getByLabel('Search').fill('nozzle');
-  await expect(page.getByRole('row')).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'QA-0003' })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Status')).toHaveValue('RESOLVED');
+  await expect(chip('Resolved')).toHaveAttribute('aria-pressed', 'true');
+  // the counts follow the other filters: each chip counts the nozzle findings in its status
+  const resolved = await count('Resolved');
+  await expect(page.getByRole('row')).toHaveCount(resolved + 1);
+  await expect.poll(() => count('All')).toBeLessThan(all);
+  // one page of results has no pager, only its count
+  await expect(page.getByRole('navigation', { name: 'Finding pages' })).toHaveCount(0);
+  await expect(page.getByText(`${resolved} ${resolved === 1 ? 'finding' : 'findings'}`, { exact: true })).toBeVisible();
   await page.getByLabel('Search').fill('no such record');
-  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).first().click();
   await expect(page.getByRole('link', { name: 'QA-0001' })).toBeVisible();
+  await expect(chip('All')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => count('All')).toBe(all);
 });
 
 test('roles limit what is offered and what is allowed', async ({ page }) => {
@@ -132,7 +147,7 @@ test('main screens have no automatically detectable accessibility violations', a
     ['/reviews/REV-0001', 'Missing witness marks on casing flange'],
     ['/verification', 'Software verification'],
     ['/traceability?ref=REQ-0101', 'Requirements and evidence'],
-    ['/traceability/graph?focus=REQ-0101', 'Traceability graph'],
+    ['/traceability/graph?focus=REQ-0101', 'Requirements and evidence'],
     ['/timeline', 'Engineering timeline'],
     ['/planning', 'Planning overview'],
     ['/planning/work-packages?ref=WP-0001', 'Work packages'],

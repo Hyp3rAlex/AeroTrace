@@ -4,7 +4,9 @@
 
 **Phase 3 in progress** (plan: [PHASE_3_PLAN.md](PHASE_3_PLAN.md), milestone v0.4.0). Done: slice 1, consistent evidence
 figures (pull request 29); slice 2, the Titanium design system, shell, sign-in, not-found, no-access and ended-session
-states (pull request 30). In review: slice 3, the Asset Explorer. The verified results below are still those of v0.3.0 until the v0.4.0 run.
+states (pull request 30); slice 3, the Asset Explorer with edge selection and a component tally (pull request 31). In
+review: slice 4, the workflow screens (status chips with server counts, the reviews inbox, the Matrix and Graph switch,
+a labelled risk matrix whose cells open the risks they count). The verified results below are still those of v0.3.0 until the v0.4.0 run.
 
 ## Verified results
 Measured by GitHub Actions on `main`, commit `4f19ba5`
@@ -60,4 +62,4 @@ is generated in code (ADR 0003). Evidence is imported, never created in the appl
 records are kept as history (ADR 0007). Sign-in throttling and image updates: ADR 0008.
 
 ## Next smallest task
-Phase 2 is complete. Phase 3, the separate product page, starts only after explicit approval.
+Phase 2 is complete. Phase 3 was approved on 22 Dec 2026 and is in progress (see the top of this page).

@@ -10,7 +10,10 @@
         }
       </p>
     </div>
-    <a class="btn" routerLink="/traceability/graph">Open graph</a>
+    <nav class="segmented" aria-label="View">
+      <a routerLink="/traceability" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Matrix</a>
+      <a routerLink="/traceability/graph" routerLinkActive ariaCurrentWhenActive="page">Graph</a>
+    </nav>
   </header>
 
   <form class="filters" (submit)="$event.preventDefault()">

@@ -1,10 +1,13 @@
 <div class="page">
   <header>
     <div>
-      <h1>Traceability graph</h1>
+      <h1>Requirements and evidence</h1>
       <p class="muted">Every line is a stored relation. Select a record to follow its connections.</p>
     </div>
-    <a class="btn" routerLink="/traceability">Open matrix</a>
+    <nav class="segmented" aria-label="View">
+      <a routerLink="/traceability" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Matrix</a>
+      <a routerLink="/traceability/graph" routerLinkActive ariaCurrentWhenActive="page">Graph</a>
+    </nav>
   </header>
 
   <form class="filters" (submit)="$event.preventDefault()">
@@ -32,8 +35,8 @@
       Only records near the selection</label
     >
     <div class="views" role="group" aria-label="Presentation">
-      <button type="button" class="btn" [attr.aria-pressed]="view() !== 'table'" (click)="show(null)">Graph</button>
-      <button type="button" class="btn" [attr.aria-pressed]="view() === 'table'" (click)="show('table')">Table</button>
+      <button type="button" class="btn" [attr.aria-pressed]="view() !== 'table'" (click)="show(null)">Diagram</button>
+      <button type="button" class="btn" [attr.aria-pressed]="view() === 'table'" (click)="show('table')">List of links</button>
     </div>
   </form>
 

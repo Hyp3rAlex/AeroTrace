@@ -46,7 +46,7 @@ test('graph and table show the same connections', async ({ page }) => {
   await expect(page).toHaveURL(/focus=INS-0002/);
   await expect(side).toContainText('led to');
 
-  await page.getByRole('button', { name: 'Table', exact: true }).click();
+  await page.getByRole('button', { name: 'List of links', exact: true }).click();
   await expect(page.getByRole('row', { name: /INS-0002.*led to.*QA-0001/ })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Find a record' }).fill('QA-0001');
   await expect(page.getByRole('row')).toHaveCount(2);
@@ -69,4 +69,9 @@ test('timeline filters by type, person and record and opens the source', async (
   await page.getByLabel('From').fill('2099-01-01');
   await page.getByLabel('From').blur();
   await expect(page.getByText('No event matches these filters.')).toBeVisible();
+  // one control resets every filter, next to the filters as well as in the empty result
+  await page.getByRole('button', { name: 'Clear filters' }).first().click();
+  await expect(page.getByLabel('Type')).toHaveValue('');
+  await expect(page.getByLabel('From')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
 });

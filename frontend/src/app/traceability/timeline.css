@@ -11,7 +11,11 @@ header p {
 .filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 12px;
+}
+.filters .clear {
+  min-height: 36px;
 }
 .filters .field {
   min-width: 140px;

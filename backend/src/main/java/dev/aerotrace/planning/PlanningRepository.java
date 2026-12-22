@@ -16,6 +16,7 @@ import dev.aerotrace.planning.PlanningViews.Link;
 import dev.aerotrace.planning.PlanningViews.LinkedAction;
 import dev.aerotrace.planning.PlanningViews.Person;
 import dev.aerotrace.planning.PlanningViews.Risk;
+import dev.aerotrace.planning.PlanningViews.RiskCellFilter;
 import dev.aerotrace.planning.PlanningViews.RiskCell;
 import dev.aerotrace.planning.PlanningViews.WorkPackage;
 import java.sql.ResultSet;
@@ -75,7 +76,7 @@ class PlanningRepository {
     }
 
     PageResponse<WorkPackage> workPackages(String q, WorkPackageStatus status, LocalDate today, int page, int size) {
-        return page(WORK_PACKAGES, "w.ref || ' ' || w.title || ' ' || u.display_name", "w.status", q, name(status),
+        return page(WORK_PACKAGES, "w.ref || ' ' || w.title || ' ' || u.display_name", "w.status", q, name(status), "", Map.of(),
                 "w.status IN ('DONE', 'CANCELLED'), w.due_date, w.ref", page, size, workPackage(today));
     }
 
@@ -83,9 +84,14 @@ class PlanningRepository {
         return sql.sql(WORK_PACKAGES + " WHERE w.ref = ?").param(ref).query(workPackage(today)).optional();
     }
 
-    PageResponse<Risk> risks(String q, RiskStatus status, LocalDate today, int page, int size) {
+    /** The cell filter uses the same rule as {@link #riskMatrix()}: a risk counts while it is not closed. */
+    PageResponse<Risk> risks(String q, RiskStatus status, RiskCellFilter cell, LocalDate today, int page, int size) {
+        String where = " AND (:likelihood = 0 OR r.likelihood = :likelihood) AND (:impact = 0 OR r.impact = :impact)"
+                + " AND (NOT :active OR r.status <> 'CLOSED')";
+        Map<String, Object> params = Map.of("likelihood", cell.likelihood() == null ? 0 : cell.likelihood(),
+                "impact", cell.impact() == null ? 0 : cell.impact(), "active", cell.active());
         return page(RISKS, "r.ref || ' ' || r.title || ' ' || u.display_name || ' ' || coalesce(w.ref, '')", "r.status", q, name(status),
-                "r.status = 'CLOSED', r.score DESC, r.ref", page, size, risk(today));
+                where, params, "r.status = 'CLOSED', r.score DESC, r.ref", page, size, risk(today));
     }
 
     Optional<Risk> risk(String ref, LocalDate today) {
@@ -98,7 +104,7 @@ class PlanningRepository {
 
     PageResponse<Decision> decisions(String q, DecisionStatus status, int page, int size) {
         return page(DECISIONS, "d.ref || ' ' || d.title || ' ' || coalesce(w.ref, '') || ' ' || coalesce(q.ref, '') || ' ' || coalesce(v.ref, '')",
-                "d.status", q, name(status), "d.status <> 'PROPOSED', d.ref DESC", page, size, DECISION);
+                "d.status", q, name(status), "", Map.of(), "d.status <> 'PROPOSED', d.ref DESC", page, size, DECISION);
     }
 
     Optional<Decision> decision(String ref) {
@@ -269,10 +275,13 @@ class PlanningRepository {
     }
 
     /** {@code columns}, {@code text} and {@code order} are constants of this class; user input is only bound as parameters. */
-    private <T> PageResponse<T> page(String select, String text, String statusColumn, String q, String status, String order, int page,
-                                     int size, RowMapper<T> mapper) {
-        String where = " WHERE (" + text + ") ILIKE '%' || :literal || '%' AND (:status = '' OR " + statusColumn + " = :status)";
-        Map<String, Object> params = Map.of("literal", Search.literal(q), "status", status);
+    /** {@code extra} adds conditions to the filter, with their parameters in {@code extraParams}. */
+    private <T> PageResponse<T> page(String select, String text, String statusColumn, String q, String status, String extra,
+                                     Map<String, Object> extraParams, String order, int page, int size, RowMapper<T> mapper) {
+        String where = " WHERE (" + text + ") ILIKE '%' || :literal || '%' AND (:status = '' OR " + statusColumn + " = :status)" + extra;
+        Map<String, Object> params = new HashMap<>(extraParams);
+        params.put("literal", Search.literal(q));
+        params.put("status", status);
         long total = sql.sql("SELECT count(*) FROM (" + select + where + ") counted").params(params).query(Long.class).single();
         List<T> items = sql.sql(select + where + " ORDER BY " + order + " LIMIT :size OFFSET :offset").params(params)
                 .param("size", size).param("offset", (long) page * size).query(mapper).list();

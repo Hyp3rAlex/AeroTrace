@@ -12,6 +12,7 @@ import dev.aerotrace.planning.PlanningViews.Decision;
 import dev.aerotrace.planning.PlanningViews.LinkedAction;
 import dev.aerotrace.planning.PlanningViews.Overview;
 import dev.aerotrace.planning.PlanningViews.Risk;
+import dev.aerotrace.planning.PlanningViews.RiskCellFilter;
 import dev.aerotrace.planning.PlanningViews.WorkPackage;
 import dev.aerotrace.planning.PlanningViews.WorkPackageDetail;
 import jakarta.validation.Valid;
@@ -76,11 +77,15 @@ class PlanningController {
     }
 
     @GetMapping("/risks")
+    /** {@code likelihood}, {@code impact} and {@code active} select one cell of the overview's risk matrix. */
     PageResponse<Risk> risks(@RequestParam(defaultValue = "") @Size(max = 100) String q,
                              @RequestParam(required = false) RiskStatus status,
+                             @RequestParam(required = false) @Min(1) @Max(5) Integer likelihood,
+                             @RequestParam(required = false) @Min(1) @Max(5) Integer impact,
+                             @RequestParam(defaultValue = "false") boolean active,
                              @RequestParam(defaultValue = "0") @Min(0) int page,
                              @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
-        return service.risks(q, status, page, size);
+        return service.risks(q, status, new RiskCellFilter(likelihood, impact, active), page, size);
     }
 
     @GetMapping("/risks/{ref}")

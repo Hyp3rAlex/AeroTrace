@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, linkedSignal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { EVIDENCE_STATUS, REQUIREMENT_CATEGORY } from '../core/labels';
 import { EvidenceStatus, RequirementRow, TraceMatrix } from '../core/models';
 import { LoadError } from '../ui/load-error';
@@ -12,7 +12,7 @@ import { RequirementPanel } from './requirement-panel';
 @Component({
   selector: 'app-traceability-matrix',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LoadError, RequirementPanel, RouterLink, Status],
+  imports: [DatePipe, LoadError, RequirementPanel, RouterLink, RouterLinkActive, Status],
   templateUrl: './matrix.html',
   styleUrl: './matrix.css',
 })
