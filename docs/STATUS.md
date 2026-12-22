@@ -3,8 +3,8 @@
 **Checkpoint:** v0.3.0, Engineering Management, 2026-12-21. The repository is private; nothing is deployed.
 
 **Phase 3 in progress** (plan: [PHASE_3_PLAN.md](PHASE_3_PLAN.md), milestone v0.4.0). Done: slice 1, consistent evidence
-figures (pull request 29). In review: slice 2, the Titanium design system, shell, sign-in, not-found, no-access and
-ended-session states. The verified results below are still those of v0.3.0 until the v0.4.0 run.
+figures (pull request 29); slice 2, the Titanium design system, shell, sign-in, not-found, no-access and ended-session
+states (pull request 30). In review: slice 3, the Asset Explorer. The verified results below are still those of v0.3.0 until the v0.4.0 run.
 
 ## Verified results
 Measured by GitHub Actions on `main`, commit `4f19ba5`
