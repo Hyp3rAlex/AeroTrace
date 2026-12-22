@@ -47,7 +47,8 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 - REQ-0106 and REQ-0108: demo assets without inspections. This is synthetic data and is shown as not run on purpose.
 
 ## Not verified
-- Browsers other than Chromium, and real phones.
+- Real phones, and WebKit (Safari's engine). Firefox (Playwright build 1572) was smoke-tested once by a script on
+  eight routes including the tour, not in the automated suite.
 - The Aerospace Studio's 3D model on real graphics hardware: the tests and screenshots use the software renderer.
 - HTTPS operation and the `Secure` cookie flag.
 - Kubernetes and native Windows operation.
@@ -59,6 +60,9 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 - Evidence files are checked for form and consistency, not signed. Trust rests on the administrator who imports them.
 - Demo dates are relative to the day the database was first seeded.
 - Planning scores are a planning aid for synthetic data, not a safety assessment.
+- At 200 % zoom in a short window (640 by 400 CSS pixels), the 3D view's part label can slide under the view buttons.
+  The same part, reference and status are in the panel below the view.
+- WebKit was not tested: this machine lacks its system libraries, and installing them needs administrator rights.
 
 ## Decisions
 See `docs/adr`. PrimeNG was dropped because version 22 needs a commercial or yearly renewed licence (ADR 0002). The 3D model
