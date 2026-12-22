@@ -20,6 +20,10 @@ export function levelOf(likelihood: number, impact: number): RiskLevel {
       <thead>
         <tr>
           <td></td>
+          <th scope="colgroup" colspan="5" class="axis">Impact, from negligible to severe</th>
+        </tr>
+        <tr>
+          <th scope="col" class="axis rows">Likelihood</th>
           @for (i of scale; track i) {
             <th scope="col" [title]="impact[i - 1]">{{ i }}</th>
           }
@@ -35,6 +39,7 @@ export function levelOf(likelihood: number, impact: number): RiskLevel {
               <td [class]="c.level" [class.some]="c.count > 0">
                 @if (c.count) {
                   <b>{{ c.count }}</b>
+                  <small aria-hidden="true">{{ label[c.level] }}</small>
                   <span class="sr">{{ c.count === 1 ? 'risk' : 'risks' }}, level {{ label[c.level] }}</span>
                 }
               </td>
@@ -64,13 +69,28 @@ export function levelOf(likelihood: number, impact: number): RiskLevel {
       color: var(--ink-2);
     }
     thead td,
+    thead .rows,
     tbody th {
       width: 34%;
       text-align: left;
     }
     td {
-      height: 34px;
+      height: 44px;
       text-align: center;
+      border-radius: 4px;
+      line-height: 1.1;
+    }
+    .axis {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      padding-bottom: 2px;
+    }
+    small {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-2);
     }
     .LOW {
       background: color-mix(in srgb, var(--ok) 14%, var(--surface));
