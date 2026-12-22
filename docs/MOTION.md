@@ -53,9 +53,9 @@ The assembled and exploded positions are fixed per part; a GSAP tween moves betw
 an exact position without animation. The person's own orbit stops a running camera move. Kept from Phase 2.
 
 ### Headline rise (Aerospace Studio)
-The two lines of the tour headline rise 0.4 em and fade in once on load, 700 ms with `--ease-out`, the second line
-90 ms later (`studio-page.css`). The text is the real heading from the first frame; only its position animates. Off
-under reduced motion.
+The two lines of the tour headline rise 0.3 em once on load, 700 ms with `--ease-out`, the second line 90 ms later
+(`studio-page.css`). There is no fade: the text is visible, and counted as painted, from the first frame. A fade from
+transparent hid the largest text and delayed the measured LCP behind the 3D set-up. Off under reduced motion.
 
 ### Scroll chapter (Aerospace Studio)
 On a wide screen with motion allowed, the page measures which chapter holds the middle of the window and how far each

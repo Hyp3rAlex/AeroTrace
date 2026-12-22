@@ -86,10 +86,10 @@ h1 span + span {
   animation-delay: 90ms;
   color: #9db8f2;
 }
+/* position only: the headline is visible, and counted as painted, from the first frame */
 @keyframes rise {
   from {
-    opacity: 0;
-    transform: translateY(0.4em);
+    transform: translateY(0.3em);
   }
 }
 .lead {
