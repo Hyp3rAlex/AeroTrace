@@ -108,6 +108,19 @@ drawer, palette).
 - *Runs on a branch* lists a branch's runs oldest first, from the server's exact branch filter, with a shortcut to
   compare with the run before. It describes records, not intentions: why a branch exists belongs in the documentation.
 
+## Aerospace Studio
+- `/studio` tells the product as one story without signing in and without calling the API. Every figure on it comes from
+  `presentation/facts.ts`, which names the evidence file or seed data each one is copied from; a unit test adds them up.
+  Update it only from a new verified record.
+- Dark studio surfaces throughout, one cobalt accent for the call to action and links, the light card only where a piece
+  of the working application is shown.
+- Left column: chapters in reading order, each named on the trace line by the record type it is about. Right column on
+  wide screens: one sticky canvas with the generated model. On phones the canvas follows the chapters and starts as the
+  line drawing, with a button to show the model.
+- It says plainly what it is: synthetic data, an original illustrative model, a private repository, no operational use,
+  no certification. The experiment is shown as recorded: one failure, the later stages *not run*, never failed.
+- Links into the application go through sign-in as usual.
+
 ## Paper
 The review packet is always light, A4, black on white, without navigation. Each page carries the finding reference and
 the page number. It states when and by whom it was created, which version of the record it shows, and that it is not
