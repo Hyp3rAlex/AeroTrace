@@ -147,7 +147,7 @@ test('main screens have no automatically detectable accessibility violations', a
     ['/reviews/REV-0001', 'Missing witness marks on casing flange'],
     ['/verification', 'Software verification'],
     ['/traceability?ref=REQ-0101', 'Requirements and evidence'],
-    ['/traceability/graph?focus=REQ-0101', 'Traceability graph'],
+    ['/traceability/graph?focus=REQ-0101', 'Requirements and evidence'],
     ['/timeline', 'Engineering timeline'],
     ['/planning', 'Planning overview'],
     ['/planning/work-packages?ref=WP-0001', 'Work packages'],

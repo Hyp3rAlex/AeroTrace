@@ -38,7 +38,8 @@ test('the search opens pages and records from the keyboard and gives the focus b
   // Enter right after typing waits for the matching results
   await field.fill('traceability graph');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Traceability graph' })).toBeVisible();
+  await expect(page).toHaveURL(/\/traceability\/graph/);
+  await expect(page.getByRole('navigation', { name: 'View' }).getByRole('link', { name: 'Graph' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('the colour theme is light by default and survives a reload', async ({ page }) => {

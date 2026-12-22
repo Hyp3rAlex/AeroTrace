@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Params, Router, RouterLink } from '@angular/router';
+import { Params, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideMinus, LucidePlus } from '@lucide/angular';
 import { EDGE_TYPE, EVIDENCE_CHECK, EVIDENCE_STATUS, FINDING_STATUS, NODE_TYPE, StatusView } from '../core/labels';
 import { EvidenceCheck, EvidenceStatus, FindingStatus, TraceGraph, TraceNode } from '../core/models';
@@ -25,7 +25,7 @@ type Scope = 'ASSET' | 'SOFTWARE' | 'ALL';
 @Component({
   selector: 'app-traceability-graph',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LoadError, LucideMinus, LucidePlus, RouterLink, Status],
+  imports: [LoadError, LucideMinus, LucidePlus, RouterLink, RouterLinkActive, Status],
   templateUrl: './graph.html',
   styleUrl: './graph.css',
 })
