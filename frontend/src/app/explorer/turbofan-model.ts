@@ -15,6 +15,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { addRim } from './selection';
 
 /**
  * Original, stylised turbofan-like display assembly. It is not based on a real engine and has no engineering meaning.
@@ -45,12 +46,14 @@ const FINISH = {
 } satisfies Record<string, Finish>;
 
 function material(finish: Finish): MeshStandardMaterial {
-  return new MeshStandardMaterial({
+  const m = new MeshStandardMaterial({
     color: new Color(finish.color),
     roughness: finish.roughness,
     metalness: finish.metalness ?? 1,
     side: DoubleSide,
   });
+  addRim(m);
+  return m;
 }
 
 /** Revolves an (x, radius) profile around the engine axis. */

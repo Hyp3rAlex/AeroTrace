@@ -252,7 +252,7 @@ canvas:active {
 /* Sizes follow the stage, not the window. */
 @container (max-width: 700px) {
   .top {
-    top: 74px;
+    top: 104px; /* below the asset title, reference and location */
     left: 14px;
     right: auto;
     flex-wrap: wrap;

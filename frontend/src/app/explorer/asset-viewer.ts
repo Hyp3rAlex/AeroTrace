@@ -25,12 +25,13 @@ import {
   LucideShrink,
 } from '@lucide/angular';
 import gsap from 'gsap';
-import { Box3, Color, Group, Mesh, PerspectiveCamera, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer } from 'three';
+import { Box3, Group, Mesh, PerspectiveCamera, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { COMPONENT_STATUS } from '../core/labels';
 import { ComponentStatus, ComponentSummary } from '../core/models';
 import { CameraState, VIEWS, ViewName, between, fitDistance, focusDistance, placeCamera, readCamera } from './camera-rig';
 import { Studio, buildStudio, isSoftwareRenderer } from './studio';
+import { Outlines, setRim } from './selection';
 import { ModelPart, buildTurbofan, disposeParts } from './turbofan-model';
 
 interface Pin {
@@ -44,7 +45,6 @@ interface Pin {
   hidden: boolean;
 }
 
-const SELECT_GLOW = new Color(0x1668c8);
 /** The same colours as the pins and the legend. */
 const TONE: Record<string, number> = { bad: 0xff7a6b, warn: 0xf2b34c, info: 0xa7a1ff, idle: 0xa9b5bb, ok: 0x6fcf9c };
 const SLOW_FRAME_MS = 90;
@@ -117,6 +117,7 @@ export class AssetViewer {
   private readonly camera = new PerspectiveCamera(32, 1, 0.1, 120);
   private controls?: OrbitControls;
   private parts = new Map<string, ModelPart>();
+  private readonly outlines = new Outlines();
   private readonly spread = { value: 0 };
   private readonly move = { t: 0 };
   private beforeFullscreen?: { state: CameraState; view: ViewName | null; focused: boolean };
@@ -279,6 +280,7 @@ export class AssetViewer {
       gsap.killTweensOf([this.spread, this.move]);
       observer.disconnect();
       controls.dispose();
+      this.outlines.dispose();
       disposeParts(this.parts);
       this.studio?.dispose();
       renderer.dispose();
@@ -381,6 +383,7 @@ export class AssetViewer {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    this.outlines.resize(width, height); // CSS pixels, so the edge keeps its width when the pixel ratio drops
     this.canvas().nativeElement.style.touchAction = this.pageScrolls() ? 'pan-y' : 'none';
     if (state) this.apply(state);
     this.invalidate();
@@ -412,14 +415,17 @@ export class AssetViewer {
         m.color.set(status ?? finishes[i].color);
         m.metalness = status === null ? finishes[i].metalness : 0.25;
         m.roughness = status === null ? finishes[i].roughness : 0.55;
-        m.emissive.copy(status === null ? SELECT_GLOW : m.color);
-        m.emissiveIntensity = active ? (status === null ? 0.24 : 0.45) : 0;
+        // the selection is drawn edges and a faint rim, so the part keeps its own finish or status colour
+        m.emissiveIntensity = 0;
+        setRim(m, active && !ghost && status === null ? 0.35 : 0);
         if (m.transparent !== ghost) m.needsUpdate = true;
         m.transparent = ghost;
         m.opacity = ghost ? 0.07 : 1;
         m.depthWrite = !ghost;
       });
-      this.parts.get(key)!.group.traverse((o) => (o.castShadow = !ghost));
+      const part = this.parts.get(key)!;
+      part.group.traverse((o) => (o.castShadow = !ghost));
+      this.outlines.show(part.group, active && !ghost);
     });
     if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
     this.invalidate();
