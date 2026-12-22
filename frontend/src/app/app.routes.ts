@@ -5,6 +5,12 @@ import { openFirstAsset } from './workspace/first-asset';
 export const routes: Routes = [
   { path: 'sign-in', title: 'Sign in | AeroTrace', loadComponent: () => import('./shell/sign-in').then((m) => m.SignIn) },
   {
+    // the product story: no data, no sign-in, its own header; the links into the application still ask for sign-in
+    path: 'studio',
+    title: 'Aerospace Studio | AeroTrace',
+    loadComponent: () => import('./presentation/studio-page').then((m) => m.StudioPage),
+  },
+  {
     // outside the shell: the page is made for paper; before the shell, whose last child takes every other address
     path: 'findings/:ref/packet',
     title: 'Review packet | AeroTrace',

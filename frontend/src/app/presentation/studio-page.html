@@ -1,0 +1,121 @@
+<a class="skip" href="/studio#overview">Skip to the content</a>
+<header class="bar">
+  <a class="brand" routerLink="/studio" aria-label="AeroTrace Aerospace Studio"><app-wordmark /></a>
+  <nav aria-label="Chapters">
+    <a href="/studio#overview">Overview</a>
+    <a href="/studio#explorer">Explorer</a>
+    <a href="/studio#workflow">Workflow</a>
+    <a href="/studio#verification">Verification</a>
+    <a href="/studio#architecture">Technical details</a>
+  </nav>
+  <a class="open" routerLink="/assets">Open AeroTrace</a>
+</header>
+
+<main>
+  <div class="story">
+    <div class="chapters">
+      <section id="overview" class="hero" tabindex="-1" aria-labelledby="claim">
+        <h1 id="claim"><span>Trace every requirement </span><span>to its evidence.</span></h1>
+        <p class="lead">
+          AeroTrace links inspections, findings, corrective actions, independent reviews and software test results in one record, so every
+          decision can be followed back to what was measured.
+        </p>
+        <p class="actions">
+          <a class="cta" routerLink="/assets">Open AeroTrace</a>
+          <a class="quiet" href="/studio#workflow">Explore the workflow</a>
+        </p>
+        <p class="legal">Portfolio demonstrator. Synthetic inspection data, not for operational use.</p>
+      </section>
+
+      <section id="drawing" class="chapter" tabindex="-1" data-trace="Requirement" aria-labelledby="drawing-h">
+        <h2 id="drawing-h">Every part carries its requirements</h2>
+        <p>
+          The display assembly is an original shape generated in code. It has no engineering dimensions and is not based on a real engine.
+          Each of its eight parts is a component record, and each component lists the requirements it must meet.
+        </p>
+        <p class="record">
+          <span class="ref">{{ chain.requirement.ref }}</span> {{ chain.requirement.title }}: between
+          {{ chain.requirement.min.toFixed(2) }} and {{ chain.requirement.max.toFixed(2) }} {{ chain.requirement.unit }}, on the
+          {{ chain.component.name.toLowerCase() }}.
+        </p>
+        @if (!wide() || model() !== 'on') {
+          <app-assembly-drawing class="still" [annotated]="false" />
+        }
+      </section>
+
+      <section id="explorer" class="chapter" tabindex="-1" data-trace="Inspection" aria-labelledby="explorer-h">
+        <h2 id="explorer-h">Inspect a part, not a picture</h2>
+        <p>
+          Take the assembly apart and select a part. In the application the colour of each part comes from its recorded inspections. In the
+          demo data, one inspection of the fan rotor measured outside its limits and opened a finding.
+        </p>
+        <article class="card" aria-label="Example inspection from the demo data">
+          <p class="line">
+            <span class="ref">{{ chain.inspection.ref }}</span><span>{{ chain.component.name }}, {{ chain.asset.ref }}</span>
+          </p>
+          <app-tolerance-gauge
+            [value]="chain.inspection.measured"
+            [min]="chain.requirement.min"
+            [max]="chain.requirement.max"
+            [unit]="chain.requirement.unit"
+          />
+          <p class="line">
+            <span
+              >Finding <span class="ref">{{ chain.finding.ref }}</span>, {{ chain.finding.severity.toLowerCase() }}</span
+            ><span class="muted">Read-only example</span>
+          </p>
+        </article>
+        <p class="small">
+          The live record is in the application:
+          <a [routerLink]="['/assets', chain.asset.ref]" [queryParams]="{ component: chain.component.ref }"
+            >{{ chain.asset.ref }}, {{ chain.component.name.toLowerCase() }}</a
+          >, after signing in.
+        </p>
+      </section>
+    </div>
+
+    <div class="stage" #stage [class.live]="model() === 'on'" (pointermove)="lean($event)">
+      <canvas #canvas aria-hidden="true"></canvas>
+      @if (model() !== 'on') {
+        <div class="poster">
+          <app-assembly-drawing [annotated]="false" />
+          @if (model() === 'failed') {
+            <p>This browser cannot draw the 3D model. The drawing shows the same assembly.</p>
+          } @else {
+            <button type="button" class="ghost" (click)="showModel()">Show the 3D model</button>
+          }
+        </div>
+      } @else {
+        @if (wide() && chapter() === 'drawing') {
+          <i class="scan" aria-hidden="true" [style.left.%]="sweep() * 100"></i>
+        }
+        <div class="controls">
+          @if (wide() && chapter() === 'drawing') {
+            <label
+              >Drawing to rendering
+              <input type="range" min="0" max="100" [value]="sweep() * 100" (input)="setSweep($any($event.target).value)"
+            /></label>
+          } @else if (!wide() || chapter() === 'explorer') {
+            <label
+              >Assembled to exploded
+              <input type="range" min="0" max="100" [value]="spread() * 100" (input)="setSpread($any($event.target).value)"
+            /></label>
+            <button
+              type="button"
+              class="ghost"
+              [attr.aria-pressed]="selected() === chain.component.meshKey"
+              (click)="toggle(chain.component.meshKey)"
+            >
+              {{ chain.component.name }}
+            </button>
+          }
+        </div>
+        <p class="caption">Illustrative display model, generated in code. It is a picture of records, not of a real engine.</p>
+      }
+    </div>
+  </div>
+
+  <app-studio-workflow />
+  <app-studio-evidence />
+  <app-studio-architecture />
+</main>

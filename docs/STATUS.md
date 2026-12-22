@@ -6,9 +6,10 @@
 figures (pull request 29); slice 2, the Titanium design system, shell, sign-in, not-found, no-access and ended-session
 states (pull request 30); slice 3, the Asset Explorer with edge selection and a component tally (pull request 31);
 slice 4, the workflow screens: status chips with server counts, the reviews inbox, the Matrix and Graph switch, a risk
-matrix whose cells open the risks they count (pull request 32). In review: slice 5, the Verification Center, with the
-gate minimum recorded in the evidence (migration V6) and each run's branch history. The verified results below are
-still those of v0.3.0 until the v0.4.0 run.
+matrix whose cells open the risks they count (pull request 32); slice 5, the Verification Center, with the gate minimum
+recorded in the evidence (migration V6) and each run's branch history (pull request 33). In review: slice 6, the
+Aerospace Studio at `/studio`, a product tour without sign-in that calls no API. The verified results below are still
+those of v0.3.0 until the v0.4.0 run.
 
 ## Verified results
 Measured by GitHub Actions on `main`, commit `4f19ba5`
@@ -47,6 +48,7 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 
 ## Not verified
 - Browsers other than Chromium, and real phones.
+- The Aerospace Studio's 3D model on real graphics hardware: the tests and screenshots use the software renderer.
 - HTTPS operation and the `Secure` cookie flag.
 - Kubernetes and native Windows operation.
 

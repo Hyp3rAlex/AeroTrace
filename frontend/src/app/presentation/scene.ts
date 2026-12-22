@@ -1,0 +1,201 @@
+import gsap from 'gsap';
+import { Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, ShadowMaterial, Vector3, WebGLRenderer } from 'three';
+import { CameraState, VIEWS, fitDistance, placeCamera } from '../explorer/camera-rig';
+import { Outlines, setRim } from '../explorer/selection';
+import { Studio, buildStudio, isSoftwareRenderer } from '../explorer/studio';
+import { ModelPart, buildTurbofan, disposeParts } from '../explorer/turbofan-model';
+
+const GROUND = new Color(0x10161b);
+const BLUEPRINT_LINE = new Color(0x9db8f2);
+const MAX_PIXEL_RATIO = 1.75;
+/** Largest pointer response, in radians. */
+const POINTER_REACH = 0.05;
+
+export type Framing = 'hero' | 'drawing' | 'assembly';
+
+/** What the page asks the scene to show. Every value is a target; the scene draws only when one changes. */
+export interface SceneState {
+  framing: Framing;
+  /** 0 assembled, 1 fully exploded */
+  spread: number;
+  /** share of the width, from the left, drawn as a rendering; the rest is drawn as lines */
+  sweep: number;
+  selected: string | null;
+}
+
+const VIEW: Record<Framing, { theta: number; phi: number; zoom: number }> = {
+  hero: { theta: VIEWS.iso.theta, phi: VIEWS.iso.phi, zoom: 0.98 },
+  drawing: { theta: VIEWS.side.theta, phi: 1.52, zoom: 0.9 },
+  assembly: { theta: VIEWS.iso.theta + 0.25, phi: VIEWS.iso.phi, zoom: 1 },
+};
+
+/**
+ * The single 3D canvas of the presentation page. It reuses the application's procedural model and studio light, renders
+ * on demand, stops when hidden and releases everything on dispose. It never reads or writes application data.
+ */
+export class PresentationScene {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(32, 1.5, 0.1, 100);
+  private readonly root = new Group();
+  private readonly parts: Map<string, ModelPart>;
+  private readonly studio: Studio;
+  private readonly drawing = new Outlines(BLUEPRINT_LINE, 1.2, 0.85);
+  private readonly selection = new Outlines();
+  private readonly materials: MeshStandardMaterial[];
+  private readonly floor: Mesh[] = [];
+  private readonly view = { theta: VIEW.hero.theta, phi: VIEW.hero.phi, zoom: VIEW.hero.zoom };
+  private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  private state: SceneState = { framing: 'hero', spread: 0, sweep: 1, selected: null };
+  private size = { width: 1, height: 1 };
+  private frame = 0;
+  private visible = true;
+  private drawingBuilt = false;
+
+  /** Throws when the browser cannot create a WebGL context; the page then keeps its drawing. */
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly still: boolean,
+  ) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
+    this.studio = buildStudio(this.renderer, this.scene);
+    if (isSoftwareRenderer(this.renderer)) this.studio.simplify();
+    this.scene.traverse((o) => {
+      if (o instanceof Mesh && o.material instanceof ShadowMaterial) this.floor.push(o);
+    });
+    this.parts = buildTurbofan();
+    this.parts.forEach((p) => {
+      p.group.traverse((o) => {
+        if (o instanceof Mesh) o.castShadow = true;
+      });
+      this.root.add(p.group);
+    });
+    this.materials = [...this.parts.values()].flatMap((p) => p.materials);
+    this.scene.add(this.root);
+  }
+
+  resize(width: number, height: number): void {
+    this.size = { width: Math.max(1, width), height: Math.max(1, height) };
+    this.renderer.setSize(this.size.width, this.size.height, false);
+    this.camera.aspect = this.size.width / this.size.height;
+    this.camera.updateProjectionMatrix();
+    this.drawing.resize(this.size.width, this.size.height);
+    this.selection.resize(this.size.width, this.size.height);
+    this.request();
+  }
+
+  /** Off screen nothing is drawn; coming back draws the current state once. */
+  setVisible(visible: boolean): void {
+    this.visible = visible;
+    if (visible) this.request();
+  }
+
+  update(next: Partial<SceneState>): void {
+    const before = this.state;
+    this.state = { ...before, ...next };
+    if (next.framing && next.framing !== before.framing) this.frameFor(next.framing);
+    if (this.state.spread !== before.spread) {
+      this.parts.forEach(({ group, explode }) => group.position.copy(explode).multiplyScalar(this.state.spread));
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.state.selected !== before.selected) {
+      this.parts.forEach((part, key) => {
+        const on = key === this.state.selected;
+        part.materials.forEach((m) => setRim(m, on ? 0.35 : 0));
+        this.selection.show(part.group, on);
+      });
+    }
+    if (this.state.sweep < 1 && !this.drawingBuilt) {
+      this.parts.forEach((p) => this.drawing.show(p.group, true));
+      this.drawingBuilt = true;
+    }
+    this.request();
+  }
+
+  /** A small, bounded turn towards the pointer; -1 to 1 on both axes. Ignored for reduced motion. */
+  lean(x: number, y: number): void {
+    if (this.still) return;
+    this.pointer.tx = Math.max(-1, Math.min(1, x)) * POINTER_REACH;
+    this.pointer.ty = Math.max(-1, Math.min(1, y)) * POINTER_REACH * 0.6;
+    this.request();
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.frame);
+    gsap.killTweensOf(this.view);
+    this.drawing.dispose();
+    this.selection.dispose();
+    disposeParts(this.parts);
+    this.studio.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+
+  private frameFor(framing: Framing): void {
+    const to = VIEW[framing];
+    gsap.killTweensOf(this.view);
+    if (this.still) {
+      Object.assign(this.view, { theta: to.theta, phi: to.phi, zoom: to.zoom });
+      return;
+    }
+    const turn = Math.atan2(Math.sin(to.theta - this.view.theta), Math.cos(to.theta - this.view.theta));
+    gsap.to(this.view, {
+      theta: this.view.theta + turn,
+      phi: to.phi,
+      zoom: to.zoom,
+      duration: 1.1,
+      ease: 'power3.inOut',
+      onUpdate: () => this.request(),
+    });
+  }
+
+  private request(): void {
+    if (this.frame || !this.visible) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.draw();
+    });
+  }
+
+  private draw(): void {
+    const p = this.pointer;
+    p.x += (p.tx - p.x) * 0.12;
+    p.y += (p.ty - p.y) * 0.12;
+    const camera: CameraState = {
+      theta: this.view.theta + p.x,
+      phi: this.view.phi - p.y,
+      zoom: this.view.zoom,
+      target: new Vector3(0, -0.15, 0),
+    };
+    placeCamera(this.camera, camera, fitDistance(this.size.width, this.size.height, this.state.spread));
+
+    const { width, height } = this.size;
+    const split = Math.round(width * Math.max(0, Math.min(1, this.state.sweep)));
+    const r = this.renderer;
+    r.setScissorTest(true);
+    if (split > 0) {
+      r.setScissor(0, 0, split, height);
+      this.pass(false);
+    }
+    if (split < width) {
+      r.setScissor(split, 0, width - split, height);
+      this.pass(true);
+    }
+    r.setScissorTest(false);
+    // keep easing towards the pointer until it is reached
+    if (Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.0005) this.request();
+  }
+
+  /** The line pass keeps depth so hidden edges stay hidden, but writes no colour: a drawing over the page's grid. */
+  private pass(lines: boolean): void {
+    this.renderer.setClearColor(GROUND, lines ? 0 : 1);
+    this.materials.forEach((m) => (m.colorWrite = !lines));
+    this.floor.forEach((f) => (f.visible = !lines));
+    this.parts.forEach((part, key) => {
+      if (this.drawingBuilt) this.drawing.show(part.group, lines);
+      this.selection.show(part.group, !lines && key === this.state.selected);
+    });
+    this.renderer.render(this.scene, this.camera);
+  }
+}

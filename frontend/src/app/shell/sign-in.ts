@@ -1,15 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { toProblem } from '../core/api';
 import { Session } from '../core/session';
+import { AssemblyDrawing } from '../ui/assembly-drawing';
 import { Wordmark } from '../ui/wordmark';
 
 @Component({
   selector: 'app-sign-in',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Wordmark],
+  imports: [AssemblyDrawing, ReactiveFormsModule, RouterLink, Wordmark],
   template: `
     <main>
       <section class="stage" aria-labelledby="claim">
@@ -17,35 +18,9 @@ import { Wordmark } from '../ui/wordmark';
         <div class="claim">
           <h2 id="claim">Trace every requirement to its evidence.</h2>
           <p>Inspections, findings, independent reviews and real software test results, linked in one record.</p>
+          <a class="tour" routerLink="/studio">See how it works, without signing in</a>
         </div>
-        <!-- original drawing: front view of the illustrative display assembly with a leader-line callout -->
-        <svg class="drawing" viewBox="0 0 540 300" role="img" aria-label="Line drawing of the illustrative display assembly">
-          <g class="centre">
-            <path d="M150 20v260M20 150h260" />
-          </g>
-          <g class="part">
-            <circle cx="150" cy="150" r="120" />
-            <circle cx="150" cy="150" r="104" />
-            <circle cx="150" cy="150" r="30" />
-            <circle cx="150" cy="150" r="12" />
-            @for (a of blades; track a) {
-              <path [attr.d]="blade(a)" />
-            }
-          </g>
-          <g class="callout">
-            <circle cx="214" cy="96" r="5" />
-            <path d="M214 96 268 52h120" />
-            <text x="272" y="44">Selected part</text>
-            <text x="272" y="70" class="small">Requirement, inspection, evidence</text>
-          </g>
-          <g class="gauge">
-            <path d="M272 226h120" class="track" />
-            <path d="M296 226h66" class="band" />
-            <path d="M296 218v16M362 218v16" />
-            <path d="M338 210v32" class="mark" />
-            <text x="272" y="258" class="small">Measured value against its limits</text>
-          </g>
-        </svg>
+        <app-assembly-drawing class="drawing" />
         <p class="legal">Independent portfolio demonstrator. All records are synthetic and not for operational use.</p>
       </section>
 
@@ -129,52 +104,11 @@ import { Wordmark } from '../ui/wordmark';
     .drawing {
       align-self: center;
       width: min(100%, 640px);
-      height: auto;
-      fill: none;
-      stroke-linecap: round;
     }
-    .drawing .centre path {
-      stroke: #3b4855;
-      stroke-dasharray: 14 4 2 4;
-    }
-    .drawing .part {
-      stroke: #9fb0bf;
-      stroke-width: 1.2;
-    }
-    .drawing .callout circle {
-      fill: #8fb0f5;
-      stroke: none;
-    }
-    .drawing .callout path {
-      stroke: #8fb0f5;
-      stroke-width: 1.2;
-    }
-    .drawing text {
-      fill: var(--studio-ink);
-      stroke: none;
-      font-size: 13px;
-      font-weight: 500;
-    }
-    .drawing text.small {
-      fill: var(--studio-ink-2);
-      font-size: 11px;
-      font-weight: 400;
-    }
-    .drawing .gauge path {
-      stroke: #9fb0bf;
-      stroke-width: 1.2;
-    }
-    .drawing .gauge .track {
-      stroke: #3b4855;
-      stroke-width: 4;
-    }
-    .drawing .gauge .band {
-      stroke: #3f8a63;
-      stroke-width: 4;
-    }
-    .drawing .gauge .mark {
-      stroke: #e8edf0;
-      stroke-width: 2;
+    .tour {
+      justify-self: start;
+      color: #9db8f2;
+      font-size: 14px;
     }
     .legal {
       font-size: 12.5px;
@@ -228,20 +162,10 @@ export class SignIn {
   protected readonly busy = signal(false);
   protected readonly reveal = signal(false);
   protected readonly message = signal<string | null>(null);
-  protected readonly blades = Array.from({ length: 18 }, (_, i) => i * 20);
   protected readonly form = new FormGroup({
     username: new FormControl('', { nonNullable: true, validators: Validators.required }),
     password: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
-
-  /** A swept blade between hub and casing, as a single quadratic curve. */
-  protected blade(deg: number): string {
-    const p = (r: number, d: number) => {
-      const a = ((deg + d) * Math.PI) / 180;
-      return `${(150 + r * Math.cos(a)).toFixed(1)} ${(150 + r * Math.sin(a)).toFixed(1)}`;
-    };
-    return `M${p(30, 0)}Q${p(70, 14)} ${p(104, 8)}`;
-  }
 
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
