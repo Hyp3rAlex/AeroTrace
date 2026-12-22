@@ -91,6 +91,8 @@ drawer, palette).
 - A pager appears only when there is more than one page; otherwise the list states its count.
 - Matrix and Graph are two views of one page, *Requirements and evidence*, switched by a segmented control. Inside the
   graph, *Diagram* and *List of links* present the same relations.
+- The risk matrix is a table with named axes; a filled cell shows its count and level in words and opens the register
+  filtered to that cell by the server, with the same not-closed rule the overview counts with.
 - Figures are sentences with their total ("2 of 4 corrective actions are open") and lead to the records. No KPI cards.
 - The risk matrix is a real table. Its colours show the scale; the number and the level in words carry the meaning.
 - Every data area has loading, empty and error states, and *empty because of a filter* differs from *no records*.

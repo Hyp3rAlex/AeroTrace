@@ -6,7 +6,7 @@
 figures (pull request 29); slice 2, the Titanium design system, shell, sign-in, not-found, no-access and ended-session
 states (pull request 30); slice 3, the Asset Explorer with edge selection and a component tally (pull request 31). In
 review: slice 4, the workflow screens (status chips with server counts, the reviews inbox, the Matrix and Graph switch,
-a labelled risk matrix). The verified results below are still those of v0.3.0 until the v0.4.0 run.
+a labelled risk matrix whose cells open the risks they count). The verified results below are still those of v0.3.0 until the v0.4.0 run.
 
 ## Verified results
 Measured by GitHub Actions on `main`, commit `4f19ba5`
