@@ -75,8 +75,16 @@ test('a reviewer finds the waiting review, rejects it with a follow-up, and the 
   const entry = page.getByRole('list', { name: 'Reviews' }).getByRole('listitem');
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText('Waiting since today');
+  // the inbox keeps the list and shows the chain beside it; the decision is taken on the review page
   await entry.getByRole('link').click();
-  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(entry.getByRole('link')).toHaveAttribute('aria-current', 'true');
+  const preview = page.getByRole('complementary', { name: 'Review preview' });
+  await expect(preview.getByRole('heading', { name: title })).toBeVisible();
+  await expect(preview.getByRole('img', { name: /Measured 0.05 mm, outside limits/ })).toBeVisible();
+  await page.reload();
+  await expect(preview).toBeVisible(); // the selection is part of the address
+  await preview.getByRole('link', { name: 'Open review to decide' }).click();
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
   await expect(page.getByRole('img', { name: /Measured 0.05 mm, outside limits/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /Measured 0.012 mm/ })).toBeVisible();
 

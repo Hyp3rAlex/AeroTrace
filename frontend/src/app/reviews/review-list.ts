@@ -7,9 +7,9 @@ import { Page, ReviewSummary } from '../core/models';
 import { LoadError } from '../ui/load-error';
 import { SeverityMark } from '../ui/severity';
 import { Status } from '../ui/status';
+import { ReviewPreview } from './review-preview';
 
 const PAGE_SIZE = 25;
-const STATES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 
 /** Whole days since the submission, in words. */
 export function waitingText(submittedAt: string, now = Date.now()): string {
@@ -22,21 +22,27 @@ export function waitingText(submittedAt: string, now = Date.now()): string {
 @Component({
   selector: 'app-review-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LoadError, RouterLink, SeverityMark, Status],
+  imports: [DatePipe, LoadError, ReviewPreview, RouterLink, SeverityMark, Status],
   template: `
-    <div class="page">
-      <header>
-        <h1>Reviews</h1>
-        <p class="muted">An engineer submits evidence, and a reviewer who did not work on the finding decides.</p>
-      </header>
+    <div class="page" [class.open]="!!open()">
+      <div class="page-head">
+        <div>
+          <h1>Reviews</h1>
+          <p>An engineer submits evidence, and a reviewer who did not work on the finding decides.</p>
+        </div>
+      </div>
       <form class="filters" (submit)="$event.preventDefault()">
-        <div class="states" role="group" aria-label="Filter by state">
-          @for (s of states; track s) {
-            <button type="button" [attr.aria-pressed]="current() === s" (click)="go({ state: s === 'PENDING' ? null : s })">
-              {{ label[s].label }}
+        <div class="chips" role="group" aria-label="Filter by state">
+          @for (c of chips(); track c.value) {
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="current() === c.value"
+              (click)="go({ state: c.value === 'PENDING' ? null : c.value, open: null })"
+            >
+              {{ c.label }}<span class="count">{{ c.count ?? '' }}</span>
             </button>
           }
-          <button type="button" [attr.aria-pressed]="current() === 'ALL'" (click)="go({ state: 'ALL' })">All</button>
         </div>
         <input
           type="search"
@@ -52,39 +58,61 @@ export function waitingText(submittedAt: string, now = Date.now()): string {
         <app-load-error [error]="e" (retry)="reviews.reload()" />
       } @else if (shown(); as list) {
         @if (list.items.length) {
-          <ul class="list" aria-label="Reviews" [attr.aria-busy]="reviews.isLoading()">
-            @for (r of list.items; track r.ref) {
-              <li>
-                <a [routerLink]="['/reviews', r.ref]" class="main">
-                  <span class="ref">{{ r.ref }}</span><strong>{{ r.finding.title }}</strong>
-                </a>
-                <app-status [state]="label[r.outcome ?? 'PENDING']" />
-                <p class="muted">
-                  <span class="ref">{{ r.finding.ref }}</span> on {{ r.finding.component.name }}, {{ r.finding.asset.name }}
-                </p>
-                <app-severity [value]="r.finding.severity" />
-                <p class="when">
-                  @if (r.decidedAt) {
-                    Decided by {{ r.reviewer?.displayName }} on {{ r.decidedAt | date: 'd MMM y' }}
-                  } @else {
-                    {{ waiting(r.submittedAt) }}, submitted by {{ r.submittedBy.displayName }}
-                  }
-                </p>
-              </li>
+          <div class="split">
+            <div class="column">
+              <ul class="list" aria-label="Reviews" [attr.aria-busy]="reviews.isLoading()">
+                @for (r of list.items; track r.ref) {
+                  <li [class.selected]="r.ref === open()">
+                    <a
+                      [routerLink]="[]"
+                      [queryParams]="{ open: r.ref }"
+                      queryParamsHandling="merge"
+                      [attr.aria-current]="r.ref === open() ? 'true' : null"
+                      class="main"
+                    >
+                      <span class="ref">{{ r.ref }}</span><strong>{{ r.finding.title }}</strong>
+                    </a>
+                    <app-status [state]="label[r.outcome ?? 'PENDING']" />
+                    <p class="muted">
+                      <span class="ref">{{ r.finding.ref }}</span> on {{ r.finding.component.name }}, {{ r.finding.asset.name }}
+                    </p>
+                    <app-severity [value]="r.finding.severity" />
+                    <p class="when">
+                      @if (r.decidedAt) {
+                        Decided by {{ r.reviewer?.displayName }} on {{ r.decidedAt | date: 'd MMM y' }}
+                      } @else {
+                        {{ waiting(r.submittedAt) }}, submitted by {{ r.submittedBy.displayName }}
+                      }
+                    </p>
+                  </li>
+                }
+              </ul>
+              <footer>
+                @if (list.total > pageSize) {
+                  <button type="button" class="btn" [disabled]="list.page === 0" (click)="go({ page: '' + (list.page - 1) })">
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    [disabled]="(list.page + 1) * pageSize >= list.total"
+                    (click)="go({ page: '' + (list.page + 1) })"
+                  >
+                    Next
+                  </button>
+                }
+                <span class="muted">{{ list.total }} {{ list.total === 1 ? 'review' : 'reviews' }}</span>
+              </footer>
+            </div>
+            @if (open(); as ref) {
+              <aside aria-label="Review preview">
+                <button type="button" class="btn btn-quiet close" (click)="go({ open: null })">Close preview</button>
+                <app-review-preview [ref]="ref" />
+              </aside>
+            } @else {
+              <p class="hint muted">Select a review to see what was wrong, what was done and the evidence offered.</p>
             }
-          </ul>
-          <footer>
-            <button type="button" class="btn" [disabled]="list.page === 0" (click)="go({ page: '' + (list.page - 1) })">Previous</button>
-            <button
-              type="button"
-              class="btn"
-              [disabled]="(list.page + 1) * pageSize >= list.total"
-              (click)="go({ page: '' + (list.page + 1) })"
-            >
-              Next
-            </button>
-            <span class="muted">{{ list.total }} {{ list.total === 1 ? 'review' : 'reviews' }}</span>
-          </footer>
+          </div>
         } @else {
           <p class="notice">
             {{
@@ -103,7 +131,7 @@ export function waitingText(submittedAt: string, now = Date.now()): string {
   `,
   styles: `
     .page {
-      max-width: 980px;
+      max-width: 1360px;
       margin: 0 auto;
       padding: 28px 20px 48px;
       display: grid;
@@ -112,32 +140,59 @@ export function waitingText(submittedAt: string, now = Date.now()): string {
     .filters {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 12px;
     }
     .filters .input {
       flex: 1 1 260px;
     }
-    .states {
-      display: flex;
-      flex-wrap: wrap;
-      border: 1px solid var(--line-strong);
-      border-radius: 4px;
-      background: var(--surface);
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 20px;
+      align-items: start;
     }
-    .states button {
-      min-height: 34px;
-      padding: 0 12px;
-      font-weight: 500;
-      color: var(--ink-2);
+    .column {
+      display: grid;
+      gap: 12px;
     }
-    .states button[aria-pressed='true'] {
-      color: var(--aero-deep);
+    aside {
+      display: grid;
+      gap: 6px;
+      position: sticky;
+      top: 16px;
+    }
+    .close {
+      justify-self: end;
+    }
+    .hint {
+      padding: 16px;
+      border: 1px dashed var(--line);
+      border-radius: var(--r-panel);
+      font-size: 13px;
+    }
+    li.selected {
       background: var(--aero-tint);
-      box-shadow: inset 0 -2px 0 var(--aero);
+      box-shadow: inset 3px 0 0 var(--aero);
+    }
+    @media (max-width: 1100px) {
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      /* on narrow screens the selected review comes first */
+      aside {
+        order: -1;
+        position: static;
+      }
+      .hint {
+        display: none;
+      }
     }
     .list {
       background: var(--surface);
       border: 1px solid var(--line);
+      border-radius: var(--r-panel);
+      overflow: hidden;
     }
     li {
       position: relative;
@@ -195,8 +250,8 @@ export class ReviewList {
   readonly q = input<string>();
   readonly state = input<string>();
   readonly page = input<string>();
+  readonly open = input<string>();
   private readonly router = inject(Router);
-  protected readonly states = STATES;
   protected readonly label = REVIEW_STATE;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly waiting = waitingText;
@@ -208,6 +263,23 @@ export class ReviewList {
     if (q) params['q'] = q;
     return { url: '/api/reviews', params };
   });
+  /** Each count is the total the server reports for that state within the search; nothing is counted here. */
+  private readonly totals = (['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((value) => ({
+    value,
+    page: httpResource<Page<ReviewSummary>>(() => {
+      const params: Record<string, string | number> = { size: 1 };
+      if (value !== 'ALL') params['state'] = value;
+      if (this.q()) params['q'] = this.q()!;
+      return { url: '/api/reviews', params };
+    }),
+  }));
+  protected readonly chips = computed(() =>
+    this.totals.map((t) => ({
+      value: t.value as string,
+      label: t.value === 'ALL' ? 'All' : this.label[t.value].label,
+      count: t.page.hasValue() ? t.page.value().total : null,
+    })),
+  );
   protected readonly shown = linkedSignal<Page<ReviewSummary> | undefined, Page<ReviewSummary> | undefined>({
     source: () => (this.reviews.hasValue() ? this.reviews.value() : undefined),
     computation: (next, previous) => next ?? previous?.value,
