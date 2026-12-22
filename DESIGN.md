@@ -1,61 +1,105 @@
 # AeroTrace design system
 
-Direction: **Titanium Precision** for the workspace, **Aerospace Studio** for the 3D stage. Tokens live in
-`frontend/src/styles.css`; this file explains how to use them.
+Direction: **Titanium Precision** for the working application, **Aerospace Studio** for the 3D stage and the product
+tour. Tokens live in `frontend/src/styles.css`; shared classes are in the same file under `@layer components`. This file
+explains how to use them. Motion recipes are in `docs/MOTION.md`; the decisions behind the Phase 3 redesign are in
+`docs/PHASE_3_DESIGN_RESEARCH.md`.
 
 ## Idea
 An engineering drawing and a measuring bench, not a dashboard. The asset is the centre of the screen. Two elements carry
-the identity, everything else stays quiet:
+the identity; everything else stays quiet:
 1. **Leader line**: the selected part is tied to its reference by a drawing-style callout.
 2. **Tolerance gauge**: a measured value is always shown against its limits, never as a bare number.
 
 ## Colour
-| Token | Light value | Use |
-|---|---|---|
-| `--canvas` | `#e6e9ea` titanium | page background |
-| `--surface` / `--sunken` | `#fbfcfc` / `#f0f2f3` | panels / inset areas |
-| `--ink` / `--ink-2` | `#1c2327` / `#515d64` | text / secondary text |
-| `--line` | `#d0d6d9` | hairlines |
-| `--aero` | `#1a4fb4` | actions, selection, focus. Nothing else. |
-| `--studio` | `#171c20` | 3D stage only |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--canvas` | `#f4f5f6` | `#11161b` | page background |
+| `--surface` | `#ffffff` | `#182027` | panels, top bar, dialogs |
+| `--sunken` | `#f0f2f4` | `#141a20` | inset areas, segmented control track |
+| `--ink` / `--ink-2` / `--ink-3` | `#16202a` / `#52616d` / `#637181` | `#e6ebee` / `#a8b5bf` / `#93a0ab` | text / secondary / muted (hints, group labels) |
+| `--line` / `--line-strong` | `#dce2e7` / `#7d8994` | `#2b353f` / `#6f7c88` | hairlines / control borders |
+| `--aero` | `#285ac7` | `#8fb0f5` | actions, selection, focus. Nothing else. |
+| `--aero-tint` / `--aero-line` | `#e9effc` / `#b8c9f0` | `#1e2b45` / `#3d5488` | selected backgrounds and their edges |
+| `--studio` / `-2` / `-3` | `#10161b` / `#171f27` / `#242e37` | same | 3D stage and tour only, identical in both themes |
 
-The dark theme (`data-theme="dark"`) gives the same roles other values; light is the default. Never write a colour outside
-the tokens, except on the 3D stage, which looks the same in both themes.
+Light is the default; the choice is stored in the browser. Never write a colour outside the tokens, except on the 3D
+stage and the sign-in drawing, which look the same in both themes.
 
-Status colours always appear with a text label and an icon: `--bad` red (open finding), `--warn` amber (deviation),
-`--info` blue-violet (in verification), `--idle` grey (inspection due), `--ok` green (conforming).
+### Status
+Status colours always appear with a text label and an icon. Each has a `-tint` for quiet backgrounds.
+
+| Token | Meaning |
+|---|---|
+| `--bad` | open finding, failed result, rejected, failed test or run |
+| `--warn` | deviation, in progress, due soon, overdue |
+| `--info` | waiting for review or verification |
+| `--idle` | inspection due, not run, not recorded, unknown |
+| `--ok` | conforming, passed, approved |
+
+Severity is not a status: it is shown as filled bars plus the word, in text colour. A physical inspection result and a
+software test result use the same words (Passed, Failed) but are never mixed in one count.
 
 ## Type
-Geist Variable for everything; IBM Plex Mono only for record identifiers and measured values.
-Scale: 12, 13, 14 (base), 16, 20, 28 px. Sentence case. No uppercase labels, no label above a heading.
+Geist Variable for everything; IBM Plex Mono only for record identifiers, commits, measured values and code. Tables and
+`.num` use tabular figures. Scale: 12, 13, 14 (base), 17 (section), 24 (page title) px; the tour headline uses
+`clamp()` from 34 to 88 px. Sentence case. No uppercase labels, no tracked-out eyebrows, no label above a heading.
 
-## Layout
-Top bar 52 px. Workspace: 280 px registry, flexible stage, 400 px inspector. Below 1100 px the inspector moves under
-the stage; below 760 px everything stacks and the stage is 46 vh high. Spacing in steps of 4 px.
-Radius: 4 px for controls, 8 px for dialogs, 0 for panes, which meet at hairlines.
+## Shape and spacing
+Spacing in steps of 4 px (4, 8, 12, 16, 20, 24, 32, 40, 48, 64). Radius `--r-ctl` 6 px for controls, `--r-panel` 10 px
+for panels and dialogs, 999 px only for filter chips and the demo-data label. Panes of the workspace meet at hairlines
+and have no radius. Shadows: `--shadow-1` for a resting panel, `--shadow-2` only for something that floats (popover,
+drawer, palette).
+
+## Shell
+- Top bar 52 px: menu button (below 1240 px), mark, **Demo data** label, main menu, search, theme, user and sign-out.
+- The main menu is grouped by the kind of work: *Work* (Assets, Findings, Reviews), *Evidence* (Traceability, Timeline,
+  Verification), *Management* (Planning) and, for reviewers and administrators, *Administration* (Audit log). Groups
+  are separated by a hairline in the bar and headed in the drawer.
+- From 1240 px every item is in the bar (measured need about 1220 px for the longest menu, the administrator's); it is
+  tested at 14 widths from 320 to 1920 px. Below that
+  the menu is a modal drawer (native `<dialog>`): focus stays inside, Escape closes, focus returns to the menu button,
+  choosing a page closes it.
+- The demo-data label is visible at every width. It opens the full statement in a popover (click or keyboard, never
+  hover only).
+- Unknown addresses show *Page not found* inside the shell. A page the role may not open says *No access* and why,
+  without a retry button. Other load failures offer *Try again*.
 
 ## Components
-- Buttons: one `btn-primary` per area; `btn` for the rest; `btn-quiet` inside dense rows. Minimum height 34 px, 40 px on touch.
+- Buttons: one `btn-primary` per area; `btn` for the rest; `btn-quiet` inside dense rows; `btn-icon` for icon-only
+  buttons, which always have an accessible name. Minimum height 34 px, 40 px on touch. Pressing moves the button down
+  1 px with `transform`, so nothing next to it moves. A running action sets `aria-busy`, keeps its size and changes its
+  label ("Signing in").
+- `.panel`: a bordered surface. Use it for real groups of content, not to box every element.
+- `.page-head`: title, one line of context, actions on the right.
+- `.chips` / `.chip`: filter toggles with `aria-pressed` and a count. They change the list, they are never decoration.
+- `.segmented`: a choice between real views (Matrix and Graph) or modes; the current one has `aria-current` or
+  `aria-pressed`.
+- `.tag`: a neutral label such as a category. Never a status.
 - A blocked step stays visible, is disabled, and shows the server's reason next to it.
-- Forms: label above field, error below field in words, server errors at the top of the dialog.
+- Forms: label above the field, error below the field in words, server errors at the top of the dialog; typed values
+  survive a failed save. Passwords can be shown with a real toggle (`aria-pressed`).
 - Dialogs: Angular CDK, focus is trapped and returns to the trigger, Escape closes.
-- Severity is shown as filled bars plus the word, in text colour, because it is not a status.
 - `Ctrl K` opens the search across records and pages.
 - Tables become stacked rows below 760 px.
-- A register (reviews, work packages, risks, decisions) is a list of rows. The selected record opens beside it, or above it
-  on small screens, and the selection is part of the address.
+- A register (reviews, work packages, risks, decisions) is a list of rows. The selected record opens beside it, or
+  above it on small screens, and the selection is part of the address.
 - Figures are sentences with their total ("2 of 4 corrective actions are open") and lead to the records. No KPI cards.
 - The risk matrix is a real table. Its colours show the scale; the number and the level in words carry the meaning.
-- Every data area has loading, empty and error states.
+- Every data area has loading, empty and error states, and *empty because of a filter* differs from *no records*.
 - Icons: Lucide, 16 px, always next to text or with an accessible name.
 
 ## Paper
-The review packet is always light, A4, black on white, without navigation. Each page carries the finding reference and the
-page number. It states when and by whom it was created, which version of the record it shows, and that it is not signed.
+The review packet is always light, A4, black on white, without navigation. Each page carries the finding reference and
+the page number. It states when and by whom it was created, which version of the record it shows, and that it is not
+signed.
 
 ## Motion
-150 to 250 ms with `--ease`. Only where it shows a change: selection, dialog, isolation. The exploded view takes 900 ms
-(GSAP). With `prefers-reduced-motion` all durations are 0. Nothing moves by itself.
+Named tokens: `--ease-out` (0.2, 0.8, 0.2, 1) for anything that enters or answers an action, `--ease-in` for exits,
+`--ease-camera` for the 3D camera. Durations: `--t-press` 110 ms, `--t-hover` 160 ms, `--t-list` 200 ms, `--t-panel`
+260 ms; camera moves 300 to 750 ms, the exploded view 900 ms (GSAP). Motion only shows a change the person caused, or
+on the tour, a chapter they scrolled to. With `prefers-reduced-motion` all durations are 0 and the tour is static.
+Nothing in the working application moves by itself. Recipes: `docs/MOTION.md`.
 
 ## 3D
 - Mesh group name equals `asset_component.mesh_key`.
@@ -64,5 +108,6 @@ page number. It states when and by whom it was created, which version of the rec
 - All camera movement goes through `camera-rig.ts`. The person's own movement always stops an animation.
 - Lighting is a generated photo studio (`studio.ts`). Soft shadows are dropped on slow or software-only graphics.
 - Pressed toolbar buttons are light, so the state does not depend on hue. Status colours always come with the legend.
-- Shortcuts work only while the 3D view has the focus. Where the page scrolls, the wheel scrolls it; Ctrl and wheel zooms.
+- Shortcuts work only while the 3D view has the focus. Where the page scrolls, the wheel scrolls it; Ctrl and wheel
+  zooms.
 - If WebGL is missing or the context is lost, the stage explains it and the list keeps working.
