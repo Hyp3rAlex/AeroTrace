@@ -35,6 +35,8 @@ test('slider, viewpoints and reset move the model and keep the selection', async
   await page.getByRole('button', { name: 'Side', exact: true }).click();
   const width = async () => (await at(nozzle)).x - (await at(spinner)).x;
   await expect.poll(width).toBeGreaterThan(200);
+  // measure only once the view has settled: the stage may still be resizing while the inspector loads
+  await atRest(nozzle);
   const assembled = await width();
 
   // the slider works with the keyboard and stops anywhere
