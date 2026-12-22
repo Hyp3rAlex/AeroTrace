@@ -53,6 +53,9 @@ const SLOW_FRAME_MS = 90;
  * Interactive 3D stage. It never invents state: parts, names and statuses come from the API through `components`.
  * Frames are drawn on demand only.
  */
+/** Performance mark set once, when the first frame of the 3D view is submitted. */
+export const FIRST_FRAME_MARK = 'aerotrace:explorer-first-frame';
+
 @Component({
   selector: 'app-asset-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,6 +115,7 @@ export class AssetViewer {
   });
 
   private renderer?: WebGLRenderer;
+  private firstFrame = false;
   private studio?: Studio;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(32, 1, 0.1, 120);
@@ -447,6 +451,11 @@ export class AssetViewer {
       this.lastFrame = now;
       this.controls?.update();
       this.renderer?.render(this.scene, this.camera);
+      // measurable in DevTools and lab runs: when the first frame was submitted
+      if (!this.firstFrame) {
+        this.firstFrame = true;
+        performance.mark(FIRST_FRAME_MARK);
+      }
       this.placePins();
       this.placeAxes();
       clearTimeout(this.settle);
