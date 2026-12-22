@@ -63,8 +63,6 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 - Evidence files are checked for form and consistency, not signed. Trust rests on the administrator who imports them.
 - Demo dates are relative to the day the database was first seeded.
 - Planning scores are a planning aid for synthetic data, not a safety assessment.
-- At 200 % zoom in a short window (640 by 400 CSS pixels), the 3D view's part label can slide under the view buttons.
-  The same part, reference and status are in the panel below the view.
 - WebKit was not tested: this machine lacks its system libraries, and installing them needs administrator rights.
 - On a throttled laptop profile the Asset Explorer's largest paint comes at 2.7 s (cold) and 5.1 s (warm), above the
   2.5 s target: building the 3D scene holds the main thread while the inspector's text waits. Lab values only, see

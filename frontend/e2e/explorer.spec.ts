@@ -169,3 +169,17 @@ test('leaving a 3D view releases its graphics context', async ({ page }) => {
   expect([final.made, final.made - final.lost]).toEqual([7, 1]);
   expect(problems).toEqual([]);
 });
+
+test('in a laptop window the part label stays clear of the view buttons', async ({ page }) => {
+  // at 1280 by 720 the stage is narrow enough that the view buttons move below the title
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page, 'engineer', '/assets/AT-0042?component=CMP-0002');
+  const label = page.locator('app-asset-viewer .callout');
+  await expect(label).toContainText('Fan rotor');
+  const bar = await page.locator('app-asset-viewer .top').boundingBox();
+  const box = await label.boundingBox();
+  expect(bar && box).toBeTruthy();
+  const overlaps =
+    box!.x < bar!.x + bar!.width && bar!.x < box!.x + box!.width && box!.y < bar!.y + bar!.height && bar!.y < box!.y + box!.height;
+  expect(overlaps).toBe(false);
+});
