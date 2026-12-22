@@ -75,39 +75,6 @@
       </ol>
     </section>
 
-    @if (lineage(); as l) {
-      <section aria-labelledby="lineage">
-        <h3 id="lineage">Runs on {{ run.branch }}</h3>
-        <p class="muted note">
-          Every imported run of this branch, oldest first.
-          @if (run.branch !== 'main') {
-            Runs on another branch than main do not describe the main line.
-          }
-          @if (l.total > l.runs.length) {
-            Showing the {{ l.runs.length }} newest of {{ l.total }}.
-          }
-        </p>
-        <ol class="pipeline">
-          @for (r of l.runs; track r.ref; let i = $index) {
-            <li [class]="runStatus[r.status].tone" [style.--i]="i">
-              <a [routerLink]="['/verification', r.ref]" [attr.aria-current]="r.ref === run.ref ? 'page' : null"
-                ><strong>{{ r.ref }}</strong></a
-              >
-              <app-status [state]="runStatus[r.status]" />
-              <span class="muted"
-                ><span class="ref">{{ r.commitSha.slice(0, 7) }}</span
-                >, {{ r.executedAt | date: 'd MMM, HH:mm' }}</span
-              >
-              <span class="muted">{{ r.counts.total }} tests, {{ r.counts.failed + r.counts.errors }} failed</span>
-            </li>
-          }
-        </ol>
-        @if (l.before; as b) {
-          <button type="button" class="btn start" (click)="compareWith(b)">Compare with {{ b }}, the run before</button>
-        }
-      </section>
-    }
-
     <div class="pair">
       <section aria-labelledby="results">
         <h3 id="results">Results by test type</h3>
@@ -224,6 +191,39 @@
         </footer>
       }
     </section>
+
+    @if (lineage(); as l) {
+      <section aria-labelledby="lineage">
+        <h3 id="lineage">Runs on {{ run.branch }}</h3>
+        <p class="muted note">
+          Every imported run of this branch, oldest first.
+          @if (run.branch !== 'main') {
+            Runs on another branch than main do not describe the main line.
+          }
+          @if (l.total > l.runs.length) {
+            Showing the {{ l.runs.length }} newest of {{ l.total }}.
+          }
+        </p>
+        <ol class="pipeline">
+          @for (r of l.runs; track r.ref; let i = $index) {
+            <li [class]="runStatus[r.status].tone" [style.--i]="i">
+              <a [routerLink]="['/verification', r.ref]" [attr.aria-current]="r.ref === run.ref ? 'page' : null"
+                ><strong>{{ r.ref }}</strong></a
+              >
+              <app-status [state]="runStatus[r.status]" />
+              <span class="muted"
+                ><span class="ref">{{ r.commitSha.slice(0, 7) }}</span
+                >, {{ r.executedAt | date: 'd MMM, HH:mm' }}</span
+              >
+              <span class="muted">{{ r.counts.total }} tests, {{ r.counts.failed + r.counts.errors }} failed</span>
+            </li>
+          }
+        </ol>
+        @if (l.before; as b) {
+          <button type="button" class="btn start" (click)="compareWith(b)">Compare with {{ b }}, the run before</button>
+        }
+      </section>
+    }
 
     @if (others().length) {
       <section aria-labelledby="compare">
