@@ -1,5 +1,11 @@
 # Status
 
+**Phase 3.1 in progress (2026-12-22), first checkpoint waiting for the owner.** The branch `design/phase-3-1-concepts` is
+not merged. It holds three visual concepts on real API data, a new render-on-demand 3D engine with the reveal,
+exploded and point-cloud prototypes, and measured motion performance in native Edge on the owner's laptop. Overview,
+recommendation and the decisions needed: [phase3_1/README.md](phase3_1/README.md). The running application on `main` is
+unchanged.
+
 **Checkpoint:** v0.4.0, Aerospace Studio, 2026-12-22, a private tag made by hand after a green run. The repository is
 private; nothing is deployed.
 

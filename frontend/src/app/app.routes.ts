@@ -16,6 +16,21 @@ export const routes: Routes = [
     title: 'Motion lab | AeroTrace',
     loadComponent: () => import('./lab/motion-lab').then((m) => m.MotionLab),
   },
+  {
+    path: 'lab/concepts/a/:screen',
+    title: 'Concept A | AeroTrace',
+    loadComponent: () => import('./lab/concepts/concept-a').then((m) => m.ConceptA),
+  },
+  {
+    path: 'lab/concepts/b/:screen',
+    title: 'Concept B | AeroTrace',
+    loadComponent: () => import('./lab/concepts/concept-b').then((m) => m.ConceptB),
+  },
+  {
+    path: 'lab/concepts/c/:screen',
+    title: 'Concept C | AeroTrace',
+    loadComponent: () => import('./lab/concepts/concept-c').then((m) => m.ConceptC),
+  },
   { path: 'lab/bench', title: 'Motion bench | AeroTrace', loadComponent: () => import('./lab/bench').then((m) => m.Bench) },
   {
     // outside the shell: the page is made for paper; before the shell, whose last child takes every other address

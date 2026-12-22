@@ -182,7 +182,7 @@ void main() {
     }
     reveal = 1.0 - smoothstep(scan - band, scan + band, along);
     float contour = exp(-pow((along - scan) / (band * 0.35), 2.0));
-    front = accent * contour * (depth < 1.0 ? 1.4 : 0.25);
+    front = accent * contour * (depth < 1.0 ? 1.4 : 0.08 * paperMix);
   }
   vec3 color = mix(drawn, rendered, reveal) + front;
   color += (hash(px + fract(time)) - 0.5) / 255.0;

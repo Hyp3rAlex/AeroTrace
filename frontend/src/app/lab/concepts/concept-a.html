@@ -1,0 +1,322 @@
+<div class="a" [class.dark]="dark()" [attr.data-screen]="screen()">
+  @if (screen() !== 'sign-in') {
+    <header class="mast">
+      <a class="mark" href="/lab/concepts/a/dashboard" (click)="go('dashboard', $event)">AeroTrace</a>
+      <nav aria-label="Concept A screens">
+        @for (s of screens.slice(1); track s.id) {
+          <a [href]="'/lab/concepts/a/' + s.id" [attr.aria-current]="screen() === s.id ? 'page' : null" (click)="go(s.id, $event)">{{
+            s.label
+          }}</a>
+        }
+      </nav>
+      <div class="who">
+        @if (data.user(); as u) {
+          <span>{{ u.displayName }}</span>
+        }
+        <button type="button" class="tone" (click)="setTone(!dark())" [attr.aria-pressed]="dark()">
+          {{ dark() ? 'Light' : 'Dark' }} tone
+        </button>
+      </div>
+    </header>
+  }
+
+  @if (screen() !== 'verification') {
+    <app-model-stage
+      #stage
+      class="stage"
+      [palette]="palette()"
+      [ink]="ink()"
+      [rig]="rig()"
+      [mode]="screen() === 'sign-in' ? (finePointer ? 'lens' : swept() ? 'metal' : 'scan') : 'metal'"
+      [scan]="screen() === 'sign-in' && !finePointer ? sweep() : null"
+      [lens]="screen() === 'sign-in' && finePointer"
+      [labels]="screen() === 'sign-in' && !narrow() ? stations : {}"
+      [title]="['AT-0042', 'Turbofan display assembly', 'Illustrative synthetic model, not to scale']"
+      [focus]="screen() === 'explorer' ? focusKey() : null"
+      [exploded]="screen() === 'explorer' && exploded()"
+      [pickable]="screen() === 'explorer'"
+      [tint]="tint()"
+      (hovered)="hovered.set($event)"
+      (picked)="select($event)"
+      (moved)="place(stage)"
+    />
+  }
+
+  @switch (screen()) {
+    @case ('sign-in') {
+      <main class="signin">
+        <section class="pitch">
+          <p class="brand">AeroTrace</p>
+          <h1>Every part, every check, one record.</h1>
+          <p class="lede">Move the pointer over the assembly to see the drawing behind it.</p>
+        </section>
+        <form class="card" #f (submit)="signIn(f, $event)" novalidate>
+          <h2>Sign in</h2>
+          <label>User name <input name="username" autocomplete="username" required /></label>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+          @if (signInError(); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+          <button type="submit" [disabled]="signingIn()">{{ signingIn() ? 'Signing in' : 'Sign in' }}</button>
+          <p class="fine">Demonstrator with synthetic civil data. Demo users are listed in the README.</p>
+        </form>
+      </main>
+    }
+
+    @case ('dashboard') {
+      <main class="dash">
+        @if (data.asset(); as asset) {
+          <section class="hero">
+            <p class="kicker">{{ asset.ref }} {{ asset.name }}</p>
+            <h1>
+              <span class="big">{{ attention().length }}</span> of {{ components().length }} components
+              {{ plural(attention().length, 'needs', 'need') }} attention
+            </h1>
+            <ul class="states">
+              @for (s of statusCounts(); track s.status) {
+                <li [attr.data-tone]="s.tone"><i aria-hidden="true"></i>{{ s.count }} {{ s.label }}</li>
+              }
+            </ul>
+            <button type="button" class="primary" (click)="go('explorer')">Open the assembly</button>
+          </section>
+        }
+        @if (data.overview(); as o) {
+          <section class="figures" aria-label="Open work">
+            <div>
+              <span class="n">{{ o.counts.findingsActive }}</span>
+              {{ plural(o.counts.findingsActive, 'active finding', 'active findings') }}
+            </div>
+            <div>
+              <span class="n">{{ o.counts.reviewsPending }}</span>
+              {{ plural(o.counts.reviewsPending, 'review waiting', 'reviews waiting') }}
+            </div>
+            <div>
+              <span class="n">{{ o.counts.actionsOpen }}</span> {{ plural(o.counts.actionsOpen, 'open action', 'open actions') }}
+            </div>
+            <div>
+              <span class="n">{{ o.counts.risksHigh }}</span> {{ plural(o.counts.risksHigh, 'high risk', 'high risks') }}
+            </div>
+          </section>
+          <section class="ledger">
+            <article>
+              <h2>Due next</h2>
+              <ol class="due">
+                @for (d of o.due.slice(0, 5); track d.ref) {
+                  <li>
+                    <span class="when" [class.late]="d.overdue">{{ relative(d.dueDate) }}</span>
+                    <span class="what"
+                      ><span class="ref">{{ d.ref }}</span> {{ d.title }}</span
+                    >
+                    <span class="who">{{ labels.DUE_TYPE[d.type] }}, {{ d.owner }}</span>
+                  </li>
+                }
+              </ol>
+            </article>
+            <article>
+              <h2>Requirement evidence</h2>
+              <div class="bar" role="img" [attr.aria-label]="'Evidence of ' + evidenceTotal() + ' requirements'">
+                @for (r of evidenceRows(); track r.key) {
+                  <span [attr.data-tone]="r.tone" [style.flex-grow]="r.count"></span>
+                }
+              </div>
+              <ul class="legend">
+                @for (r of evidenceRows(); track r.key) {
+                  <li [attr.data-tone]="r.tone">
+                    <i aria-hidden="true"></i><b>{{ r.count }}</b> {{ r.label }}
+                  </li>
+                }
+              </ul>
+            </article>
+            @if (latest(); as run) {
+              <article>
+                <h2>Latest verification</h2>
+                <p class="run">
+                  <span class="ref">{{ run.ref }}</span>
+                  <span class="pill" [attr.data-tone]="labels.RUN_STATUS[run.status].tone">{{ labels.RUN_STATUS[run.status].label }}</span>
+                </p>
+                <dl class="facts">
+                  <div>
+                    <dt>Tests</dt>
+                    <dd>{{ run.counts.passed }} of {{ run.counts.total }} passed</dd>
+                  </div>
+                  <div>
+                    <dt>Line coverage</dt>
+                    <dd>{{ pct(lineCoverage()) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Branch coverage</dt>
+                    <dd>{{ pct(branchCoverage()) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Commit</dt>
+                    <dd class="mono">{{ run.commitSha.slice(0, 7) }} on {{ run.branch }}</dd>
+                  </div>
+                </dl>
+                <a href="/lab/concepts/a/verification" (click)="go('verification', $event)">Open the run</a>
+              </article>
+            }
+          </section>
+          <section class="activity">
+            <h2>Recent activity</h2>
+            <ul>
+              @for (e of data.timeline().slice(0, 6); track e.id) {
+                <li>
+                  <span class="t">{{ relative(e.at) }}</span> {{ e.summary }} <span class="by">{{ e.actorName ?? 'System' }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </main>
+    }
+
+    @case ('explorer') {
+      <main class="explorer">
+        <div class="tools">
+          <button type="button" (click)="exploded.set(!exploded())" [attr.aria-pressed]="exploded()">
+            {{ exploded() ? 'Assemble the parts' : 'Separate the parts' }}
+          </button>
+          <span class="hint">Point at a part or a row to bring it forward.</span>
+        </div>
+        <div class="tags" aria-hidden="true">
+          <svg class="leaders">
+            @for (t of tags(); track t.c.ref) {
+              <line [attr.x1]="t.x" [attr.y1]="t.y" [attr.x2]="t.lx" [attr.y2]="t.ly" [class.lit]="focusKey() === t.c.meshKey" />
+              <circle [attr.cx]="t.x" [attr.cy]="t.y" r="4" />
+            }
+          </svg>
+          @for (t of tags(); track t.c.ref) {
+            <span
+              class="tag"
+              [attr.data-tone]="t.tone"
+              [style.left.px]="t.lx"
+              [style.top.px]="t.ly"
+              [class.lit]="focusKey() === t.c.meshKey"
+            >
+              {{ t.c.name }}: {{ t.label }}
+            </span>
+          }
+        </div>
+        <aside class="parts">
+          @if (data.asset(); as asset) {
+            <header>
+              <p class="kicker">{{ asset.ref }}, serial {{ asset.serialNumber }}</p>
+              <h1>{{ asset.name }}</h1>
+              <p class="where">{{ asset.location }}</p>
+            </header>
+          }
+          <ol class="rows">
+            @for (c of byStation(); track c.ref; let i = $index) {
+              <li>
+                <button
+                  type="button"
+                  (pointerenter)="hovered.set(c.meshKey)"
+                  (pointerleave)="hovered.set(null)"
+                  (focus)="hovered.set(c.meshKey)"
+                  (blur)="hovered.set(null)"
+                  (click)="select(c.meshKey)"
+                  [attr.aria-pressed]="selected() === c.meshKey"
+                  [class.lit]="focusKey() === c.meshKey"
+                >
+                  <span class="st">Station {{ i + 1 }}</span>
+                  <span class="nm">{{ c.name }}</span>
+                  <span class="pill" [attr.data-tone]="status(c).tone">{{ status(c).label }}</span>
+                </button>
+                @if (selected() === c.meshKey) {
+                  <div class="detail" [style.view-transition-name]="'detail'">
+                    <p>
+                      <span class="ref">{{ c.ref }}</span>, {{ c.activeFindings }} active
+                      {{ c.activeFindings === 1 ? 'finding' : 'findings' }}
+                    </p>
+                    @for (f of findingsOf(c); track f.ref) {
+                      <p class="finding">
+                        <span class="ref">{{ f.ref }}</span> {{ f.title }}
+                        <span class="sub"
+                          >{{ labels.SEVERITY[f.severity] }}, {{ labels.FINDING_STATUS[f.status].label }}, due
+                          {{ relative(f.dueDate) }}</span
+                        >
+                      </p>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ol>
+        </aside>
+      </main>
+    }
+
+    @case ('verification') {
+      <main class="verify">
+        @if (data.run(); as d) {
+          <section class="sheet">
+            <p class="kicker">{{ labels.RUN_STATUS[d.run.status].label }} on {{ shortDate(d.run.executedAt) }}, {{ d.run.environment }}</p>
+            <h1>
+              {{ d.run.ref }}
+              <span class="pill" [attr.data-tone]="labels.RUN_STATUS[d.run.status].tone">{{ labels.RUN_STATUS[d.run.status].label }}</span>
+            </h1>
+            <p class="commit mono">
+              {{ d.run.commitSha.slice(0, 12) }} on {{ d.run.branch
+              }}{{ d.run.workingTreeClean ? ', clean working tree' : ', local changes' }}
+            </p>
+            <ol class="track" aria-label="Pipeline stages">
+              @for (s of d.stages; track s.stage) {
+                <li [attr.data-tone]="labels.STAGE_STATUS[s.status].tone">
+                  <span class="name">{{ labels.STAGE[s.stage] }}</span>
+                  <span class="state">{{ labels.STAGE_STATUS[s.status].label }}{{ s.detail ? ', ' + s.detail : '' }}</span>
+                </li>
+              }
+            </ol>
+            <div class="measures">
+              <div class="m">
+                <span class="n">{{ d.run.counts.passed }}</span>
+                <span>of {{ d.run.counts.total }} tests passed, {{ d.run.counts.failed }} failed, {{ d.run.counts.skipped }} skipped</span>
+              </div>
+              @for (c of d.run.coverage; track c.metric) {
+                <div class="m">
+                  <span class="n">{{ pct(c) }}</span>
+                  <span
+                    >{{ c.metric === 'LINE' ? 'line' : 'branch' }} coverage, {{ c.covered }} of {{ c.total }}; gate
+                    {{ ((c.minimum ?? 0) * 100).toFixed(0) }} %</span
+                  >
+                  <span class="gauge" aria-hidden="true"
+                    ><i [style.width.%]="(c.covered / c.total) * 100"></i><b [style.left.%]="(c.minimum ?? 0) * 100"></b
+                  ></span>
+                </div>
+              }
+            </div>
+          </section>
+          <section class="history">
+            <h2>Recorded runs</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Run</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Commit</th>
+                  <th scope="col">Tests</th>
+                  <th scope="col">Executed</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of data.runs(); track r.ref) {
+                  <tr>
+                    <th scope="row" class="mono">{{ r.ref }}</th>
+                    <td>
+                      <span class="pill" [attr.data-tone]="labels.RUN_STATUS[r.status].tone">{{ labels.RUN_STATUS[r.status].label }}</span>
+                    </td>
+                    <td>{{ r.source === 'GITHUB_ACTIONS' ? 'GitHub Actions' : 'Local run' }}</td>
+                    <td class="mono">{{ r.commitSha.slice(0, 7) }}</td>
+                    <td class="num">{{ r.counts.passed }} / {{ r.counts.total }}</td>
+                    <td>{{ shortDate(r.executedAt) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      </main>
+    }
+  }
+</div>

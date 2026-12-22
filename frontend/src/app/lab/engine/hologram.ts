@@ -28,17 +28,22 @@ vec3 drift(vec3 p, float t) {
   return vec3(sin(p.y * 1.7 + t * 0.9 + seed * 6.0), sin(p.z * 1.3 + t * 0.7), cos(p.x * 1.1 + t * 0.8 + seed * 4.0));
 }
 void main() {
-  // each point arrives at its own time; the first points settle while the last are still in flight
-  float t = clamp((progress * 1.55) - seed * 0.55, 0.0, 1.0);
+  // the model is built like its geometry: every point starts on the side profile and is revolved into place,
+  // front modules first; both halves sweep down from the top and meet underneath
+  float station = clamp((position.x + 2.7) / 5.8, 0.0, 1.0);
+  float t = clamp(progress * 1.5 - station * 0.38 - seed * 0.12, 0.0, 1.0);
   float e = t * t * (3.0 - 2.0 * t);
-  vec3 p = mix(scatter, position, e) + drift(position, time) * (1.0 - e) * 0.35;
+  float angle = scatter.z * e;
+  vec3 p = vec3(position.x, scatter.y * cos(angle), scatter.y * sin(angle));
+  p += drift(position, time) * (1.0 - e) * 0.025;
   vec4 view = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
   // behind the scan plane the metal takes over and the points go out
   float behind = smoothstep(scan - 0.05, scan + 0.25, position.x);
-  vHot = exp(-pow((position.x - scan) / 0.12, 2.0)) * e;
-  vAlpha = mix(0.18, 0.95, e) * behind;
-  gl_PointSize = size * ratio * mix(0.6, 1.0, e) * (9.0 / -view.z) * (1.0 + vHot);
+  float sweeping = e * (1.0 - e) * 4.0;
+  vHot = max(exp(-pow((position.x - scan) / 0.12, 2.0)) * e, sweeping * 0.55);
+  vAlpha = mix(0.08, 0.85, e) * behind;
+  gl_PointSize = size * ratio * (9.0 / -view.z) * (1.0 + vHot * 0.6);
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -94,10 +99,8 @@ export class Hologram {
         sampler.sample(v);
         v.applyMatrix4(matrices[i % matrices.length]);
         positions.set([v.x, v.y, v.z], n * 3);
-        // start on a wide, flattened shell around the engine axis, ahead of and around the model
-        const a = Math.random() * Math.PI * 2;
-        const r = 4.5 + Math.random() * 3.5;
-        scatter.set([v.x * 0.4 - 1.5 + (Math.random() - 0.5) * 6, Math.cos(a) * r, Math.sin(a) * r], n * 3);
+        // polar form around the engine axis: (unused, radius, angle from the top)
+        scatter.set([0, Math.hypot(v.y, v.z), Math.atan2(v.z, v.y)], n * 3);
         seeds[n] = Math.random();
       }
     }

@@ -1,4 +1,4 @@
-import { Scene, Vector2, Vector3 } from 'three';
+import { Color, Object3D, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { buildTurbofan, disposeParts, ModelPart } from '../../explorer/turbofan-model';
 import { Hologram } from './hologram';
 import { ContactShadow, Look, LOOK_DEFAULT, LookOptions } from './look';
@@ -44,6 +44,8 @@ export class TurbofanScene {
   private readonly lens = { x: -9999, y: -9999, tx: -9999, ty: -9999, vx: 0, vy: 0, r: 0, tr: 0, radius: 170 };
   private readonly scan = { x: MODEL_EXTENT.front - 0.6, target: MODEL_EXTENT.front - 0.6 };
   private readonly holo = { progress: 0, target: 0, time: 0, handover: false };
+  private readonly ray = new Raycaster();
+  private readonly pointer = new Vector2();
   /** called after the layers were redrawn, e.g. to move DOM annotations */
   moved: () => void = () => undefined;
 
@@ -96,12 +98,58 @@ export class TurbofanScene {
     this.stage.invalidate();
   }
 
+  /** Colours of the construction overlay (centreline, stations, dimensions), for a change of tone. */
+  setInk(color: string, dim: string): void {
+    this.options.construction.color = color;
+    this.options.construction.dim = dim;
+    this.dirty = true;
+    this.stage.invalidate();
+  }
+
   /** Moves the camera; the layers are redrawn once. */
   setRig(rig: Partial<Rig>): void {
     Object.assign(this.rig, rig);
     this.orbit?.follow(this.rig);
     this.dirty = true;
     this.stage.invalidate();
+  }
+
+  /**
+   * Brings one part forward: its finish keeps full colour with a faint tint, the rest falls back towards the stage.
+   * Null restores every finish. The status itself is always shown in text next to the model, never by colour alone.
+   */
+  focus(key: string | null, tint = 0x6cc4ff): void {
+    this.parts.forEach((part, k) =>
+      part.materials.forEach((m, i) => {
+        m.color.setHex(part.finishes[i].color);
+        const on = key !== null && k === key;
+        if (key !== null && !on) m.color.lerp(RECEDE, 0.62);
+        m.emissive.setHex(on ? tint : 0x000000);
+        m.emissiveIntensity = on ? 0.22 : 0;
+      }),
+    );
+    this.dirty = true;
+    this.stage.invalidate();
+  }
+
+  /** The mesh key under a point in CSS pixels of the canvas, or null. Used for hover and click. */
+  pick(x: number, y: number): string | null {
+    const el = this.stage.renderer.domElement;
+    this.pointer.set((x / el.clientWidth) * 2 - 1, -(y / el.clientHeight) * 2 + 1);
+    this.ray.setFromCamera(this.pointer, this.stage.camera);
+    const groups = [...this.parts.entries()];
+    const hit = this.ray.intersectObjects(
+      groups.map(([, p]) => p.group),
+      true,
+    )[0];
+    if (!hit) return null;
+    let o: Object3D | null = hit.object;
+    while (o) {
+      const found = groups.find(([, p]) => p.group === o);
+      if (found) return found[0];
+      o = o.parent;
+    }
+    return null;
   }
 
   /** Lens follows the pointer, in CSS pixels of the canvas; null closes it. */
@@ -288,3 +336,4 @@ export class TurbofanScene {
 }
 
 export { Vector3 };
+const RECEDE = new Color(0x2c3640);
