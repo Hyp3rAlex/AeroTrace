@@ -104,6 +104,11 @@ Nothing in the working application moves by itself. Recipes: `docs/MOTION.md`.
 ## 3D
 - Mesh group name equals `asset_component.mesh_key`.
 - Each part has a real HTML button on the stage and an entry in the list; both select the same record.
+- The selected part keeps its finish (or its status colour). It is marked by drawn edges, 2 px in light cobalt where faces
+  meet at more than 28 degrees, plus a faint rim along its silhouette (`selection.ts`). It is never repainted. Edges are
+  built the first time a part is selected and never take part in picking.
+- The registry states, for the open asset, how many parts conform out of all parts, with a bar that only repeats the
+  sentence.
 - Frames are rendered on demand. No idle loop.
 - All camera movement goes through `camera-rig.ts`. The person's own movement always stops an animation.
 - Lighting is a generated photo studio (`studio.ts`). Soft shadows are dropped on slow or software-only graphics.
