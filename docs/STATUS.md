@@ -1,32 +1,36 @@
 # Status
 
-**Checkpoint:** v0.3.0, Engineering Management, 2026-12-21. The repository is private; nothing is deployed.
+**Checkpoint:** v0.4.0, Aerospace Studio, 2026-12-22, a private tag made by hand after a green run. The repository is
+private; nothing is deployed.
 
-**Phase 3 in progress** (plan: [PHASE_3_PLAN.md](PHASE_3_PLAN.md), milestone v0.4.0). Done: slice 1, consistent evidence
+**Phase 3 complete** (plan: [PHASE_3_PLAN.md](PHASE_3_PLAN.md), milestone v0.4.0). Done: slice 1, consistent evidence
 figures (pull request 29); slice 2, the Titanium design system, shell, sign-in, not-found, no-access and ended-session
 states (pull request 30); slice 3, the Asset Explorer with edge selection and a component tally (pull request 31);
 slice 4, the workflow screens: status chips with server counts, the reviews inbox, the Matrix and Graph switch, a risk
 matrix whose cells open the risks they count (pull request 32); slice 5, the Verification Center, with the gate minimum
 recorded in the evidence (migration V6) and each run's branch history (pull request 33); slice 6, the Aerospace
-Studio at `/studio`, a product tour without sign-in that calls no API (pull request 34). In review: slice 7, the
-assurance package: a sweep of every route at eight widths in both themes, lab performance measurements
+Studio at `/studio`, a product tour without sign-in that calls no API (pull request 34). Slice 7, the
+assurance package (pull request 35): a sweep of every route at eight widths in both themes, lab performance measurements
 ([PERFORMANCE.md](PERFORMANCE.md)), the refreshed dependency scan, new screenshots, the case study and the demo
-storyboard. The verified results below are still
-those of v0.3.0 until the v0.4.0 run.
+storyboard. Slice 8: this release. Presentation material: [CASE_STUDY.md](CASE_STUDY.md) and [DEMO.md](DEMO.md).
 
 ## Verified results
-Measured by GitHub Actions on `main`, commit `4f19ba5`
-([run](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50838728297)). The pull request that adds this page adds one
-browser test; its own run is linked from the pull request.
+Measured by GitHub Actions on `main`, commit `608d2eb`, 22 Dec 2026
+([run 50988101484](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50988101484)), from its evidence file. The
+commit tagged v0.4.0 adds only the release notes, this page and the changelog; its own run is linked from the release.
 
 | Check | Command | Result |
 |---|---|---|
 | Backend unit tests | `./mvnw verify` in `backend` | 54 passed |
-| Backend integration tests on PostgreSQL 17 | same command | 45 passed |
-| Backend coverage, no exclusions | same command | 97.2 % lines (1528/1571), 87.6 % branches (513/585), one decimal, never rounded up; gate 80 % / 65 % on the raw counts |
-| Frontend unit and component tests | `npx ng test --watch=false` | 49 passed |
-| End to end, containers, Chromium | `scripts/e2e.sh` | 28 passed, includes axe scans, width checks at 390, 820 and 1280 px and 8 screenshot comparisons |
+| Backend integration tests on PostgreSQL 17 | same command | 46 passed |
+| Backend coverage, no exclusions | same command | 97.2 % lines (1534/1577), 87.7 % branches (517/589), one decimal, never rounded up; gate 80 % / 65 % on the raw counts |
+| Frontend unit and component tests | `npx ng test --watch=false` | 68 passed |
+| End to end, containers, Chromium | `scripts/e2e.sh` | 39 passed, includes axe scans, width checks and screenshot comparisons |
 | Dependency scan | `scripts/scan_dependencies.py` | Maven and npm: no known vulnerability. 16 advisories for nginx 1.30.6 in the web image, none for a feature in use ([details](SECURITY.md)) |
+| Lab page loads | `scripts/perf_lab.mjs` | See [PERFORMANCE.md](PERFORMANCE.md); lab values on one laptop, not field data |
+
+The tour at `/studio` shows the run of the commit tagged v0.3.0 and says so: a commit cannot contain the results of its
+own run.
 
 ## Regression experiment (issue 7)
 A defect was introduced on purpose to show that the checks stop it, in draft pull request 19, which was closed without
@@ -74,4 +78,6 @@ is generated in code (ADR 0003). Evidence is imported, never created in the appl
 records are kept as history (ADR 0007). Sign-in throttling and image updates: ADR 0008.
 
 ## Next smallest task
-Phase 2 is complete. Phase 3 was approved on 22 Dec 2026 and is in progress (see the top of this page).
+Phase 3 is complete. A public release (v1.0.0), a deployment or any change of the repository's visibility needs a
+separate approval. Open choices for the owner: Dependabot pull request 10 (Maven 3.10.3, needs a rebase onto `main`)
+and the explorer's late paint on slow machines (see [PERFORMANCE.md](PERFORMANCE.md)).

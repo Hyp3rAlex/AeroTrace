@@ -18,5 +18,6 @@ Deferred: a board view of findings. Dragging a card would need the same checks, 
 page, so the filtered table stays the one list until there is a real need.
 
 ## Phase 3: presentation and release
-Cinematic presentation page, optional Kubernetes and Windows
-notes, case study, CV text. Publication only after approval.
+Done as v0.4.0 on 22 Dec 2026 ([PHASE_3_PLAN.md](PHASE_3_PLAN.md)): the redesign, the Aerospace Studio, the
+assurance pass, the case study and the demo storyboard. Not done: Kubernetes and native Windows notes (optional).
+Publication only after approval.

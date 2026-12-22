@@ -44,8 +44,11 @@ publication need a separate approval.
 4. **Workflow screens** `feat/workflow-screens`, #25: findings, reviews, traceability, timeline, planning.
 5. **Verification** `feat/verification-experience`, #26.
 6. **Aerospace Studio** `feat/aerospace-studio`, #27.
-7. **Quality and presentation** `docs/portfolio-presentation`, `test/phase-3-visual-regressions`, #28.
-8. **Private v0.4.0** when all checks are green.
+7. **Quality and presentation** #28. Done as one branch, `feat/assurance-package` (pull request 35), instead of the
+   two branches planned: the fixes came out of the same checks as the documents.
+8. **Private v0.4.0** when all checks are green: `chore/release-v0.4.0`, after run 50988101484 on `608d2eb`.
+
+Slices 1 to 6 were merged as pull requests 29 to 34. All eight are done.
 
 ## Before screenshots
 Live captures of `main` `e6f2b4e` on a disposable stack with the seeded synthetic data and three real imported runs,
