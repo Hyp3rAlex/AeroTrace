@@ -11,7 +11,7 @@ browser test; its own run is linked from the pull request.
 |---|---|---|
 | Backend unit tests | `./mvnw verify` in `backend` | 54 passed |
 | Backend integration tests on PostgreSQL 17 | same command | 45 passed |
-| Backend coverage, no exclusions | same command | 97.3 % lines (1528/1571), 87.7 % branches (513/585); gate 80 % / 65 % |
+| Backend coverage, no exclusions | same command | 97.2 % lines (1528/1571), 87.6 % branches (513/585), one decimal, never rounded up; gate 80 % / 65 % on the raw counts |
 | Frontend unit and component tests | `npx ng test --watch=false` | 49 passed |
 | End to end, containers, Chromium | `scripts/e2e.sh` | 28 passed, includes axe scans, width checks at 390, 820 and 1280 px and 8 screenshot comparisons |
 | Dependency scan | `scripts/scan_dependencies.py` | Maven and npm: no known vulnerability. 16 advisories for nginx 1.30.6 in the web image, none for a feature in use ([details](SECURITY.md)) |
