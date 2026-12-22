@@ -15,7 +15,8 @@ import { AssemblyDrawing } from '../ui/assembly-drawing';
 import { ToleranceGauge } from '../ui/tolerance-gauge';
 import { Wordmark } from '../ui/wordmark';
 import { SEED_CHAIN } from './facts';
-import { Framing, PresentationScene } from './scene';
+// the scene and its libraries (Three.js, GSAP) load on demand, so the page's text paints without waiting for them
+import type { Framing, PresentationScene } from './scene';
 import { StudioArchitecture } from './studio-architecture';
 import { StudioEvidence } from './studio-evidence';
 import { StudioWorkflow } from './studio-workflow';
@@ -48,7 +49,7 @@ export class StudioPage {
   protected readonly chain = SEED_CHAIN;
 
   /** off: drawing only; on: the model is shown; failed: the browser could not draw it */
-  protected readonly model = signal<'off' | 'on' | 'failed'>('off');
+  protected readonly model = signal<'off' | 'loading' | 'on' | 'failed'>('off');
   protected readonly wide = signal(false);
   protected readonly still = signal(false);
   protected readonly chapter = signal<Chapter>('overview');
@@ -71,6 +72,8 @@ export class StudioPage {
   });
 
   private scene: PresentationScene | null = null;
+  private loading = false;
+  private destroyed = false;
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -113,7 +116,7 @@ export class StudioPage {
       sized.observe(this.stage().nativeElement);
 
       // a wide screen starts the model at once; a small one waits to be asked
-      if (wide.matches) this.showModel();
+      if (wide.matches) void this.showModel();
 
       destroy.onDestroy(() => {
         wide.removeEventListener('change', read);
@@ -123,19 +126,26 @@ export class StudioPage {
         cancelAnimationFrame(pending);
         seen.disconnect();
         sized.disconnect();
+        this.destroyed = true;
         this.scene?.dispose();
         this.scene = null;
       });
     });
   }
 
-  protected showModel(): void {
-    if (this.scene) return;
+  protected async showModel(): Promise<void> {
+    if (this.scene || this.loading) return;
+    this.loading = true;
+    this.model.set('loading');
     try {
+      const { PresentationScene } = await import('./scene');
+      if (this.destroyed) return;
       this.scene = new PresentationScene(this.canvas().nativeElement, this.still());
     } catch {
       this.model.set('failed');
       return;
+    } finally {
+      this.loading = false;
     }
     this.model.set('on');
     this.fit();

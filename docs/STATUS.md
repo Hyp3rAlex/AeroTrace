@@ -7,8 +7,11 @@ figures (pull request 29); slice 2, the Titanium design system, shell, sign-in, 
 states (pull request 30); slice 3, the Asset Explorer with edge selection and a component tally (pull request 31);
 slice 4, the workflow screens: status chips with server counts, the reviews inbox, the Matrix and Graph switch, a risk
 matrix whose cells open the risks they count (pull request 32); slice 5, the Verification Center, with the gate minimum
-recorded in the evidence (migration V6) and each run's branch history (pull request 33). In review: slice 6, the
-Aerospace Studio at `/studio`, a product tour without sign-in that calls no API. The verified results below are still
+recorded in the evidence (migration V6) and each run's branch history (pull request 33); slice 6, the Aerospace
+Studio at `/studio`, a product tour without sign-in that calls no API (pull request 34). In review: slice 7, the
+assurance package: a sweep of every route at eight widths in both themes, lab performance measurements
+([PERFORMANCE.md](PERFORMANCE.md)), the refreshed dependency scan, new screenshots, the case study and the demo
+storyboard. The verified results below are still
 those of v0.3.0 until the v0.4.0 run.
 
 ## Verified results
@@ -47,7 +50,8 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 - REQ-0106 and REQ-0108: demo assets without inspections. This is synthetic data and is shown as not run on purpose.
 
 ## Not verified
-- Browsers other than Chromium, and real phones.
+- Real phones, and WebKit (Safari's engine). Firefox (Playwright build 1572) was smoke-tested once by a script on
+  eight routes including the tour, not in the automated suite.
 - The Aerospace Studio's 3D model on real graphics hardware: the tests and screenshots use the software renderer.
 - HTTPS operation and the `Secure` cookie flag.
 - Kubernetes and native Windows operation.
@@ -59,6 +63,10 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 - Evidence files are checked for form and consistency, not signed. Trust rests on the administrator who imports them.
 - Demo dates are relative to the day the database was first seeded.
 - Planning scores are a planning aid for synthetic data, not a safety assessment.
+- WebKit was not tested: this machine lacks its system libraries, and installing them needs administrator rights.
+- On a throttled laptop profile the Asset Explorer's largest paint comes at 2.7 s (cold) and 5.1 s (warm), above the
+  2.5 s target: building the 3D scene holds the main thread while the inspector's text waits. Lab values only, see
+  [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Decisions
 See `docs/adr`. PrimeNG was dropped because version 22 needs a commercial or yearly renewed licence (ADR 0002). The 3D model

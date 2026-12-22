@@ -1,3 +1,4 @@
+import { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { buildTurbofan, disposeParts } from '../explorer/turbofan-model';
@@ -25,10 +26,10 @@ describe('presentation facts', () => {
     expect(RELEASE_RUN.coverage.every((c) => c.covered / c.total >= c.gate)).toBe(true);
   });
 
-  it('keeps the experiment honest: one failure, and the stages after it not run', () => {
+  it('keeps the experiment as recorded: one failure, the later stages skipped or not run', () => {
     expect(EXPERIMENT.failed.failures).toBe(1);
     expect(EXPERIMENT.fixed.failures).toBe(0);
-    expect(EXPERIMENT.failed.stopped).not.toContain('Build');
+    expect([...EXPERIMENT.failed.skipped, ...EXPERIMENT.failed.notRun]).not.toContain('Build');
   });
 
   it('shows a seed inspection that fails its limits, on a part the model has', () => {
@@ -76,9 +77,23 @@ describe('StudioPage', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = await render();
-    expect(page.querySelector('.poster p')?.textContent).toContain('cannot draw the 3D model');
+    // the scene loads on demand, so the message follows once its module has arrived
+    await vi.waitFor(() => expect(page.querySelector('.poster p')?.textContent).toContain('cannot draw the 3D model'));
     expect(page.querySelector('.poster app-assembly-drawing')).not.toBeNull();
     expect(page.querySelector('.controls')).toBeNull();
+  });
+
+  it('while the model loads keeps the drawing and offers no button', async () => {
+    media(false);
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(StudioPage);
+    await fixture.whenStable();
+    (fixture.componentInstance as unknown as { model: WritableSignal<string> }).model.set('loading');
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.poster app-assembly-drawing')).not.toBeNull();
+    expect(page.querySelector('.poster button')).toBeNull();
+    expect(page.querySelector('.poster p')).toBeNull();
   });
 
   it('labels the demo data and the private repository', async () => {

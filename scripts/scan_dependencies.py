@@ -3,8 +3,11 @@
 
 Sends only names and versions of public packages. Needs Docker images built by scripts/demo.sh or docker compose build.
 Usage: scripts/scan_dependencies.py [output.json]   Exit code 1 when something was found, 2 when the scan is incomplete.
+The images are those of the Compose project named by AEROTRACE_SCAN_PROJECT (default aerotrace), so a separate test
+stack can be scanned without rebuilding the demo's images.
 """
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -15,7 +18,8 @@ from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 API = "https://api.osv.dev/v1/"
-IMAGES = ["aerotrace-api", "aerotrace-web", "aerotrace-db"]
+PROJECT = os.environ.get("AEROTRACE_SCAN_PROJECT", "aerotrace")
+IMAGES = [f"{PROJECT}-{service}" for service in ("api", "web", "db")]
 
 
 def run(*command, cwd=ROOT):
@@ -96,7 +100,7 @@ def main():
     for ecosystem, _, _ in used:
         counts[ecosystem] = counts.get(ecosystem, 0) + 1
     report = {"scannedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": run("git", "rev-parse", "HEAD").strip(),
-              "source": "osv.dev", "packages": counts, "findings": findings}
+              "source": "osv.dev", "images": IMAGES, "packages": counts, "findings": findings}
     if len(sys.argv) > 1:
         pathlib.Path(sys.argv[1]).write_text(json.dumps(report, indent=2) + "\n")
     print("Packages checked: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))

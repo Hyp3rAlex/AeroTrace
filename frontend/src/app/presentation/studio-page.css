@@ -4,6 +4,8 @@
   background: var(--studio);
   color: var(--studio-ink);
   --gut: clamp(20px, 5vw, 72px);
+  /* the studio is dark in both themes, so its accent does not follow the theme */
+  --cta: #285ac7;
 }
 a {
   color: inherit;
@@ -47,7 +49,7 @@ a {
 .cta {
   padding: 8px 14px;
   border-radius: var(--r-ctl);
-  background: var(--aero);
+  background: var(--cta);
   color: #fff;
   font-weight: 550;
   text-decoration: none;
@@ -84,10 +86,10 @@ h1 span + span {
   animation-delay: 90ms;
   color: #9db8f2;
 }
+/* position only: the headline is visible, and counted as painted, from the first frame */
 @keyframes rise {
   from {
-    opacity: 0;
-    transform: translateY(0.4em);
+    transform: translateY(0.3em);
   }
 }
 .lead {
@@ -219,7 +221,7 @@ canvas {
 }
 .ghost[aria-pressed='true'] {
   border-color: #9db8f2;
-  background: color-mix(in srgb, var(--aero) 35%, transparent);
+  background: color-mix(in srgb, var(--cta) 35%, transparent);
 }
 .still {
   display: none;

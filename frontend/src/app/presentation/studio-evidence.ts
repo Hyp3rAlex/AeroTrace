@@ -66,7 +66,10 @@ import { EXPERIMENT, RELEASE_RUN } from './facts';
             <p class="small">
               <span class="ref">{{ x.failed.test }}</span>, {{ x.failed.message }}
             </p>
-            <p class="small">Not run after the failure: {{ x.failed.stopped.join(', ').toLowerCase() }}. Not run is not failed.</p>
+            <p class="small">
+              After the failure: {{ x.failed.skipped.join(' and ').toLowerCase() }} skipped,
+              {{ x.failed.notRun.join(' and ').toLowerCase() }} not run. Neither counts as failed.
+            </p>
           </div>
           <div class="ok">
             <p>

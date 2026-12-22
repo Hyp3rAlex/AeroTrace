@@ -53,6 +53,9 @@ const SLOW_FRAME_MS = 90;
  * Interactive 3D stage. It never invents state: parts, names and statuses come from the API through `components`.
  * Frames are drawn on demand only.
  */
+/** Performance mark set once, when the first frame of the 3D view is submitted. */
+export const FIRST_FRAME_MARK = 'aerotrace:explorer-first-frame';
+
 @Component({
   selector: 'app-asset-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,16 +93,18 @@ export class AssetViewer {
   protected readonly canFullscreen = document.fullscreenEnabled ?? false;
   protected readonly pins = signal<Pin[]>([]);
   protected readonly axes = signal<{ name: string; x: number; y: number; behind: boolean }[]>([]);
-  protected readonly size = signal({ width: 0, height: 0 });
+  /** Stage size, and how far down the view buttons reach (they move below the title on narrow stages). */
+  protected readonly size = signal({ width: 0, height: 0, clear: 0 });
   protected readonly views = Object.entries(VIEWS).map(([name, v]) => ({ name: name as ViewName, ...v }));
 
   protected readonly callout = computed(() => {
     const pin = this.pins().find((p) => p.ref === this.selected());
     if (!pin) return null;
-    const { width, height } = this.size();
+    const { width, height, clear } = this.size();
     const right = pin.x < width * 0.55;
     const endX = Math.min(Math.max(pin.x + (right ? 90 : -90), 150), Math.max(width - 150, 150));
-    const endY = Math.max(Math.min(pin.y, height) * 0.45, 108);
+    // the label is centred on endY and about 46 px tall: keep it clear of the title and of the view buttons
+    const endY = Math.max(Math.min(pin.y, height) * 0.45, 108, clear + 34);
     return { pin, right, endX, endY, points: `${pin.x},${pin.y} ${endX},${endY} ${endX + (right ? 26 : -26)},${endY}` };
   });
   /** Statuses that occur on this asset, with their number of components. */
@@ -112,6 +117,7 @@ export class AssetViewer {
   });
 
   private renderer?: WebGLRenderer;
+  private firstFrame = false;
   private studio?: Studio;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(32, 1, 0.1, 120);
@@ -284,6 +290,9 @@ export class AssetViewer {
       disposeParts(this.parts);
       this.studio?.dispose();
       renderer.dispose();
+      // release the context now instead of waiting for garbage collection; the browser keeps only about 16 alive.
+      // The listeners are already aborted, so this does not report a driver failure.
+      renderer.forceContextLoss();
     };
   }
 
@@ -379,7 +388,8 @@ export class AssetViewer {
     const { clientWidth: width, clientHeight: height } = this.host().nativeElement;
     if (!this.renderer || !width || !height) return;
     const state = this.size().width ? this.cameraState() : null;
-    this.size.set({ width, height });
+    const top = this.host().nativeElement.querySelector<HTMLElement>('.top');
+    this.size.set({ width, height, clear: top ? top.offsetTop + top.offsetHeight : 0 });
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
@@ -447,6 +457,11 @@ export class AssetViewer {
       this.lastFrame = now;
       this.controls?.update();
       this.renderer?.render(this.scene, this.camera);
+      // measurable in DevTools and lab runs: when the first frame was submitted
+      if (!this.firstFrame) {
+        this.firstFrame = true;
+        performance.mark(FIRST_FRAME_MARK);
+      }
       this.placePins();
       this.placeAxes();
       clearTimeout(this.settle);

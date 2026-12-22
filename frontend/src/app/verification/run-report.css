@@ -278,3 +278,8 @@ code {
 .start {
   justify-self: start;
 }
+/* a long status such as "Not recorded by CI" wraps inside its stage instead of running past it */
+.pipeline app-status {
+  white-space: normal;
+  align-items: start;
+}

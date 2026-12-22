@@ -2,7 +2,7 @@
 
 Trace every quality finding from its requirement to verified evidence, on a 3D model of the asset.
 
-![Asset workspace with the selected fan rotor](docs/screenshots/workspace.png)
+![Asset workspace with the selected fan rotor](docs/screenshots/workspace.webp)
 
 AeroTrace is an independent portfolio demonstrator. All assets, people and records are synthetic. It is not certified,
 not affiliated with any manufacturer, and not for operational maintenance or safety decisions.
@@ -11,11 +11,14 @@ not affiliated with any manufacturer, and not for operational maintenance or saf
 - **3D explorer**: eight separate parts, each linked to a database record. Select in the model or in the list, isolate a
   part, or pull the assembly apart. Without WebGL the list offers the same records.
 - **Inspections**: the server compares a measured value with the limits and sets the outcome.
-- **Findings workflow**: open, in progress, awaiting verification, resolved. A finding can only be submitted when its
-  mandatory actions are done and a passing re-inspection exists. Only a reviewer can resolve it.
+- **Findings workflow**: open, in progress, awaiting verification, resolved, with a count per status from the server. A
+  finding can only be submitted when its mandatory actions are done and a passing re-inspection exists. Only a reviewer
+  can resolve it.
 - **Trace and history**: requirement, failed inspection, corrective action, evidence and review on one page, with an
   append-only audit trail.
 - **Verification Center**: results of AeroTrace's own automated tests, imported from real reports with commit and source.
+  Each coverage bar marks the gate's minimum as recorded with the run, and each run lists the other runs on its branch.
+  A stage that did not run is shown as skipped or not run, never as failed.
 - **Traceability**: requirements with their evidence, open gaps and outdated results, as matrix, graph and timeline.
 - **Reviews**: waiting and decided reviews, before and after measurements side by side, rejection with a required
   follow-up, and a review packet to print or save as PDF.
@@ -23,20 +26,27 @@ not affiliated with any manufacturer, and not for operational maintenance or saf
   that needs a second person, and an overview of what is due next. A planning aid for synthetic data, not a safety
   assessment.
 - **Registry**: engineers edit asset details with an audit entry; an asset with open findings cannot be retired.
+- **Aerospace Studio** (`/studio`): the product as one scrolling story, without signing in. The generated model goes
+  from line drawing to rendering and comes apart; then the workflow, the recorded test evidence and the architecture.
+  Every figure on it comes from a recorded run. Phones, reduced motion and browsers without WebGL get a still version.
 - **Security basics**: roles checked by the server, CSRF protection, throttled sign-in, dependency scan
   ([notes](docs/SECURITY.md)).
 
-![Exploded view of the same assembly](docs/screenshots/exploded.png)
+![Aerospace Studio, the product tour](docs/screenshots/studio.webp)
 
-![Trace of one finding](docs/screenshots/finding.png)
+![Exploded view of the same assembly](docs/screenshots/exploded.webp)
 
-![Review with the measurements before and after](docs/screenshots/review.png)
+![Trace of one finding](docs/screenshots/finding.webp)
 
-![Planning overview with what is due next and the risk matrix](docs/screenshots/planning.png)
+![Review with the measurements before and after](docs/screenshots/review.webp)
 
-![Verification Center with imported test runs, including the failed experiment run](docs/screenshots/verification.png)
+![Planning overview with what is due next and the risk matrix](docs/screenshots/planning.webp)
+
+![Verification Center with imported test runs, including the failed experiment run](docs/screenshots/verification.webp)
 
 Planned work and known gaps are listed openly in [docs/PLAN.md](docs/PLAN.md) and [docs/STATUS.md](docs/STATUS.md).
+The project in two pages: [case study](docs/CASE_STUDY.md). A 90-second walk-through: [demo storyboard](docs/DEMO.md).
+Lab page-load measurements: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 Each requirement and its current evidence: [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md), generated from the running
 application with `scripts/requirements_matrix.py`.
 
@@ -56,6 +66,7 @@ Reset all data: `docker compose down -v`. More in the [operating instructions](d
 ### A 90-second tour
 Press `Ctrl K` at any time to find a record or page.
 
+0. Without signing in, open http://localhost:8088/studio for the overview.
 1. Sign in as `engineer`. The fan rotor is selected because it has an open finding. Press **Explode**.
 2. Open finding **QA-0001**. Submission is blocked, and the page says why.
 3. Complete the action, open the component, and record an inspection with 1.50 mm.
@@ -71,6 +82,7 @@ cd backend && ./mvnw verify                      # JDK 21 and Docker: unit, inte
 cd frontend && npm ci --ignore-scripts && npx ng test --watch=false
 scripts/e2e.sh                                   # full stack in a real browser, isolated from your demo data
 scripts/scan_dependencies.py                     # known vulnerabilities of all packages and images (OSV)
+AEROTRACE_SCAN_PROJECT=aerotrace-e2e scripts/scan_dependencies.py   # the same for another Compose project's images
 ```
 
 ## How it is built

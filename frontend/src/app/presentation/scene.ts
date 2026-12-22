@@ -11,6 +11,9 @@ const MAX_PIXEL_RATIO = 1.75;
 /** Largest pointer response, in radians. */
 const POINTER_REACH = 0.05;
 
+/** Performance mark set once, when the scene's first frame is submitted. */
+export const FIRST_FRAME_MARK = 'aerotrace:studio-first-frame';
+
 export type Framing = 'hero' | 'drawing' | 'assembly';
 
 /** What the page asks the scene to show. Every value is a target; the scene draws only when one changes. */
@@ -51,6 +54,7 @@ export class PresentationScene {
   private frame = 0;
   private visible = true;
   private drawingBuilt = false;
+  private firstFrame = false;
 
   /** Throws when the browser cannot create a WebGL context; the page then keeps its drawing. */
   constructor(
@@ -183,6 +187,10 @@ export class PresentationScene {
       this.pass(true);
     }
     r.setScissorTest(false);
+    if (!this.firstFrame) {
+      this.firstFrame = true;
+      performance.mark(FIRST_FRAME_MARK);
+    }
     // keep easing towards the pointer until it is reached
     if (Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.0005) this.request();
   }
