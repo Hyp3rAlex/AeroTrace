@@ -3,14 +3,29 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { Router, RouterLink } from '@angular/router';
 import { LucideBox, LucideSearch } from '@lucide/angular';
 import { toProblem } from '../core/api';
-import { LIFECYCLE } from '../core/labels';
-import { AssetDetail, AssetSummary, ComponentDetail, Page } from '../core/models';
+import { COMPONENT_STATUS, LIFECYCLE } from '../core/labels';
+import { AssetDetail, AssetSummary, ComponentDetail, ComponentStatus, ComponentSummary, Page } from '../core/models';
 import { Session } from '../core/session';
 import { AssetViewer } from '../explorer/asset-viewer';
 import { Forms } from '../ui/forms';
 import { LoadError } from '../ui/load-error';
 import { Status } from '../ui/status';
 import { Inspector } from './inspector';
+
+/** One sentence over the statuses the API reports for the parts; the bar beside it only repeats it. */
+export function componentTally(components: ComponentSummary[]): { text: string; segments: { tone: string; share: number }[] } {
+  const order: ComponentStatus[] = ['FINDING_OPEN', 'DEVIATION', 'IN_VERIFICATION', 'INSPECTION_DUE', 'CONFORMING'];
+  const total = components.length;
+  const count = (s: ComponentStatus) => components.filter((c) => c.status === s).length;
+  const conforming = count('CONFORMING');
+  const rest = total - conforming;
+  const text = !total
+    ? 'No components recorded.'
+    : `${conforming} of ${total} ${total === 1 ? 'component' : 'components'} conforming` +
+      (rest ? `, ${rest} ${rest === 1 ? 'needs' : 'need'} attention.` : '.');
+  const segments = order.map((s) => ({ tone: COMPONENT_STATUS[s].tone, share: total ? count(s) / total : 0 })).filter((x) => x.share);
+  return { text, segments };
+}
 
 @Component({
   selector: 'app-workspace',
@@ -67,6 +82,8 @@ export class Workspace {
     const count = a.activeFindings === 1 ? '1 open finding' : `${a.activeFindings} open findings`;
     return a.overdueFindings ? `${count}, ${a.overdueFindings} overdue` : count;
   }
+
+  protected readonly tally = componentTally;
 
   protected select(ref: string): void {
     void this.router.navigate([], { queryParams: { component: ref }, queryParamsHandling: 'merge' });

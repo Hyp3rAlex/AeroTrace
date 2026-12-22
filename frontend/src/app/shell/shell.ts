@@ -193,10 +193,6 @@ const GROUPS: NavGroup[] = [
       color: var(--ink);
       border-color: var(--line-strong);
     }
-    .demo svg {
-      width: 14px;
-      height: 14px;
-    }
     .demo-note {
       position: fixed;
       inset: 56px auto auto 16px;

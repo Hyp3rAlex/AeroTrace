@@ -23,6 +23,15 @@
           <span class="muted">{{ openCount(a) }}</span>
         </a>
         @if (a.ref === ref() && asset.hasValue()) {
+          @let t = tally(asset.value().components);
+          <div class="tally">
+            <span class="bar" aria-hidden="true">
+              @for (seg of t.segments; track seg.tone) {
+                <span [class]="seg.tone" [style.flex-grow]="seg.share"></span>
+              }
+            </span>
+            <span class="muted">{{ t.text }}</span>
+          </div>
           <ul class="parts" aria-label="Components">
             @for (c of asset.value().components; track c.ref) {
               <li>
