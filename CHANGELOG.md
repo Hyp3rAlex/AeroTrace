@@ -4,6 +4,31 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified s
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+### Added
+- Titanium design system: tokens, type, controls and a grouped shell, in light and dark; new sign-in, not-found,
+  no-access and ended-session states.
+- Asset Explorer: selection marked by an edge outline, a component tally, a regrouped view deck and inspector.
+- Status chips with the server's counts per status, a reviews inbox, a switch between matrix and graph, and a risk matrix
+  whose cells open the risks they count.
+- Verification Center: the coverage gate's minimum as recorded in the evidence (migration V6), each run's branch
+  history, and a release stage marked as not recorded by CI.
+- Aerospace Studio at `/studio`: a product tour without sign-in that calls no API, with a scroll-driven assembly, the
+  workflow, the recorded evidence and the architecture.
+- Lab performance tool (`scripts/perf_lab.mjs`) and `docs/PERFORMANCE.md`; first-frame marks in both 3D views.
+- Case study, demo storyboard and a script that records the demo in a real browser.
+- The dependency scan can read the images of another Compose project.
+### Changed
+- The tour loads its 3D scene when the model is shown, so its text paints first.
+- New screenshots of every screen, as WebP.
+### Fixed
+- Coverage in documents is truncated like in the application, never rounded up; Planning and the matrix name total and
+  applicable requirements.
+- Leaving the Asset Explorer releases its graphics context.
+- The part label stays clear of the view buttons in short or narrow windows and at 200 % zoom.
+- A run report no longer shifts when its branch history loads.
+- The tour's button is legible in the dark theme; the experiment's later stages show as skipped or not run.
+
 ## [0.3.0] - 2026-12-21
 ### Added
 - 3D view: stepless exploded view, viewpoints, focus on a part, status colours, orientation, full screen, shortcuts.
