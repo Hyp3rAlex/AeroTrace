@@ -85,5 +85,7 @@ test('the planning overview and the requirements matrix report the same applicab
   const summary = await page.getByText(/^\d+ requirements, \d+ apply\. Passing evidence is missing for \d+ of \d+\.$/).textContent();
   const [, missing, applicable] = summary!.match(/missing for (\d+) of (\d+)/)!;
   await page.goto('/planning');
-  await expect(page.getByRole('link', { name: `${missing} of the ${applicable} requirements that apply lack passing evidence` })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: `${missing} of the ${applicable} requirements that apply lack passing evidence` }),
+  ).toBeVisible();
 });
