@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -121,6 +122,17 @@ class PlanningIT extends PostgresIT {
         Integer inMatrix = jdbc.queryForObject("select count(*) from risk where status <> 'CLOSED'", Integer.class);
         List<Integer> cells = read(overview, "$.riskMatrix[*].count");
         assertThat(cells.stream().mapToInt(Integer::intValue).sum()).isEqualTo(inMatrix);
+        // each cell opens exactly the risks it counts
+        List<Map<String, Integer>> matrix = read(overview, "$.riskMatrix");
+        for (Map<String, Integer> cell : matrix) {
+            Integer listed = read(getAs("reviewer", API + "risks?likelihood={l}&impact={i}&active=true", cell.get("likelihood"),
+                    cell.get("impact")), "$.total");
+            assertThat(listed).isEqualTo(cell.get("count"));
+        }
+        Integer anyState = read(getAs("reviewer", API + "risks"), "$.total");
+        Integer notClosed = read(getAs("reviewer", API + "risks?active=true"), "$.total");
+        assertThat(notClosed).isEqualTo(inMatrix).isLessThanOrEqualTo(anyState);
+        getAs("reviewer", API + "risks?likelihood=6").andExpect(status().isBadRequest());
         Integer gaps = read(overview, "$.requirements.gaps");
         List<String> states = read(getAs("reviewer", "/api/requirements"), "$.items[*].status");
         assertThat(gaps).isEqualTo((int) states.stream().filter(s -> !s.equals("PASSED") && !s.equals("NOT_APPLICABLE")).count());

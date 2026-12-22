@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IMPACT, LIKELIHOOD, RISK_LEVEL, RISK_STATUS } from '../core/labels';
 import { Page, Risk } from '../core/models';
@@ -48,6 +48,12 @@ import { Register } from './register';
           }
         </select>
       </form>
+      @if (cell(); as c) {
+        <p class="notice">
+          {{ c }}
+          <button type="button" class="underline" (click)="go({ likelihood: null, impact: null, active: null })">Show all risks</button>
+        </p>
+      }
       @if (list.error(); as e) {
         <app-load-error [error]="e" (retry)="list.reload()" />
       } @else if (shown(); as l) {
@@ -81,7 +87,9 @@ import { Register } from './register';
           } @else {
             <p class="notice">
               No risk matches these filters.
-              <button type="button" class="underline" (click)="go({ q: null, status: null })">Clear filters</button>
+              <button type="button" class="underline" (click)="go({ q: null, status: null, likelihood: null, impact: null, active: null })">
+                Clear filters
+              </button>
             </p>
           }
           @if (ref()) {
@@ -163,15 +171,39 @@ import { Register } from './register';
   styleUrl: './planning.css',
 })
 export class Risks extends Register<Risk> {
+  /** One cell of the overview's risk matrix, as the server filters it. */
+  readonly likelihood = input<string>();
+  readonly impact = input<string>();
+  readonly active = input<string>();
   protected readonly session = inject(Session);
   private readonly forms = inject(PlanningForms);
   protected readonly label = RISK_STATUS;
   protected readonly statuses = Object.entries(RISK_STATUS).map(([value, s]) => ({ value, label: s.label }));
-  protected readonly list = httpResource<Page<Risk>>(() => ({ url: '/api/planning/risks', params: this.params() }));
+  protected readonly list = httpResource<Page<Risk>>(() => ({ url: '/api/planning/risks', params: this.cellParams() }));
+  /** What the cell filter shows, in words, or null when the whole register is shown. */
+  protected readonly cell = computed(() => {
+    const l = Number(this.likelihood()),
+      i = Number(this.impact());
+    const parts = [];
+    if (l >= 1 && l <= 5) parts.push(`likelihood ${l} (${LIKELIHOOD[l - 1].toLowerCase()})`);
+    if (i >= 1 && i <= 5) parts.push(`impact ${i} (${IMPACT[i - 1].toLowerCase()})`);
+    const open = this.active() === 'true';
+    if (!parts.length && !open) return null;
+    return `Only risks${parts.length ? ' with ' + parts.join(' and ') : ''}${open ? ' that are not closed' : ''}, as counted in the overview.`;
+  });
   protected readonly shown = this.keep(this.list);
   protected readonly detail = httpResource<Risk>(() => (this.ref() ? `/api/planning/risks/${encodeURIComponent(this.ref()!)}` : undefined));
   protected readonly level = RISK_LEVEL;
 
+  private cellParams(): Record<string, string | number> {
+    const params = this.params();
+    const l = Number(this.likelihood()),
+      i = Number(this.impact());
+    if (l >= 1 && l <= 5) params['likelihood'] = l;
+    if (i >= 1 && i <= 5) params['impact'] = i;
+    if (this.active() === 'true') params['active'] = 'true';
+    return params;
+  }
   protected rating(likelihood: number, impact: number): string {
     return `${LIKELIHOOD[likelihood - 1]}, ${IMPACT[impact - 1].toLowerCase()} impact`;
   }

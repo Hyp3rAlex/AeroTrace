@@ -49,6 +49,10 @@ final class PlanningViews {
     }
 
     /** How many risks that are not closed sit in one cell of the matrix. */
+    /** One cell of the risk matrix as a list filter; a null coordinate leaves that axis open. */
+    record RiskCellFilter(Integer likelihood, Integer impact, boolean active) {
+    }
+
     record RiskCell(int likelihood, int impact, int count) {
     }
 

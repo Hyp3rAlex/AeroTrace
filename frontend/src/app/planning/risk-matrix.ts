@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IMPACT, LIKELIHOOD, RISK_LEVEL } from '../core/labels';
 import { RiskCell, RiskLevel } from '../core/models';
 
@@ -12,10 +13,11 @@ export function levelOf(likelihood: number, impact: number): RiskLevel {
 @Component({
   selector: 'app-risk-matrix',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
   template: `
     <table>
       <caption>
-        Likelihood (rows) and impact (columns). Number of risks that are not closed.
+        Likelihood (rows) and impact (columns). Number of risks that are not closed; select a number to list them.
       </caption>
       <thead>
         <tr>
@@ -38,9 +40,14 @@ export function levelOf(likelihood: number, impact: number): RiskLevel {
             @for (c of row.cells; track c.impact) {
               <td [class]="c.level" [class.some]="c.count > 0">
                 @if (c.count) {
-                  <b>{{ c.count }}</b>
-                  <small aria-hidden="true">{{ label[c.level] }}</small>
-                  <span class="sr">{{ c.count === 1 ? 'risk' : 'risks' }}, level {{ label[c.level] }}</span>
+                  <a routerLink="/planning/risks" [queryParams]="{ likelihood: row.likelihood, impact: c.impact, active: 'true' }">
+                    <b>{{ c.count }}</b>
+                    <small aria-hidden="true">{{ label[c.level] }}</small>
+                    <span class="sr"
+                      >{{ c.count === 1 ? 'risk' : 'risks' }} with likelihood {{ row.likelihood }} and impact {{ c.impact }}, level
+                      {{ label[c.level] }}</span
+                    >
+                  </a>
                 }
               </td>
             }
@@ -86,6 +93,18 @@ export function levelOf(likelihood: number, impact: number): RiskLevel {
       font-weight: 500;
       color: var(--ink-3);
       padding-bottom: 2px;
+    }
+    td a {
+      display: grid;
+      place-content: center;
+      height: 100%;
+      min-height: 44px;
+      color: var(--ink);
+      text-decoration: none;
+      border-radius: 4px;
+    }
+    td a:hover {
+      box-shadow: inset 0 0 0 2px var(--aero);
     }
     small {
       display: block;

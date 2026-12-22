@@ -17,6 +17,7 @@ import dev.aerotrace.planning.PlanningViews.Decision;
 import dev.aerotrace.planning.PlanningViews.LinkedAction;
 import dev.aerotrace.planning.PlanningViews.Overview;
 import dev.aerotrace.planning.PlanningViews.Risk;
+import dev.aerotrace.planning.PlanningViews.RiskCellFilter;
 import dev.aerotrace.planning.PlanningViews.WorkPackage;
 import dev.aerotrace.planning.PlanningViews.WorkPackageDetail;
 import dev.aerotrace.traceability.EvidenceStatus;
@@ -111,8 +112,8 @@ class PlanningService {
     }
 
     @Transactional(readOnly = true)
-    PageResponse<Risk> risks(String q, RiskStatus status, int page, int size) {
-        return records.risks(q, status, today(), page, size);
+    PageResponse<Risk> risks(String q, RiskStatus status, RiskCellFilter cell, int page, int size) {
+        return records.risks(q, status, cell, today(), page, size);
     }
 
     @Transactional(readOnly = true)

@@ -89,3 +89,16 @@ test('the planning overview and the requirements matrix report the same applicab
     page.getByRole('link', { name: `${missing} of the ${applicable} requirements that apply lack passing evidence` }),
   ).toBeVisible();
 });
+
+test('each filled cell of the risk matrix opens the risks it counts', async ({ page }) => {
+  await signIn(page, 'reviewer', '/planning');
+  const cell = page.getByRole('table').getByRole('link').first();
+  const name = await cell.ariaSnapshot(); // the accessible name, without the level word that is hidden from it
+  const [, count, likelihood, impact] = name.match(/(\d+)\s+risks? with likelihood (\d) and impact (\d)/)!;
+  await cell.click();
+  await expect(page).toHaveURL(new RegExp(`likelihood=${likelihood}&impact=${impact}&active=true`));
+  await expect(page.getByText(`Only risks with likelihood ${likelihood}`)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Risks' }).getByRole('listitem')).toHaveCount(Number(count));
+  await page.getByRole('button', { name: 'Show all risks' }).click();
+  await expect(page.getByText(/^Only risks/)).toHaveCount(0);
+});
