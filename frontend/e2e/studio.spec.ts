@@ -60,8 +60,14 @@ test.describe('Aerospace Studio', () => {
     // nothing is wider than the screen
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    // the studio is dark in both themes, so both are checked
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => localStorage.setItem('aerotrace.theme', t), theme);
+      await page.reload();
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      expect(result.violations.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    }
 
     await page.getByRole('button', { name: 'Show the 3D model' }).click();
     await expect(page.locator('.stage canvas')).toBeVisible();

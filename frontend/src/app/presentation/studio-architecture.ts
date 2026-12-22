@@ -144,7 +144,7 @@ const EVIDENCE: Box[] = [
     .cta {
       padding: 8px 14px;
       border-radius: var(--r-ctl);
-      background: var(--aero);
+      background: var(--cta);
       color: #fff;
       font-weight: 550;
       text-decoration: none;
