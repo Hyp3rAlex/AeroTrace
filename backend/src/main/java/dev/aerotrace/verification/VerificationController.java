@@ -54,9 +54,10 @@ class VerificationController {
     PageResponse<RunSummary> runs(@RequestParam(defaultValue = "") @Size(max = 100) String q,
                                   @RequestParam(required = false) RunStatus status,
                                   @RequestParam(required = false) Source source,
+                                  @RequestParam(defaultValue = "") @Size(max = 200) String branch,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return service.search(q, status, source, page, size);
+        return service.search(q, status, source, branch, page, size);
     }
 
     @GetMapping("/{ref}")

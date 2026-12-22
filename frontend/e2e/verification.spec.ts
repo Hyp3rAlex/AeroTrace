@@ -35,7 +35,8 @@ const evidence = (commit: string, failing: boolean) => ({
       ],
     },
   ],
-  coverage: [{ scope: 'BACKEND', metric: 'LINE', covered: 9, total: 10 }],
+  // only the newer file records the gate's minimum, as files collected before that field existed do not
+  coverage: [{ scope: 'BACKEND', metric: 'LINE', covered: 9, total: 10, ...(failing ? { minimum: 0.8 } : {}) }],
 });
 
 async function upload(page: Page, data: unknown): Promise<APIResponse> {
@@ -63,6 +64,15 @@ test('imported evidence is shown as it is, including failures and gaps', async (
   await expect(report).toContainText('90.0 %');
   await expect(report).toContainText('9 of 10');
   await expect(report.getByRole('listitem').filter({ hasText: 'End-to-end tests' })).toContainText('Not run');
+  await expect(report).toContainText('9 of 10, gate 80 %');
+
+  // the runs of this branch, oldest first, and a shortcut to compare with the one before
+  const lineage = report.getByRole('region', { name: 'Runs on e2e-fixture' });
+  await expect(lineage.getByRole('listitem')).toHaveCount(2);
+  await expect(lineage.getByRole('listitem').first()).toContainText('Incomplete');
+  await expect(lineage.locator('a[aria-current="page"]')).toHaveCount(1);
+  await lineage.getByRole('button', { name: /^Compare with VRN-\d+, the run before$/ }).click();
+  await expect(report.getByRole('region', { name: 'Compare with another run' })).toContainText('refuses a value above the limit');
 
   // the earlier run passed its tests, but is not called passed while a required stage is missing
   await page
@@ -70,6 +80,7 @@ test('imported evidence is shown as it is, including failures and gaps', async (
     .getByRole('link', { name: /Incomplete/ })
     .click();
   await expect(report).toContainText('at least one required stage was not run');
+  await expect(report).toContainText("did not record the gate's minimums");
   await report.getByRole('combobox', { name: 'Compare with another run' }).selectOption({ index: 1 });
   await expect(report).toContainText('refuses a value above the limit');
 

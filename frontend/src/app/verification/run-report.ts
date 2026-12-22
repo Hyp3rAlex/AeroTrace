@@ -1,11 +1,24 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
-import { CATEGORY, RUN_SOURCE, RUN_STATUS, STAGE, STAGE_STATUS, StatusView, TEST_STATUS, duration, percent } from '../core/labels';
+import {
+  CATEGORY,
+  RUN_SOURCE,
+  RUN_STATUS,
+  STAGE,
+  STAGE_STATUS,
+  StatusView,
+  TEST_STATUS,
+  duration,
+  percent,
+  ratioText,
+} from '../core/labels';
 import { Page, RunComparison, RunDetail, RunSummary, StageStatus, Suite, TestCategory, TestCounts, TestResult } from '../core/models';
+import { RouterLink } from '@angular/router';
 import { LoadError } from '../ui/load-error';
 import { Status } from '../ui/status';
 
+const LINEAGE = 20;
 const PAGE_SIZE = 25;
 
 interface CategoryResult extends TestCounts {
@@ -18,7 +31,7 @@ interface CategoryResult extends TestCounts {
 @Component({
   selector: 'app-run-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LoadError, Status],
+  imports: [DatePipe, LoadError, RouterLink, Status],
   templateUrl: './run-report.html',
   styleUrl: './run-report.css',
 })
@@ -35,6 +48,7 @@ export class RunReport {
   protected readonly category = CATEGORY;
   protected readonly duration = duration;
   protected readonly percent = percent;
+  protected readonly ratio = ratioText;
   /** The CI workflow never records a release; a hand-made tag must not read as a skipped or passed stage. */
   protected stageView(s: { stage: string; status: StageStatus }): StatusView {
     return s.stage === 'RELEASE' && s.status === 'NOT_RUN' ? { label: 'Not recorded by CI', tone: 'idle' } : this.stageStatus[s.status];
@@ -42,6 +56,10 @@ export class RunReport {
   protected readonly pageSize = PAGE_SIZE;
 
   protected readonly detail = httpResource<RunDetail>(() => `/api/verification/runs/${encodeURIComponent(this.ref())}`);
+  /** Runs imported before gate minimums were recorded show no mark rather than an assumed one. */
+  protected readonly gateUnrecorded = computed(
+    () => this.detail.hasValue() && this.detail.value().run.coverage.some((c) => c.minimum == null),
+  );
 
   // a new run starts with clean filters
   protected readonly query = linkedSignal({ source: this.ref, computation: () => '' });
@@ -60,7 +78,28 @@ export class RunReport {
   protected readonly comparison = httpResource<RunComparison>(() =>
     this.base() ? { url: `/api/verification/runs/${encodeURIComponent(this.ref())}/comparison`, params: { with: this.base() } } : undefined,
   );
-  protected readonly others = computed(() => this.history().filter((r) => r.ref !== this.ref()));
+  /** The runs of the selected run's branch, matched exactly by the server. */
+  private readonly branchRuns = httpResource<Page<RunSummary>>(() =>
+    this.detail.hasValue()
+      ? { url: '/api/verification/runs', params: { branch: this.detail.value().run.branch, size: LINEAGE } }
+      : undefined,
+  );
+  /** Oldest first, with the run just before the selected one; null when the branch has a single run. */
+  protected readonly lineage = computed(() => {
+    if (!this.branchRuns.hasValue() || this.branchRuns.value().total < 2) return null;
+    const runs = [...this.branchRuns.value().items].reverse();
+    const at = runs.findIndex((r) => r.ref === this.ref());
+    return { runs, total: this.branchRuns.value().total, before: at > 0 ? runs[at - 1].ref : null };
+  });
+  protected readonly others = computed(() => {
+    const seen = new Map(this.history().map((r) => [r.ref, r]));
+    for (const r of this.lineage()?.runs ?? []) seen.set(r.ref, r);
+    return [...seen.values()].filter((r) => r.ref !== this.ref());
+  });
+  protected compareWith(ref: string): void {
+    this.base.set(ref);
+    document.getElementById('compare')?.scrollIntoView({ block: 'start' });
+  }
 
   protected readonly categories = computed<CategoryResult[]>(() => {
     if (!this.detail.hasValue()) return [];

@@ -144,8 +144,20 @@ h2 .ref {
   background: var(--line-strong);
 }
 .track {
+  position: relative;
   background: var(--line);
   border-radius: 2px;
+}
+.bar .gate {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.note {
+  font-size: 12.5px;
 }
 .bar .measure {
   background: var(--aero);
@@ -253,4 +265,16 @@ code {
   .pipeline {
     grid-template-columns: 1fr 1fr;
   }
+}
+.pipeline a[aria-current] {
+  color: var(--ink);
+  text-decoration: none;
+}
+.pipeline a[aria-current]::after {
+  content: ' (shown)';
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.start {
+  justify-self: start;
 }

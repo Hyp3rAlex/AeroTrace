@@ -98,6 +98,16 @@ drawer, palette).
 - Every data area has loading, empty and error states, and *empty because of a filter* differs from *no records*.
 - Icons: Lucide, 16 px, always next to text or with an accessible name.
 
+## Evidence
+- The Verification Center shows imported runs as recorded. Run history on the left, one run on the right, the newest
+  when the address names none. Earlier runs are labelled as such, never as the latest.
+- The pipeline is a row of stages with a connector drawn once. Passed, failed and not run differ in colour, line style
+  and words. A stage that was not run is never shown as failed.
+- A coverage bar marks the gate's minimum only when the run recorded it. Whether the gate passed is the *Coverage
+  gate* stage, never a comparison in the browser.
+- *Runs on a branch* lists a branch's runs oldest first, from the server's exact branch filter, with a shortcut to
+  compare with the run before. It describes records, not intentions: why a branch exists belongs in the documentation.
+
 ## Paper
 The review packet is always light, A4, black on white, without navigation. Each page carries the finding reference and
 the page number. It states when and by whom it was created, which version of the record it shows, and that it is not

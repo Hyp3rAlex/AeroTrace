@@ -113,6 +113,34 @@ def read_coverage(path):
     return values
 
 
+def read_gate(path):
+    """The minimums of the JaCoCo check with the id 'gate' in a Maven POM, as this commit defines them: {'LINE': 0.8, ...}.
+
+    Only BUNDLE rules with COVEREDRATIO limits count, because those are what the evidence's report totals are compared with.
+    """
+    tree, _ = parse_xml(path)
+    ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+    minimums = {}
+    for execution in tree.iterfind(".//m:execution", ns):
+        if (execution.findtext("m:id", namespaces=ns) or "").strip() != "gate":
+            continue
+        for rule in execution.iterfind(".//m:rule", ns):
+            if (rule.findtext("m:element", namespaces=ns) or "BUNDLE").strip() != "BUNDLE":
+                continue
+            for limit in rule.iterfind(".//m:limit", ns):
+                counter = (limit.findtext("m:counter", namespaces=ns) or "").strip()
+                value = (limit.findtext("m:value", namespaces=ns) or "").strip()
+                minimum = (limit.findtext("m:minimum", namespaces=ns) or "").strip()
+                if counter in ("LINE", "BRANCH") and value == "COVEREDRATIO" and minimum:
+                    ratio = float(minimum)
+                    if not 0 <= ratio <= 1:
+                        raise EvidenceError(f"{path.name}: gate minimum {minimum} for {counter} is not a ratio")
+                    minimums[counter] = ratio
+    if not minimums:
+        raise EvidenceError(f"{path.name}: no JaCoCo check with the id 'gate' and a line or branch minimum")
+    return minimums
+
+
 def report_files(location):
     if not location:
         return []
@@ -155,6 +183,11 @@ def collect(args):
         for report in report_files(location):
             suites += read_junit(report, category, root)
     coverage = read_coverage(pathlib.Path(args.jacoco)) if args.jacoco and pathlib.Path(args.jacoco).is_file() else []
+    if args.gate and coverage:
+        gate = read_gate(pathlib.Path(args.gate))
+        for c in coverage:
+            if c["metric"] in gate:
+                c["minimum"] = gate[c["metric"]]
     if not re.fullmatch(r"[0-9a-f]{40}", args.commit):
         raise EvidenceError("commit: a full 40-character SHA is required")
     explicit = dict(item.split("=", 1) for item in args.stage)
@@ -181,6 +214,7 @@ def parser():
     p.add_argument("--backend-unit")
     p.add_argument("--backend-integration")
     p.add_argument("--jacoco")
+    p.add_argument("--gate", help="Maven POM whose JaCoCo check 'gate' sets the coverage minimums")
     p.add_argument("--frontend")
     p.add_argument("--e2e")
     p.add_argument("--stage", action="append", default=[], metavar="NAME=STATUS[:MILLISECONDS]")
