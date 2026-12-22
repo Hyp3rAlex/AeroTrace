@@ -73,6 +73,8 @@ drawer, palette).
 - `.panel`: a bordered surface. Use it for real groups of content, not to box every element.
 - `.page-head`: title, one line of context, actions on the right.
 - `.chips` / `.chip`: filter toggles with `aria-pressed` and a count. They change the list, they are never decoration.
+  Each count is the total the server reports for that value within the other filters (one request with page size 1
+  per chip); the page never counts records itself. Used for finding status and review state.
 - `.segmented`: a choice between real views (Matrix and Graph) or modes; the current one has `aria-current` or
   `aria-pressed`.
 - `.tag`: a neutral label such as a category. Never a status.
@@ -84,6 +86,11 @@ drawer, palette).
 - Tables become stacked rows below 760 px.
 - A register (reviews, work packages, risks, decisions) is a list of rows. The selected record opens beside it, or
   above it on small screens, and the selection is part of the address.
+- Reviews are an inbox: the list stays, the selected review's chain (what was wrong, what was done, the evidence
+  offered) is shown beside it, and the decision is taken on the review page, where the server's rules are shown in full.
+- A pager appears only when there is more than one page; otherwise the list states its count.
+- Matrix and Graph are two views of one page, *Requirements and evidence*, switched by a segmented control. Inside the
+  graph, *Diagram* and *List of links* present the same relations.
 - Figures are sentences with their total ("2 of 4 corrective actions are open") and lead to the records. No KPI cards.
 - The risk matrix is a real table. Its colours show the scale; the number and the level in words carry the meaning.
 - Every data area has loading, empty and error states, and *empty because of a filter* differs from *no records*.
