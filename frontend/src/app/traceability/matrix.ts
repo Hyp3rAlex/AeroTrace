@@ -39,6 +39,11 @@ export class TraceabilityMatrix {
     computation: (next, previous) => next ?? previous?.value,
   });
 
+  /** One sentence with total, applicable and missing, so the figures agree with the planning overview. */
+  protected summary(m: TraceMatrix): string {
+    return matrixSummary(m.counts, !!(this.q() || this.category()));
+  }
+
   protected filter(change: Record<string, string | null>): void {
     void this.router.navigate([], { queryParams: change, queryParamsHandling: 'merge', replaceUrl: true });
   }
@@ -52,4 +57,13 @@ export class TraceabilityMatrix {
   protected newest(r: RequirementRow): string | null {
     return r.evidence.reduce<string | null>((max, e) => (e.at && (!max || e.at > max) ? e.at : max), null);
   }
+}
+
+export function matrixSummary(counts: Record<EvidenceStatus, number>, filtered: boolean): string {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const applicable = total - counts.NOT_APPLICABLE;
+  const missing = applicable - counts.PASSED;
+  const head = `${total} ${total === 1 ? 'requirement' : 'requirements'}${filtered ? (total === 1 ? ' matches' : ' match') : ''}`;
+  if (!total) return head + '.';
+  return `${head}, ${applicable} ${applicable === 1 ? 'applies' : 'apply'}. Passing evidence is missing for ${missing} of ${applicable}.`;
 }

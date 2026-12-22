@@ -35,7 +35,7 @@ describe('statements', () => {
     const list = statements(overview({}), NOW);
     expect(list[0]).toMatchObject({ text: '1 of 3 findings is not resolved', note: null, late: false, path: '/findings' });
     expect(list[1]).toMatchObject({ text: '2 of 4 corrective actions are open', note: '1 overdue', late: true });
-    expect(list[3].text).toBe('2 of 9 requirements have no valid evidence');
+    expect(list[3].text).toBe('2 of the 9 requirements that apply lack passing evidence');
   });
   it('says how long the oldest review waits', () => {
     const list = statements(overview({ reviewsPending: 2, oldestPendingReview: '2026-03-07T08:00:00Z' }), NOW);

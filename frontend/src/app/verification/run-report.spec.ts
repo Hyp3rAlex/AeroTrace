@@ -25,6 +25,7 @@ const RUN: RunDetail = {
   stages: [
     { stage: 'UNIT_TESTS', status: 'PASSED', durationMs: 1500, detail: '3 tests' },
     { stage: 'E2E_TESTS', status: 'NOT_RUN', durationMs: null, detail: null },
+    { stage: 'RELEASE', status: 'NOT_RUN', durationMs: null, detail: null },
   ],
   suites: [
     {
@@ -84,6 +85,15 @@ describe('RunReport', () => {
     expect(text()).toContain('coverage is unknown');
   });
 
+  it('does not present a release made by hand as a stage of the run', () => {
+    const stage = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.pipeline li')].find((li) =>
+      li.textContent?.includes('Release'),
+    );
+    expect(stage?.textContent).toContain('Not recorded by CI');
+    expect(stage?.textContent).toContain('made by hand');
+    expect(stage?.textContent).not.toContain('Passed');
+  });
+
   it('warns about uncommitted changes and about results of another version', () => {
     expect(text()).toContain('uncommitted changes');
     expect(text()).toContain('another version');
@@ -97,6 +107,11 @@ describe('RunReport', () => {
 
 describe('figures', () => {
   it('never rounds coverage up to a better value', () => {
+    // the rule behind 97.2 % for 1528 of 1571 lines: one decimal, cut off, never rounded up
+    expect(percent(1528, 1571)).toBe('97.2 %');
+    expect(percent(513, 585)).toBe('87.6 %');
+    expect(percent(2, 3)).toBe('66.6 %');
+    expect(percent(4, 5)).toBe('80.0 %');
     expect(percent(9996, 10000)).toBe('99.9 %');
     expect(percent(10, 10)).toBe('100.0 %');
     expect(percent(0, 0)).toBe('unknown');
