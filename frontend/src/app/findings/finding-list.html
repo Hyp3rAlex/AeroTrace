@@ -1,5 +1,17 @@
 <div class="page" [class.open]="!!preview()">
-  <h1>Findings</h1>
+  <div class="page-head">
+    <div>
+      <h1>Findings</h1>
+      <p>Deviations found in inspections and the corrective actions that close them. Open a finding to work on it.</p>
+    </div>
+  </div>
+  <div class="chips" role="group" aria-label="Status">
+    @for (c of chips(); track c.label) {
+      <button type="button" class="chip" [attr.aria-pressed]="(status() ?? null) === c.value" (click)="filter({ status: c.value })">
+        {{ c.label }}<span class="count">{{ c.count ?? '' }}</span>
+      </button>
+    }
+  </div>
   <form class="filters" (submit)="$event.preventDefault()">
     <div class="field grow">
       <label for="q">Search</label>
@@ -12,15 +24,6 @@
         [value]="q() ?? ''"
         (input)="filter({ q: $any($event.target).value || null })"
       />
-    </div>
-    <div class="field">
-      <label for="status">Status</label>
-      <select id="status" class="input" (change)="filter({ status: $any($event.target).value || null })">
-        <option value="">All</option>
-        @for (s of statuses; track s.value) {
-          <option [value]="s.value" [selected]="s.value === status()">{{ s.label }}</option>
-        }
-      </select>
     </div>
     <div class="field">
       <label for="severity">Severity</label>
@@ -48,6 +51,9 @@
       />
       Overdue only</label
     >
+    @if (filtered()) {
+      <button type="button" class="btn btn-quiet clear" (click)="clear()">Clear filters</button>
+    }
   </form>
 
   @if (findings.error(); as e) {
@@ -107,16 +113,26 @@
         }
       </div>
       <footer>
-        <button type="button" class="btn" [disabled]="list.page === 0" (click)="filter({ page: '' + (list.page - 1) })">Previous</button>
-        <button
-          type="button"
-          class="btn"
-          [disabled]="(list.page + 1) * pageSize >= list.total"
-          (click)="filter({ page: '' + (list.page + 1) })"
-        >
-          Next
-        </button>
-        <span class="muted">{{ list.total }} {{ list.total === 1 ? 'finding' : 'findings' }}</span>
+        @if (list.total > pageSize) {
+          <nav class="pager" aria-label="Finding pages">
+            <button type="button" class="btn" [disabled]="list.page === 0" (click)="filter({ page: '' + (list.page - 1) })">
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="(list.page + 1) * pageSize >= list.total"
+              (click)="filter({ page: '' + (list.page + 1) })"
+            >
+              Next
+            </button>
+          </nav>
+          <span class="muted"
+            >{{ list.page * pageSize + 1 }} to {{ list.page * pageSize + list.items.length }} of {{ list.total }} findings</span
+          >
+        } @else {
+          <span class="muted">{{ list.total }} {{ list.total === 1 ? 'finding' : 'findings' }}</span>
+        }
       </footer>
     } @else {
       <p class="notice">

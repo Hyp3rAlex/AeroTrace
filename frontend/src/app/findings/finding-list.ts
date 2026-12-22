@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FINDING_STATUS, SEVERITY } from '../core/labels';
-import { FindingSummary, Page, User } from '../core/models';
+import { FindingStatus, FindingSummary, Page, User } from '../core/models';
 import { LoadError } from '../ui/load-error';
 import { SeverityMark } from '../ui/severity';
 import { Status } from '../ui/status';
@@ -31,22 +31,42 @@ export class FindingList {
   readonly page = input<string>();
   private readonly router = inject(Router);
 
-  protected readonly statuses = Object.entries(FINDING_STATUS).map(([value, v]) => ({ value, label: v.label }));
   protected readonly severities = Object.entries(SEVERITY).map(([value, label]) => ({ value, label }));
   protected readonly users = httpResource<User[]>(() => '/api/users', { defaultValue: [] });
   protected readonly pageSize = PAGE_SIZE;
 
+  /** The filters other than status: the scope in which the status chips count. */
+  private readonly scope = computed(() => {
+    const params: Record<string, string> = {};
+    const filters = { q: this.q(), severity: this.severity(), owner: this.owner(), overdue: this.overdue() };
+    for (const [key, value] of Object.entries(filters)) if (value) params[key] = value;
+    return params;
+  });
   protected readonly findings = httpResource<Page<FindingSummary>>(() => {
     const params: Record<string, string | number> = {
+      ...this.scope(),
       sort: this.sort() ?? 'dueDate',
       direction: this.direction() ?? 'asc',
       page: Number(this.page()) || 0,
       size: PAGE_SIZE,
     };
-    const filters = { q: this.q(), status: this.status(), severity: this.severity(), owner: this.owner(), overdue: this.overdue() };
-    for (const [key, value] of Object.entries(filters)) if (value) params[key] = value;
+    if (this.status()) params['status'] = this.status()!;
     return { url: '/api/findings', params };
   });
+  /** Each count is the total the server reports for that status within the other filters; nothing is counted here. */
+  private readonly totals = (Object.keys(FINDING_STATUS) as FindingStatus[]).map((status) => ({
+    status,
+    page: httpResource<Page<FindingSummary>>(() => ({ url: '/api/findings', params: { ...this.scope(), status, size: 1 } })),
+  }));
+  private readonly all = httpResource<Page<FindingSummary>>(() => ({ url: '/api/findings', params: { ...this.scope(), size: 1 } }));
+  protected readonly chips = computed(() => [
+    { value: null as FindingStatus | null, label: 'All', count: this.all.hasValue() ? this.all.value().total : null },
+    ...this.totals.map((t) => ({
+      value: t.status as FindingStatus | null,
+      label: FINDING_STATUS[t.status].label,
+      count: t.page.hasValue() ? t.page.value().total : null,
+    })),
+  ]);
   protected readonly shown = linkedSignal<Page<FindingSummary> | undefined, Page<FindingSummary> | undefined>({
     source: () => (this.findings.hasValue() ? this.findings.value() : undefined),
     computation: (next, previous) => next ?? previous?.value,
@@ -55,6 +75,7 @@ export class FindingList {
   protected filter(change: Record<string, string | null>): void {
     void this.router.navigate([], { queryParams: { page: null, ...change }, queryParamsHandling: 'merge', replaceUrl: true });
   }
+  protected readonly filtered = computed(() => !!(this.q() || this.status() || this.severity() || this.owner() || this.overdue()));
   protected clear(): void {
     this.filter({ q: null, status: null, severity: null, owner: null, overdue: null });
   }
