@@ -46,8 +46,13 @@ export function setRim(material: MeshStandardMaterial, value: number): void {
  * The lines are children of the meshes, so they follow the exploded view, and they never take part in picking.
  */
 export class Outlines {
-  private readonly material = new LineMaterial({ color: SELECTION_COLOR, linewidth: EDGE_WIDTH, transparent: true, opacity: 0.95 });
+  private readonly material: LineMaterial;
   private readonly built = new Map<Group, LineSegments2[]>();
+
+  /** The selection look by default; the presentation page draws its blueprint with another colour and width. */
+  constructor(color: Color = SELECTION_COLOR, width = EDGE_WIDTH, opacity = 0.95) {
+    this.material = new LineMaterial({ color, linewidth: width, transparent: true, opacity });
+  }
 
   /** The line width is in pixels, so the material needs the size of the drawing area. */
   resize(width: number, height: number): void {
