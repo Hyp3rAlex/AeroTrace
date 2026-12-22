@@ -52,6 +52,7 @@ class VerificationIT extends PostgresIT {
                 .andExpect(jsonPath("$.run.counts.total").value(3)).andExpect(jsonPath("$.run.counts.passed").value(1))
                 .andExpect(jsonPath("$.run.counts.failed").value(1)).andExpect(jsonPath("$.run.counts.skipped").value(1))
                 .andExpect(jsonPath("$.run.coverage[0].covered").value(603)).andExpect(jsonPath("$.run.coverage[0].total").value(620))
+                .andExpect(jsonPath("$.run.coverage[0].minimum").value(Matchers.nullValue())) // this file records no gate
                 .andExpect(jsonPath("$.run.executedAt").value("2026-01-02T10:00:00Z"))
                 .andExpect(jsonPath("$.run.matchesRunningApp").value(Matchers.nullValue()))
                 .andExpect(jsonPath("$.importedBy").isNotEmpty()).andExpect(jsonPath("$.suites[0].counts.total").value(3));
@@ -60,7 +61,17 @@ class VerificationIT extends PostgresIT {
         getAs("engineer", RUNS + "/{ref}/tests?status=PASSED,SKIPPED&size=1", ref).andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.items.length()").value(1));
         getAs("engineer", RUNS + "/{ref}/tests?q=%", ref).andExpect(jsonPath("$.total").value(0));
+        // a branch is matched exactly, so a prefix lists nothing
+        getAs("engineer", RUNS + "?branch=it/1").andExpect(jsonPath("$.items[*].ref").value(Matchers.contains(ref)));
+        getAs("engineer", RUNS + "?branch=it/").andExpect(jsonPath("$.total").value(0));
         getAs("admin", "/api/audit").andExpect(jsonPath("$.items[?(@.entityRef == '" + ref + "')].action").value("EVIDENCE_IMPORTED"));
+    }
+
+    @Test
+    void theGateMinimumIsStoredAsTheFileRecordsIt() throws Exception {
+        String ref = read(upload(evidence("a", "PASSED", test("good", "PASSED", null)).replace("\"total\":620}", "\"total\":620,\"minimum\":0.8}"))
+                .andExpect(status().isCreated()), "$.ref");
+        getAs("engineer", RUNS + "/{ref}", ref).andExpect(jsonPath("$.run.coverage[0].minimum").value(0.8));
     }
 
     @Test
@@ -90,6 +101,7 @@ class VerificationIT extends PostgresIT {
                 evidence("5", "PASSED", test("good", "PASSED", null)).replace("evidence/1", "evidence/9"),
                 evidence("5", "PASSED", test("good", "PASSED", null)).replace("c".repeat(40), "main"),
                 evidence("5", "PASSED", test("good", "PASSED", null)).replace("\"covered\":603", "\"covered\":621"),
+                evidence("5", "PASSED", test("good", "PASSED", null)).replace("\"total\":620}", "\"total\":620,\"minimum\":1.5}"),
                 evidence("5", "PASSED", test("good", "PASSED", null)).replace("\"ciRunUrl\":null", "\"ciRunUrl\":\"javascript:alert(1)\""),
                 "{\"schema\":", "null", "")) {
             upload(bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").isNotEmpty());

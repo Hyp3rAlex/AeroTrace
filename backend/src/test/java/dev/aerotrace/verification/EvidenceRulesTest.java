@@ -80,9 +80,9 @@ class EvidenceRulesTest {
         List<Stage> twice = stages(StageStatus.PASSED);
         twice.add(twice.getFirst());
         assertThatThrownBy(() -> check(file(twice, allPassing(), NOW))).hasMessageContaining("listed twice");
-        assertThatThrownBy(() -> check(file(stages(StageStatus.PASSED), allPassing(), NOW, new Coverage(Scope.BACKEND, Metric.LINE, 11, 10))))
+        assertThatThrownBy(() -> check(file(stages(StageStatus.PASSED), allPassing(), NOW, new Coverage(Scope.BACKEND, Metric.LINE, 11, 10, null))))
                 .hasMessageContaining("exceeds");
-        Coverage line = new Coverage(Scope.BACKEND, Metric.LINE, 1, 10);
+        Coverage line = new Coverage(Scope.BACKEND, Metric.LINE, 1, 10, null);
         assertThatThrownBy(() -> check(file(stages(StageStatus.PASSED), allPassing(), NOW, line, line))).hasMessageContaining("listed twice");
         assertThatThrownBy(() -> check(file(stages(StageStatus.PASSED), allPassing(), NOW.plusSeconds(3600)))).hasMessageContaining("future");
     }

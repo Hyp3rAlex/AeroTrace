@@ -95,25 +95,26 @@ class VerificationRepository {
                 INSERT INTO verification_test (id, suite_id, position, test_key, name, status, duration_ms, message)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", tests);
         for (Coverage c : file.coverage()) {
-            sql.sql("INSERT INTO verification_coverage (run_id, scope, metric, covered, total) VALUES (?, ?, ?, ?, ?)")
-                    .params(runId, c.scope().name(), c.metric().name(), c.covered(), c.total()).update();
+            sql.sql("INSERT INTO verification_coverage (run_id, scope, metric, covered, total, minimum) VALUES (?, ?, ?, ?, ?, ?)")
+                    .params(runId, c.scope().name(), c.metric().name(), c.covered(), c.total(), c.minimum()).update();
         }
         return ref;
     }
 
-    PageResponse<RunSummary> runs(String q, RunStatus status, Source source, int page, int size) {
+    PageResponse<RunSummary> runs(String q, RunStatus status, Source source, String branch, int page, int size) {
         String where = """
                  WHERE (:q = '' OR r.ref ILIKE :like OR r.branch ILIKE :like OR r.commit_sha ILIKE :like)
                    AND (:status = '' OR r.status = :status) AND (:source = '' OR r.source = :source)
+                   AND (:branch = '' OR r.branch = :branch)
                 """;
         String literal = Search.literal(q);
         String like = "%" + literal + "%";
         String statusName = status == null ? "" : status.name();
         String sourceName = source == null ? "" : source.name();
         long total = sql.sql("SELECT count(*) FROM verification_run r" + where).param("q", literal).param("like", like)
-                .param("status", statusName).param("source", sourceName).query(Long.class).single();
+                .param("status", statusName).param("source", sourceName).param("branch", branch).query(Long.class).single();
         List<RunSummary> items = sql.sql(RUN + where + " GROUP BY r.id, u.display_name ORDER BY r.executed_at DESC, r.ref DESC LIMIT :size OFFSET :offset")
-                .param("q", literal).param("like", like).param("status", statusName).param("source", sourceName)
+                .param("q", literal).param("like", like).param("status", statusName).param("source", sourceName).param("branch", branch)
                 .param("size", size).param("offset", (long) page * size)
                 .query((rs, n) -> summary(rs)).list();
         return new PageResponse<>(items, page, size, total);
@@ -169,7 +170,7 @@ class VerificationRepository {
     private List<Coverage> coverage(UUID runId) {
         return sql.sql("SELECT * FROM verification_coverage WHERE run_id = ? ORDER BY scope, metric DESC").param(runId)
                 .query((rs, n) -> new Coverage(Scope.valueOf(rs.getString("scope")), Metric.valueOf(rs.getString("metric")),
-                        rs.getInt("covered"), rs.getInt("total"))).list();
+                        rs.getInt("covered"), rs.getInt("total"), rs.getBigDecimal("minimum"))).list();
     }
 
     private RunSummary summary(ResultSet rs) throws SQLException {

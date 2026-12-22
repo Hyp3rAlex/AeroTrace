@@ -75,8 +75,9 @@ public class VerificationService {
         return new ImportResult(get(ref), true);
     }
 
-    public PageResponse<RunSummary> search(String q, RunStatus status, Source source, int page, int size) {
-        return runs.runs(q, status, source, page, size);
+    /** {@code branch}, when given, must match exactly: the runs of one line of work, not a text search. */
+    public PageResponse<RunSummary> search(String q, RunStatus status, Source source, String branch, int page, int size) {
+        return runs.runs(q, status, source, branch, page, size);
     }
 
     public RunDetail get(String ref) {

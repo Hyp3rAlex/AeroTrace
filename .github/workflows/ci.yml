@@ -125,7 +125,7 @@ jobs:
             --stage "BUILD=$BUILD" --stage "UNIT_TESTS=$UNIT" --stage "INTEGRATION_TESTS=$INTEGRATION" --stage "QUALITY_GATE=$COVERAGE" \
             --stage "FRONTEND_TESTS=$FRONTEND" --stage "CONTAINER_BUILD=$IMAGES" --stage "E2E_TESTS=$E2E" \
             --backend-unit reports/backend-reports/surefire-reports --backend-integration reports/backend-reports/failsafe-reports \
-            --jacoco reports/backend-reports/site/jacoco/jacoco.xml --frontend reports/frontend-reports/frontend.xml \
+            --jacoco reports/backend-reports/site/jacoco/jacoco.xml --gate backend/pom.xml --frontend reports/frontend-reports/frontend.xml \
             --e2e reports/e2e-reports/test-results/junit.xml --out evidence.json | tee -a "$GITHUB_STEP_SUMMARY"
           test -s evidence.json
       - uses: actions/upload-artifact@v7

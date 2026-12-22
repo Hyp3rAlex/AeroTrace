@@ -52,6 +52,7 @@ FILE=$OUT/local-$(date -u +%Y%m%dT%H%M%SZ).json
 python3 scripts/collect_evidence.py --source LOCAL --environment "Local, $(uname -s) $(uname -m), $(node --version | sed 's/^/Node /'), Java 21" \
   --commit "$(git rev-parse HEAD)" --branch "$(git branch --show-current)" --clean "$CLEAN" "${STAGES[@]}" \
   --backend-unit backend/target/surefire-reports --backend-integration backend/target/failsafe-reports --jacoco backend/target/site/jacoco/jacoco.xml \
+  --gate backend/pom.xml \
   --frontend $OUT/frontend.xml --e2e frontend/test-results/junit.xml --out "$FILE" || FAILED=1
 rm -f $OUT/frontend.xml
 if [ "${1:-}" = --import ]; then python3 scripts/import_evidence.py "$FILE" || FAILED=1; fi

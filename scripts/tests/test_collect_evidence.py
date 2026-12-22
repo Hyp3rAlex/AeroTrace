@@ -78,6 +78,27 @@ class CollectEvidence(unittest.TestCase):
         self.assertEqual(self.run_collect("--jacoco", str(path))["coverage"], [
             {"scope": "BACKEND", "metric": "LINE", "covered": 603, "total": 620}, {"scope": "BACKEND", "metric": "BRANCH", "covered": 139, "total": 157}])
 
+    def test_gate_minimums_come_from_the_pom_of_this_commit(self):
+        jacoco = self.write("jacoco.xml", """<report name="x"><counter type="LINE" missed="17" covered="603"/>
+            <counter type="BRANCH" missed="18" covered="139"/></report>""")
+        pom = self.write("pom.xml", """<project xmlns="http://maven.apache.org/POM/4.0.0"><build><plugins><plugin><executions>
+            <execution><id>report</id></execution>
+            <execution><id>gate</id><configuration><rules><rule><element>BUNDLE</element><limits>
+              <limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.80</minimum></limit>
+              <limit><counter>BRANCH</counter><value>COVEREDRATIO</value><minimum>0.65</minimum></limit>
+              <limit><counter>METHOD</counter><value>COVEREDRATIO</value><minimum>0.99</minimum></limit>
+            </limits></rule><rule><element>CLASS</element><limits>
+              <limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.10</minimum></limit>
+            </limits></rule></rules></configuration></execution></executions></plugin></plugins></build></project>""")
+        coverage = self.run_collect("--jacoco", str(jacoco), "--gate", str(pom))["coverage"]
+        self.assertEqual([(c["metric"], c["minimum"]) for c in coverage], [("LINE", 0.8), ("BRANCH", 0.65)])
+
+    def test_a_pom_without_the_gate_is_refused(self):
+        jacoco = self.write("jacoco.xml", """<report name="x"><counter type="LINE" missed="1" covered="3"/></report>""")
+        pom = self.write("pom.xml", """<project xmlns="http://maven.apache.org/POM/4.0.0"><build/></project>""")
+        with self.assertRaisesRegex(ce.EvidenceError, "no JaCoCo check"):
+            self.run_collect("--jacoco", str(jacoco), "--gate", str(pom))
+
     def test_parameterised_repetitions_share_a_stable_key(self):
         path = self.write("TEST-p.xml", """<testsuite name="P" tests="2"><testcase classname="x.P" name="limits(BigDecimal, Outcome)[1]"/>
             <testcase classname="x.P" name="limits(BigDecimal, Outcome)[2]"/></testsuite>""")
