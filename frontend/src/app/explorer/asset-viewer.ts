@@ -288,6 +288,9 @@ export class AssetViewer {
       disposeParts(this.parts);
       this.studio?.dispose();
       renderer.dispose();
+      // release the context now instead of waiting for garbage collection; the browser keeps only about 16 alive.
+      // The listeners are already aborted, so this does not report a driver failure.
+      renderer.forceContextLoss();
     };
   }
 

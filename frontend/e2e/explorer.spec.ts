@@ -1,5 +1,5 @@
 import { Locator, Page, expect, test } from '@playwright/test';
-import { signIn } from './support';
+import { signIn, watchConsole } from './support';
 
 const stage = (page: Page) => page.getByRole('group', { name: /^3D view/ });
 const pin = (page: Page, name: RegExp) => page.getByRole('group', { name: 'Parts in the 3D view' }).getByRole('button', { name });
@@ -125,4 +125,47 @@ test.describe('with normal motion', () => {
     await expect.poll(async () => Math.hypot((await at(nozzle)).x - home.x, (await at(nozzle)).y - home.y)).toBeLessThanOrEqual(1.5);
     await expect(page.getByRole('slider', { name: 'Exploded view' })).toHaveValue('0');
   });
+});
+
+test('leaving a 3D view releases its graphics context', async ({ page }) => {
+  // count WebGL contexts made and released in this document
+  await page.addInitScript(() => {
+    const counts = { made: 0, lost: 0 };
+    Object.assign(window, { glCounts: counts });
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement & { counted?: boolean }, type: string, ...rest: unknown[]) {
+      const context = (original as (...a: unknown[]) => unknown).call(this, type, ...rest);
+      if (context && type.startsWith('webgl') && !this.counted) {
+        this.counted = true;
+        counts.made++;
+        this.addEventListener('webglcontextlost', () => counts.lost++);
+      }
+      return context;
+    } as typeof original;
+  });
+  // the sign-in page's own check answers 401 before signing in
+  const problems = watchConsole(page, [/status of 401/]);
+  const counts = () => page.evaluate(() => (window as unknown as { glCounts: { made: number; lost: number } }).glCounts);
+  await signIn(page, 'engineer', '/assets/AT-0042');
+  await expect.poll(async () => (await counts()).made).toBe(1);
+  const go = async (path: string, heading: string) => {
+    const before = await counts();
+    // in-app navigation keeps the document, and with it the counts
+    await page.evaluate((p) => {
+      history.pushState({}, '', p);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    // the new view made exactly one context, and the one it replaced was released
+    await expect.poll(async () => (await counts()).made).toBe(before.made + 1);
+    await expect.poll(async () => (await counts()).lost).toBe(before.lost + 1);
+  };
+  for (let round = 0; round < 3; round++) {
+    await go('/studio', 'Trace every requirement to its evidence.');
+    await go('/assets/AT-0042', 'Turbofan display assembly');
+  }
+  // only the view on screen holds a context
+  const final = await counts();
+  expect([final.made, final.made - final.lost]).toEqual([7, 1]);
+  expect(problems).toEqual([]);
 });
