@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
-import { CATEGORY, RUN_SOURCE, RUN_STATUS, STAGE, STAGE_STATUS, TEST_STATUS, duration, percent } from '../core/labels';
-import { Page, RunComparison, RunDetail, RunSummary, Suite, TestCategory, TestCounts, TestResult } from '../core/models';
+import { CATEGORY, RUN_SOURCE, RUN_STATUS, STAGE, STAGE_STATUS, StatusView, TEST_STATUS, duration, percent } from '../core/labels';
+import { Page, RunComparison, RunDetail, RunSummary, StageStatus, Suite, TestCategory, TestCounts, TestResult } from '../core/models';
 import { LoadError } from '../ui/load-error';
 import { Status } from '../ui/status';
 
@@ -35,6 +35,10 @@ export class RunReport {
   protected readonly category = CATEGORY;
   protected readonly duration = duration;
   protected readonly percent = percent;
+  /** The CI workflow never records a release; a hand-made tag must not read as a skipped or passed stage. */
+  protected stageView(s: { stage: string; status: StageStatus }): StatusView {
+    return s.stage === 'RELEASE' && s.status === 'NOT_RUN' ? { label: 'Not recorded by CI', tone: 'idle' } : this.stageStatus[s.status];
+  }
   protected readonly pageSize = PAGE_SIZE;
 
   protected readonly detail = httpResource<RunDetail>(() => `/api/verification/runs/${encodeURIComponent(this.ref())}`);

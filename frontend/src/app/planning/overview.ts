@@ -44,7 +44,7 @@ export function statements(o: PlanningOverview, now = Date.now()): Statement[] {
       path: '/reviews',
     },
     {
-      text: `${o.requirements.gaps} of ${o.requirements.applicable} requirements ${plural(o.requirements.gaps, 'has', 'have')} no valid evidence`,
+      text: `${o.requirements.gaps} of the ${o.requirements.applicable} requirements that apply ${plural(o.requirements.gaps, 'lacks', 'lack')} passing evidence`,
       note: null,
       late: false,
       path: '/traceability',

@@ -34,6 +34,7 @@
   @if (matrix.error(); as e) {
     <app-load-error [error]="e" (retry)="matrix.reload()" />
   } @else if (shown(); as m) {
+    <p class="summary">{{ summary(m) }}</p>
     <div class="states" role="group" aria-label="Filter by evidence status">
       @for (s of statuses; track s) {
         <button type="button" [attr.aria-pressed]="status() === s" (click)="filter({ status: status() === s ? null : s })">

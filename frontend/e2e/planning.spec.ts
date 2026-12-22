@@ -79,3 +79,11 @@ test('a risk and a decision are planned, decided by a second person, and kept in
   await expect(page.getByText('Decision proposed', { exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('the planning overview and the requirements matrix report the same applicable requirements', async ({ page }) => {
+  await signIn(page, 'reviewer', '/traceability');
+  const summary = await page.getByText(/^\d+ requirements, \d+ apply\. Passing evidence is missing for \d+ of \d+\.$/).textContent();
+  const [, missing, applicable] = summary!.match(/missing for (\d+) of (\d+)/)!;
+  await page.goto('/planning');
+  await expect(page.getByRole('link', { name: `${missing} of the ${applicable} requirements that apply lack passing evidence` })).toBeVisible();
+});

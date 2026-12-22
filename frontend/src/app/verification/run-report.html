@@ -62,8 +62,11 @@
         @for (s of d.stages; track s.stage; let i = $index) {
           <li [class]="stageStatus[s.status].tone" [style.--i]="i">
             <strong>{{ stageName[s.stage] }}</strong>
-            <app-status [state]="stageStatus[s.status]" />
+            <app-status [state]="stageView(s)" />
             <span class="muted">{{ s.durationMs === null ? '' : duration(s.durationMs) }}</span>
+            @if (s.stage === 'RELEASE' && s.status === 'NOT_RUN') {
+              <span class="muted">Tags and releases are made by hand after a run and are not part of this evidence.</span>
+            }
             @if (s.detail) {
               <span class="muted">{{ s.detail }}</span>
             }
