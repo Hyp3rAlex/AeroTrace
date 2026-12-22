@@ -1,43 +1,97 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LucideMoon, LucideSearch, LucideSun } from '@lucide/angular';
+import { LucideInfo, LucideLogOut, LucideMenu, LucideMoon, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
 import { filter } from 'rxjs';
 import { ROLE } from '../core/labels';
+import { Role } from '../core/models';
 import { Session } from '../core/session';
 import { Theme } from '../core/theme';
 import { Wordmark } from '../ui/wordmark';
 import { PaletteLauncher } from './palette';
 
+interface NavGroup {
+  label: string;
+  links: { path: string; label: string }[];
+  roles?: Role[];
+}
+
+/** Grouped by the kind of work, not alphabetically. The order is the order of the golden path. */
+const GROUPS: NavGroup[] = [
+  {
+    label: 'Work',
+    links: [
+      { path: '/assets', label: 'Assets' },
+      { path: '/findings', label: 'Findings' },
+      { path: '/reviews', label: 'Reviews' },
+    ],
+  },
+  {
+    label: 'Evidence',
+    links: [
+      { path: '/traceability', label: 'Traceability' },
+      { path: '/timeline', label: 'Timeline' },
+      { path: '/verification', label: 'Verification' },
+    ],
+  },
+  { label: 'Management', links: [{ path: '/planning', label: 'Planning' }] },
+  { label: 'Administration', links: [{ path: '/audit', label: 'Audit log' }], roles: ['REVIEWER', 'ADMIN'] },
+];
+
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'shortcut($event)' },
-  imports: [LucideMoon, LucideSearch, LucideSun, RouterLink, RouterLinkActive, RouterOutlet, Wordmark],
+  imports: [
+    LucideInfo,
+    LucideLogOut,
+    LucideMenu,
+    LucideMoon,
+    LucideSearch,
+    LucideSun,
+    LucideX,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    Wordmark,
+  ],
   template: `
     <a class="skip" href="#main" (click)="skip($event)">Skip to content</a>
     <header>
-      <a routerLink="/assets" aria-label="AeroTrace, go to assets"><app-wordmark /></a>
-      <nav aria-label="Main">
-        <a routerLink="/assets" routerLinkActive="on" ariaCurrentWhenActive="page">Assets</a>
-        <a routerLink="/findings" routerLinkActive="on" ariaCurrentWhenActive="page">Findings</a>
-        <a routerLink="/reviews" routerLinkActive="on" ariaCurrentWhenActive="page">Reviews</a>
-        <a routerLink="/traceability" routerLinkActive="on" ariaCurrentWhenActive="page">Traceability</a>
-        <a routerLink="/planning" routerLinkActive="on" ariaCurrentWhenActive="page">Planning</a>
-        <a routerLink="/timeline" routerLinkActive="on" ariaCurrentWhenActive="page">Timeline</a>
-        <a routerLink="/verification" routerLinkActive="on" ariaCurrentWhenActive="page">Verification</a>
-        @if (session.has('REVIEWER', 'ADMIN')) {
-          <a routerLink="/audit" routerLinkActive="on" ariaCurrentWhenActive="page">Audit log</a>
+      <button type="button" class="btn btn-quiet menu" aria-haspopup="dialog" (click)="drawer.showModal()">
+        <svg lucideMenu aria-hidden="true"></svg><span>Menu</span>
+      </button>
+      <a class="brand" routerLink="/assets" aria-label="AeroTrace, go to assets"><app-wordmark /></a>
+      <button type="button" class="demo" popovertarget="demo-note" aria-describedby="demo-note-title">
+        <svg lucideInfo aria-hidden="true"></svg>Demo data
+      </button>
+      <div id="demo-note" class="demo-note" popover>
+        <p id="demo-note-title"><strong>Synthetic demo data, not for operational use.</strong></p>
+        <p>
+          Assets, inspections, findings and planning records are invented for this portfolio demonstrator. The 3D model is an illustrative
+          display assembly, not a real engine.
+        </p>
+        <p>Results in Verification are real test runs of the AeroTrace software. They say nothing about any physical part.</p>
+      </div>
+
+      <nav class="bar" aria-label="Main">
+        @for (g of groups(); track g.label; let last = $last) {
+          <ng-container *ngTemplateOutlet="links; context: { $implicit: g }" />
+          @if (!last) {
+            <span class="sep" aria-hidden="true"></span>
+          }
         }
       </nav>
-      <span class="demo">Synthetic demo data, not for operational use</span>
+
       <div class="global">
         <button type="button" class="btn find" aria-keyshortcuts="Control+K Meta+K" (click)="palette.toggle()">
-          <svg lucideSearch aria-hidden="true"></svg><span>Search</span><kbd>{{ modifier }} K</kbd>
+          <svg lucideSearch aria-hidden="true"></svg><span class="label">Search</span><kbd>{{ modifier }} K</kbd>
         </button>
         <button
           type="button"
-          class="btn btn-quiet"
+          class="btn btn-quiet btn-icon"
           [attr.aria-label]="theme.name() === 'dark' ? 'Use light colours' : 'Use dark colours'"
           [title]="theme.name() === 'dark' ? 'Use light colours' : 'Use dark colours'"
           (click)="theme.toggle()"
@@ -48,16 +102,49 @@ import { PaletteLauncher } from './palette';
             <svg lucideMoon aria-hidden="true"></svg>
           }
         </button>
+        @if (session.user(); as user) {
+          <div class="user">
+            <span class="who"
+              >{{ user.displayName }}<small>{{ role[user.role] }}</small></span
+            >
+            <button type="button" class="btn btn-quiet" (click)="signOut()">Sign out</button>
+          </div>
+        }
       </div>
+    </header>
+
+    <dialog #drawer class="drawer" aria-labelledby="drawer-title" (click)="closeOnBackdrop($event)">
+      <div class="drawer-head">
+        <h2 id="drawer-title"><app-wordmark /></h2>
+        <button type="button" class="btn btn-quiet btn-icon" aria-label="Close menu" (click)="drawer.close()">
+          <svg lucideX aria-hidden="true"></svg>
+        </button>
+      </div>
+      <nav aria-label="Main">
+        @for (g of groups(); track g.label) {
+          <section>
+            <h3>{{ g.label }}</h3>
+            <ng-container *ngTemplateOutlet="links; context: { $implicit: g }" />
+          </section>
+        }
+      </nav>
       @if (session.user(); as user) {
-        <div class="user">
-          <span
+        <div class="drawer-user">
+          <span class="who"
             >{{ user.displayName }}<small>{{ role[user.role] }}</small></span
           >
-          <button type="button" class="btn btn-quiet" (click)="signOut()">Sign out</button>
+          <button type="button" class="btn" (click)="signOut()"><svg lucideLogOut aria-hidden="true"></svg>Sign out</button>
         </div>
       }
-    </header>
+      <p class="drawer-note">Synthetic demo data, not for operational use.</p>
+    </dialog>
+
+    <ng-template #links let-g>
+      @for (l of g.links; track l.path) {
+        <a [routerLink]="l.path" routerLinkActive="on" ariaCurrentWhenActive="page">{{ l.label }}</a>
+      }
+    </ng-template>
+
     <main id="main" tabindex="-1"><router-outlet /></main>
   `,
   styles: `
@@ -70,26 +157,78 @@ import { PaletteLauncher } from './palette';
     header {
       display: flex;
       align-items: stretch;
-      gap: 28px;
+      gap: 16px;
       min-height: 52px;
-      padding: 0 16px;
+      padding: 0 12px 0 16px;
       background: var(--surface);
       border-bottom: 1px solid var(--line);
     }
-    header > a {
+    .brand {
       display: flex;
       align-items: center;
       color: var(--ink);
       text-decoration: none;
     }
-    nav {
+    .menu {
+      display: none;
+      align-self: center;
+    }
+    /* always visible: the honest scope of the data, one click from its full statement */
+    .demo {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--sunken);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .demo:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .demo svg {
+      width: 14px;
+      height: 14px;
+    }
+    .demo-note {
+      position: fixed;
+      inset: 56px auto auto 16px;
+      margin: 0;
+      width: min(380px, calc(100vw - 32px));
+      padding: 14px 16px;
+      display: none;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--r-panel);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-2);
+      font-size: 13px;
+    }
+    .demo-note:popover-open {
+      display: grid;
+    }
+    nav.bar {
       display: flex;
+      align-items: stretch;
       gap: 18px;
       min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
+      margin-left: 8px;
     }
-    nav a {
+    nav.bar .sep {
+      align-self: center;
+      width: 1px;
+      height: 18px;
+      background: var(--line);
+    }
+    nav.bar a {
       flex: none;
       display: flex;
       align-items: center;
@@ -97,26 +236,22 @@ import { PaletteLauncher } from './palette';
       font-weight: 500;
       text-decoration: none;
       border-block: 2px solid transparent;
+      transition:
+        color var(--t-hover) var(--ease-out),
+        border-color var(--t-hover) var(--ease-out);
     }
-    nav a:hover {
+    nav.bar a:hover {
       color: var(--ink);
     }
-    nav a.on {
+    nav.bar a.on {
       color: var(--ink);
       border-bottom-color: var(--aero);
-    }
-    .demo {
-      margin-left: auto;
-      align-self: center;
-      font-size: 12.5px;
-      color: var(--ink-2);
-      white-space: nowrap;
     }
     .global {
       display: flex;
       align-items: center;
       gap: 4px;
-      margin-left: -12px;
+      margin-left: auto;
     }
     .find {
       min-height: 32px;
@@ -126,14 +261,21 @@ import { PaletteLauncher } from './palette';
     kbd {
       font-family: inherit;
       font-size: 12px;
-      padding-left: 6px;
+      padding: 0 5px;
+      margin-left: 4px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      color: var(--ink-3);
     }
     .user {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      margin-left: 8px;
+      padding-left: 12px;
+      border-left: 1px solid var(--line);
     }
-    .user span {
+    .who {
       display: grid;
       line-height: 1.25;
       font-size: 13px;
@@ -141,7 +283,7 @@ import { PaletteLauncher } from './palette';
       text-align: right;
       white-space: nowrap;
     }
-    .user small {
+    .who small {
       font-size: 12px;
       font-weight: 400;
       color: var(--ink-2);
@@ -162,9 +304,101 @@ import { PaletteLauncher } from './palette';
     .skip:focus {
       top: 8px;
     }
-    /* Widths measured so that no menu item is cut off, for the longest menu (administrator). */
-    @media (min-width: 1440px) and (max-width: 1520px), (max-width: 1240px) {
-      .find span,
+
+    /* menu drawer: a modal dialog, so focus stays inside, Escape closes and focus returns */
+    .drawer {
+      margin: 0;
+      inset: 0 auto 0 0;
+      width: min(320px, 88vw);
+      max-height: none;
+      height: 100dvh;
+      padding: 0;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-2);
+    }
+    .drawer[open] {
+      display: flex;
+      flex-direction: column;
+      animation: drawer-in var(--t-panel) var(--ease-out);
+    }
+    .drawer::backdrop {
+      background: rgb(16 22 27 / 0.45);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      padding: 0 8px 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .drawer-head h2 {
+      font-size: inherit;
+    }
+    .drawer nav {
+      display: grid;
+      gap: 16px;
+      padding: 16px 8px;
+      overflow: auto;
+    }
+    .drawer section {
+      display: grid;
+      gap: 2px;
+    }
+    .drawer h3 {
+      padding: 0 8px 4px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .drawer nav a {
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 8px;
+      border-radius: var(--r-ctl);
+      color: var(--ink);
+      font-weight: 500;
+      text-decoration: none;
+    }
+    .drawer nav a:hover {
+      background: var(--sunken);
+    }
+    .drawer nav a.on {
+      background: var(--aero-tint);
+      color: var(--aero);
+      box-shadow: inset 3px 0 0 var(--aero);
+    }
+    .drawer-user {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: auto;
+      padding: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .drawer-user .who {
+      text-align: left;
+    }
+    .drawer-note {
+      padding: 0 16px 16px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    @keyframes drawer-in {
+      from {
+        transform: translateX(-16px);
+        opacity: 0;
+      }
+    }
+
+    /* Widths measured for the longest menu (administrator); no menu item may be cut off. */
+    @media (max-width: 1440px) {
+      .find .label,
       kbd {
         position: absolute;
         width: 1px;
@@ -172,45 +406,47 @@ import { PaletteLauncher } from './palette';
         overflow: hidden;
         clip-path: inset(50%);
       }
-    }
-    @media (max-width: 1439px) {
-      .demo {
-        display: none;
-      }
-      .global {
-        margin-left: auto;
+      .find {
+        width: 34px;
+        padding: 0;
       }
     }
-    @media (max-width: 1240px) {
-      header {
-        gap: 20px;
-      }
-      nav {
+    @media (max-width: 1280px) {
+      nav.bar {
         gap: 14px;
       }
-    }
-    @media (max-width: 1180px) {
       header {
-        flex-wrap: wrap;
-        gap: 0 16px;
-      }
-      header > a {
-        min-height: 46px;
-      }
-      nav {
-        order: 3;
-        width: 100%;
-        min-height: 40px;
+        gap: 12px;
       }
     }
-    @media (max-width: 1000px) {
-      .user small {
+    /* measured: the administrator's menu needs about 1220 px; the drawer takes over below 1240 to leave slack for fonts */
+    @media (max-width: 1239px) {
+      nav.bar,
+      .user {
         display: none;
       }
+      .menu {
+        display: inline-flex;
+      }
     }
-    @media (max-width: 640px) {
-      .user span {
-        display: none;
+    /* the smallest phones keep the mark and the demo label; the link keeps its accessible name */
+    @media (max-width: 400px) {
+      .brand {
+        width: 30px;
+        overflow: hidden;
+      }
+    }
+    @media (max-width: 480px) {
+      .menu span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      header {
+        gap: 8px;
+        padding: 0 8px;
       }
     }
   `,
@@ -222,20 +458,20 @@ export class Shell {
   protected readonly modifier = /mac/i.test(navigator.userAgent) ? '⌘' : 'Ctrl';
   private readonly router = inject(Router);
   protected readonly role = ROLE;
+  private readonly drawerRef = viewChild.required<ElementRef<HTMLDialogElement>>('drawer');
+  protected readonly groups = computed(() => GROUPS.filter((g) => !g.roles || this.session.has(...g.roles)));
 
   constructor() {
-    // on narrow screens the menu scrolls sideways; keep the current entry visible
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const injector = inject(Injector);
-    const reveal = () =>
-      afterNextRender(() => host.querySelector('nav a.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), { injector });
-    reveal();
+    // a chosen page closes the menu
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(reveal);
+      .subscribe(() => {
+        const d = this.drawerRef().nativeElement;
+        if (d.open) d.close();
+      });
   }
 
   protected shortcut(event: KeyboardEvent): void {
@@ -247,6 +483,14 @@ export class Shell {
   protected skip(event: Event): void {
     event.preventDefault();
     document.getElementById('main')?.focus();
+  }
+
+  /** A click on the dimmed area outside the panel lands on the dialog element itself. */
+  protected closeOnBackdrop(event: MouseEvent): void {
+    const d = this.drawerRef().nativeElement;
+    if (event.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (event.clientX > r.right || event.clientX < r.left) d.close();
   }
 
   protected async signOut(): Promise<void> {

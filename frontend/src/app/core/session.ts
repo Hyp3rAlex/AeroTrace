@@ -65,7 +65,7 @@ export const sessionExpiry: HttpInterceptorFn = (req, next) => {
       error: (error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 401 && session.user()) {
           session.clear();
-          void router.navigate(['/sign-in'], { queryParams: { next: router.url } });
+          void router.navigate(['/sign-in'], { queryParams: { next: router.url, expired: 1 } });
         }
       },
     }),

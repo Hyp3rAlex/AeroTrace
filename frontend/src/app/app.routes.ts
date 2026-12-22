@@ -5,6 +5,13 @@ import { openFirstAsset } from './workspace/first-asset';
 export const routes: Routes = [
   { path: 'sign-in', title: 'Sign in | AeroTrace', loadComponent: () => import('./shell/sign-in').then((m) => m.SignIn) },
   {
+    // outside the shell: the page is made for paper; before the shell, whose last child takes every other address
+    path: 'findings/:ref/packet',
+    title: 'Review packet | AeroTrace',
+    canActivate: [signedIn],
+    loadComponent: () => import('./reviews/packet').then((m) => m.PacketPage),
+  },
+  {
     path: '',
     canActivate: [signedIn],
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
@@ -87,14 +94,7 @@ export const routes: Routes = [
         loadComponent: () => import('./traceability/timeline').then((m) => m.Timeline),
       },
       { path: 'audit', title: 'Audit log | AeroTrace', loadComponent: () => import('./shell/audit-log').then((m) => m.AuditLog) },
+      { path: '**', title: 'Page not found | AeroTrace', loadComponent: () => import('./shell/not-found').then((m) => m.NotFound) },
     ],
   },
-  {
-    // outside the shell: the page is made for paper
-    path: 'findings/:ref/packet',
-    title: 'Review packet | AeroTrace',
-    canActivate: [signedIn],
-    loadComponent: () => import('./reviews/packet').then((m) => m.PacketPage),
-  },
-  { path: '**', redirectTo: '' },
 ];
