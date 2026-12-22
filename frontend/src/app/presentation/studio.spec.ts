@@ -25,10 +25,10 @@ describe('presentation facts', () => {
     expect(RELEASE_RUN.coverage.every((c) => c.covered / c.total >= c.gate)).toBe(true);
   });
 
-  it('keeps the experiment honest: one failure, and the stages after it not run', () => {
+  it('keeps the experiment as recorded: one failure, the later stages skipped or not run', () => {
     expect(EXPERIMENT.failed.failures).toBe(1);
     expect(EXPERIMENT.fixed.failures).toBe(0);
-    expect(EXPERIMENT.failed.stopped).not.toContain('Build');
+    expect([...EXPERIMENT.failed.skipped, ...EXPERIMENT.failed.notRun]).not.toContain('Build');
   });
 
   it('shows a seed inspection that fails its limits, on a part the model has', () => {

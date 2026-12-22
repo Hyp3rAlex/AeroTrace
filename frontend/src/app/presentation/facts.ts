@@ -39,7 +39,9 @@ export const EXPERIMENT = {
     failures: 1,
     test: 'InspectionOutcomeTest#limitsAreInclusiveOnBothSides',
     message: 'expected PASS, got FAIL at exactly 1.80 mm',
-    stopped: ['Integration tests', 'Coverage gate', 'Container build', 'End-to-end tests'],
+    /** as the evidence file records them: skipped by the pipeline, or with no result at all */
+    skipped: ['Integration tests', 'Coverage gate'],
+    notRun: ['Container build', 'End-to-end tests'],
   },
   fixed: {
     commit: '9950ddc',
