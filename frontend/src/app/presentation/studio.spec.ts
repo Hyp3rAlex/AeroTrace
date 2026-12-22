@@ -76,7 +76,8 @@ describe('StudioPage', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = await render();
-    expect(page.querySelector('.poster p')?.textContent).toContain('cannot draw the 3D model');
+    // the scene loads on demand, so the message follows once its module has arrived
+    await vi.waitFor(() => expect(page.querySelector('.poster p')?.textContent).toContain('cannot draw the 3D model'));
     expect(page.querySelector('.poster app-assembly-drawing')).not.toBeNull();
     expect(page.querySelector('.controls')).toBeNull();
   });
