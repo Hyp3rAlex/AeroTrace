@@ -1,3 +1,4 @@
+import { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { buildTurbofan, disposeParts } from '../explorer/turbofan-model';
@@ -80,6 +81,19 @@ describe('StudioPage', () => {
     await vi.waitFor(() => expect(page.querySelector('.poster p')?.textContent).toContain('cannot draw the 3D model'));
     expect(page.querySelector('.poster app-assembly-drawing')).not.toBeNull();
     expect(page.querySelector('.controls')).toBeNull();
+  });
+
+  it('while the model loads keeps the drawing and offers no button', async () => {
+    media(false);
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(StudioPage);
+    await fixture.whenStable();
+    (fixture.componentInstance as unknown as { model: WritableSignal<string> }).model.set('loading');
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.poster app-assembly-drawing')).not.toBeNull();
+    expect(page.querySelector('.poster button')).toBeNull();
+    expect(page.querySelector('.poster p')).toBeNull();
   });
 
   it('labels the demo data and the private repository', async () => {

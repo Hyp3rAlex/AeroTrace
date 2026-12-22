@@ -49,7 +49,7 @@ export class StudioPage {
   protected readonly chain = SEED_CHAIN;
 
   /** off: drawing only; on: the model is shown; failed: the browser could not draw it */
-  protected readonly model = signal<'off' | 'on' | 'failed'>('off');
+  protected readonly model = signal<'off' | 'loading' | 'on' | 'failed'>('off');
   protected readonly wide = signal(false);
   protected readonly still = signal(false);
   protected readonly chapter = signal<Chapter>('overview');
@@ -136,6 +136,7 @@ export class StudioPage {
   protected async showModel(): Promise<void> {
     if (this.scene || this.loading) return;
     this.loading = true;
+    this.model.set('loading');
     try {
       const { PresentationScene } = await import('./scene');
       if (this.destroyed) return;

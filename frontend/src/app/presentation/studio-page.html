@@ -81,7 +81,7 @@
           <app-assembly-drawing [annotated]="false" />
           @if (model() === 'failed') {
             <p>This browser cannot draw the 3D model. The drawing shows the same assembly.</p>
-          } @else {
+          } @else if (model() === 'off') {
             <button type="button" class="ghost" (click)="showModel()">Show the 3D model</button>
           }
         </div>
