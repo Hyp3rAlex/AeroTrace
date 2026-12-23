@@ -1,11 +1,12 @@
-import { Color, Object3D, Raycaster, Scene, Vector2, Vector3 } from 'three';
+import { Box3, Color, Object3D, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import { buildTurbofan, disposeParts, ModelPart } from '../explorer/turbofan-model';
 import { Hologram } from './hologram';
 import { ContactShadow, Look, LOOK_DEFAULT, LookOptions } from './look';
 import { ExplodeSequence, EXPLODED_RIG, HERO_RIG, Orbit, placeRig, Rig, toScreen } from './motion';
 import { ConstructionOptions, drawConstruction, MODEL_EXTENT } from './overlay';
 import { Lens } from './lens';
-import { DrawingPasses, Palette, PALETTE_GRAPHITE, REVEAL_CODE, RevealMode } from './passes';
+import { DrawingPasses, Palette, PALETTE_GRAPHITE, REVEAL_CODE, RevealMode, whenLinked } from './passes';
+import { afterPaint } from './frames';
 import { Stage, Tier } from './stage';
 
 export interface SceneOptions {
@@ -47,6 +48,12 @@ export class TurbofanScene {
   private shadowDirty = true;
   private drawingWanted = true;
   private readonly lens = new Lens();
+  // stable tickers: the stage's set holds each at most once, however often a motion is asked for
+  private readonly lensStep = (dt: number) => this.lens.tick(dt);
+  private readonly orbitStep = (dt: number) => this.orbitTick(dt);
+  private readonly explodeStep = (dt: number) => this.explodeTick(dt);
+  private readonly scanStep = (dt: number) => this.scanTick(dt);
+  private readonly holoStep = (dt: number) => this.holoTick(dt);
   private readonly scan = { x: MODEL_EXTENT.front - 0.6, target: MODEL_EXTENT.front - 0.6 };
   private readonly holo = { progress: 0, target: 0, time: 0, handover: false };
   private readonly ray = new Raycaster();
@@ -57,12 +64,43 @@ export class TurbofanScene {
   /** called for every drawn frame in lens mode, with the lens centre and radius in CSS pixels */
   lensMoved: (x: number, y: number, r: number) => void = () => undefined;
 
+  /**
+   * A scene made in steps, each after a painted frame, so the page shows and keeps moving while it is made: on the
+   * UHD 620 a first visit spent 0.54 s in one task here (the WebGL context 140 ms, the model 86 ms, the environment and
+   * the first compiles 140 ms), before the page's first paint. Resolves to null when `gone` turned true meanwhile.
+   */
+  static async create(canvas: HTMLCanvasElement, options: SceneOptions, gone: () => boolean): Promise<TurbofanScene | null> {
+    await afterPaint();
+    if (gone()) return null;
+    const stage = new Stage(canvas, options.tier ?? 'auto');
+    await afterPaint();
+    if (gone()) {
+      stage.dispose();
+      return null;
+    }
+    let parts: Map<string, ModelPart>;
+    try {
+      parts = buildTurbofan();
+    } catch (e) {
+      stage.dispose();
+      throw e;
+    }
+    await afterPaint();
+    if (gone()) {
+      disposeParts(parts);
+      stage.dispose();
+      return null;
+    }
+    return new TurbofanScene(canvas, options, { stage, parts });
+  }
+
   constructor(
     canvas: HTMLCanvasElement,
     private readonly options: SceneOptions,
+    made?: { stage: Stage; parts: Map<string, ModelPart> },
   ) {
-    this.stage = new Stage(canvas, options.tier ?? 'auto');
-    this.parts = buildTurbofan();
+    this.stage = made?.stage ?? new Stage(canvas, options.tier ?? 'auto');
+    this.parts = made?.parts ?? buildTurbofan();
     this.parts.forEach((p) => this.stage.scene.add(p.group));
     this.look = new Look(this.stage.renderer, this.stage.scene, options.look ?? LOOK_DEFAULT);
     this.stage.scene.add(this.shadow.plane);
@@ -71,7 +109,7 @@ export class TurbofanScene {
     this.assembled = { ...this.rig };
     this.mode = options.mode ?? 'metal';
     this.explode = new ExplodeSequence(this.parts, EXPLODED_RIG);
-    if (options.orbit) this.orbit = new Orbit(this.rig, canvas, () => this.stage.animate((dt) => this.orbitTick(dt)));
+    if (options.orbit) this.orbit = new Orbit(this.rig, this.stage.canvas, () => this.stage.animate(this.orbitStep));
     if (options.hologram) {
       this.hologram = new Hologram(this.parts);
       this.pointsScene.add(this.hologram.points);
@@ -84,13 +122,21 @@ export class TurbofanScene {
   }
 
   async start(): Promise<void> {
+    await afterPaint();
+    if (this.disposed) return;
     placeRig(this.stage.camera, this.rig);
-    await this.stage.warm();
+    const { renderer, scene, camera } = this.stage;
+    // every program, each for the target it is drawn into, at once: the scene is drawn into the metal pass and
+    // never straight to the canvas, so the canvas variants are not needed
+    await Promise.all([
+      this.passes.warm(renderer, () => this.disposed, scene, camera, [this.shadow.plane]),
+      this.shadow.warm(renderer, scene),
+      this.look.ready,
+      this.hologram ? renderer.compileAsync(this.pointsScene, camera) : null,
+    ]);
+    await whenLinked(renderer, () => this.disposed);
     if (this.disposed) return;
-    await this.passes.warm(this.stage.renderer, () => this.disposed);
-    if (this.disposed) return;
-    if (this.hologram) await this.stage.renderer.compileAsync(this.pointsScene, this.stage.camera);
-    if (this.disposed) return;
+    this.stage.begin();
     this.stage.invalidate();
   }
 
@@ -169,17 +215,28 @@ export class TurbofanScene {
   /** Lens follows the pointer, in CSS pixels of the canvas; null closes it. */
   pointLens(x: number | null, y = 0): void {
     this.lens.point(x, y);
-    this.stage.animate((dt) => this.lens.tick(dt));
+    this.tickLens();
+  }
+  /**
+   * One ticker for the lens, however many pointer events arrive: with one per event the springs would run several
+   * times a frame, so the lens would jump instead of trailing, and how far would depend on the mouse's report rate.
+   * The stage keeps its tickers in a set, so a stable function is added only once.
+   */
+  private tickLens(): void {
+    this.stage.animate(this.lensStep);
   }
   /** Opens the lens until it covers the whole stage; resolves when it does. For the hand-over after signing in. */
   revealAll(duration = 420): Promise<void> {
     const { width, height } = this.stage.size;
+    // a stage that does not draw yet (its programs still link) shows the metal at once: what waits on the reveal,
+    // such as the next page, must not wait on a frame
+    if (!this.stage.drawing) duration = 0;
     return this.lens.revealAll(width, height, duration, (tick) => this.stage.animate(tick));
   }
 
   setLensRadius(radius: number): void {
     this.lens.setRadius(radius);
-    this.stage.animate((dt) => this.lens.tick(dt));
+    this.tickLens();
   }
   /** 0 leaves no wake; up to 1 lets the metal linger behind the lens for a moment. */
   setWake(strength: number): void {
@@ -202,19 +259,19 @@ export class TurbofanScene {
     const x = MODEL_EXTENT.front - 0.6 + p * (MODEL_EXTENT.rear - MODEL_EXTENT.front + 1.2);
     this.scan.target = x;
     if (immediate) this.scan.x = x;
-    this.stage.animate((dt) => this.scanTick(dt));
+    this.stage.animate(this.scanStep);
   }
 
   playExplode(forward = true): void {
     this.fromHere();
     if (forward) this.explode.play();
     else this.explode.reverse();
-    this.stage.animate((dt) => this.explodeTick(dt));
+    this.stage.animate(this.explodeStep);
   }
   scrubExplode(p: number): void {
     this.fromHere();
     this.explode.scrubTo(p);
-    this.stage.animate((dt) => this.explodeTick(dt));
+    this.stage.animate(this.explodeStep);
   }
 
   /** A sequence that starts from the assembled model starts from where the reader has turned the camera. */
@@ -226,10 +283,29 @@ export class TurbofanScene {
   hologramTo(p: number, handover = true): void {
     this.holo.target = p;
     this.holo.handover = handover && p >= 1;
-    this.stage.animate((dt) => this.holoTick(dt));
+    this.stage.animate(this.holoStep);
   }
 
   /** Screen position of a part's anchor, in CSS pixels of the canvas. */
+  /** The assembly's bounding box on screen, in CSS pixels of the stage, as the camera sees it now. */
+  screenExtent(): { left: number; top: number; right: number; bottom: number } | null {
+    const box = new Box3();
+    this.parts.forEach((p) => box.expandByObject(p.group));
+    if (box.isEmpty()) return null;
+    const { width, height } = this.stage.size;
+    const out = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    const corner = new Vector3();
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      const { x, y } = toScreen(corner, this.stage.camera, width, height);
+      out.left = Math.min(out.left, x);
+      out.right = Math.max(out.right, x);
+      out.top = Math.min(out.top, y);
+      out.bottom = Math.max(out.bottom, y);
+    }
+    return out;
+  }
+
   anchor(key: string): { x: number; y: number } | null {
     const part = this.parts.get(key);
     if (!part) return null;

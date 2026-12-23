@@ -100,6 +100,10 @@ export class ModelStage {
   private touching = false;
   /** the pointer is over the stage */
   private inside = false;
+  /** the pointer is on the stage but too far from the assembly for the lens to follow */
+  private away = false;
+  /** where the lens follows the pointer: the assembly on screen, widened by half a lens; null until measured */
+  private reach: { left: number; top: number; right: number; bottom: number } | null = null;
   private size = { width: 0, height: 0 };
 
   constructor() {
@@ -143,49 +147,68 @@ export class ModelStage {
   }
 
   private async start(destroy: DestroyRef): Promise<void> {
-    let scene: TurbofanScene;
-    try {
-      scene = new TurbofanScene(this.canvas().nativeElement, {
-        construction: {
-          font: 'Geist Variable, system-ui, sans-serif',
-          color: this.ink()[0],
-          dim: this.ink()[1],
-          labels: this.labels(),
-          title: this.title(),
-        },
-        palette: this.palette(),
-        mode: this.mode(),
-      });
-    } catch {
-      this.failed.set(true);
-      return;
-    }
-    const fit = () => {
-      const box = this.host.getBoundingClientRect();
-      if (box.width > 0 && box.height > 0) {
-        this.size = { width: box.width, height: box.height };
-        scene.setSize(box.width, box.height);
-        // the instrument keeps its proportion to the stage: about a quarter of the short side
-        scene.setLensRadius(Math.round(Math.min(170, Math.max(78, Math.min(box.width, box.height) * 0.23))));
-        if (!this.inside && this.rest() && this.lens() && !this.lensAt()) this.park();
-      }
-    };
-    const sized = new ResizeObserver(fit);
-    // released with the view, also when the view goes while the shaders are still compiling
+    // released with the view, also when the view goes while the scene is made or its shaders compile
     let gone = false;
+    let made: TurbofanScene | null = null;
+    let sized: ResizeObserver | undefined;
     destroy.onDestroy(() => {
       gone = true;
-      sized.disconnect();
+      sized?.disconnect();
+      made?.dispose();
+    });
+    let scene: TurbofanScene | null;
+    try {
+      scene = await TurbofanScene.create(
+        this.canvas().nativeElement,
+        {
+          construction: {
+            font: 'Geist Variable, system-ui, sans-serif',
+            color: this.ink()[0],
+            dim: this.ink()[1],
+            labels: this.labels(),
+            title: this.title(),
+          },
+          palette: this.palette(),
+          mode: this.mode(),
+        },
+        () => gone,
+      );
+    } catch {
+      if (!gone) this.failed.set(true);
+      return;
+    }
+    if (!scene) return;
+    if (gone) {
       scene.dispose();
+      return;
+    }
+    made = scene;
+    const ready = scene;
+    // sized from the observer's own measurement, which comes after layout: reading the box here forced a layout of
+    // the whole page inside this task, 60 to 110 ms on a first visit
+    const fit = (width: number, height: number) => {
+      if (width > 0 && height > 0) {
+        this.size = { width, height };
+        this.reach = null;
+        ready.setSize(width, height);
+        // the instrument keeps its proportion to the stage: about a quarter of the short side
+        ready.setLensRadius(Math.round(Math.min(170, Math.max(78, Math.min(width, height) * 0.23))));
+        if ((!this.inside || this.away) && this.rest() && this.lens() && !this.lensAt()) this.park();
+      }
+    };
+    sized = new ResizeObserver(([entry]) => {
+      const box = entry.borderBoxSize?.[0];
+      if (box) fit(box.inlineSize, box.blockSize);
+      else fit(entry.contentRect.width, entry.contentRect.height);
     });
     sized.observe(this.host);
-    fit();
     const rig = this.rig();
     if (rig) scene.setRig(rig);
     if (this.scan() !== null) scene.scanTo(this.scan()!, true);
     scene.moved = () => {
+      this.reach = null;
       this.moved.emit();
-      if (!this.inside && this.rest() && this.lens() && !this.lensAt()) this.park();
+      if ((!this.inside || this.away) && this.rest() && this.lens() && !this.lensAt()) this.park();
     };
     scene.lensMoved = (x, y, r) => {
       const el = this.readout();
@@ -214,8 +237,16 @@ export class ModelStage {
     const y = e.clientY - box.top;
     this.inside = e.pointerType !== 'touch' || this.touching;
     if (this.lens() && !this.lensAt() && (e.pointerType === 'mouse' || e.pointerType === 'pen' || this.touching)) {
-      scene.pointLens(x, y);
-      this.aim(scene, x, y, e.timeStamp);
+      if (this.touching || this.withinReach(scene, x, y)) {
+        this.away = false;
+        scene.pointLens(x, y);
+        this.aim(scene, x, y, e.timeStamp);
+      } else if (!this.away) {
+        // over the headline, the header or the form the lens goes back to its part instead of hiding under them
+        this.away = true;
+        if (this.rest()) this.park();
+        else scene.pointLens(null);
+      }
     }
     if (this.pickable() && e.pointerType === 'mouse') {
       const key = scene.pick(x, y);
@@ -240,6 +271,7 @@ export class ModelStage {
   protected leave(): void {
     if (this.touching) return;
     this.inside = false;
+    this.away = false;
     if (!this.lensAt()) {
       if (this.rest() && this.lens()) this.park();
       else this.scene()?.pointLens(null);
@@ -256,6 +288,13 @@ export class ModelStage {
     if (!scene || !this.pickable()) return;
     const box = this.host.getBoundingClientRect();
     this.picked.emit(scene.pick(e.clientX - box.left, e.clientY - box.top));
+  }
+
+  private withinReach(scene: TurbofanScene, x: number, y: number): boolean {
+    const extent = (this.reach ??= scene.screenExtent());
+    if (!extent) return true;
+    const margin = Math.min(this.size.width, this.size.height) * 0.12;
+    return x > extent.left - margin && x < extent.right + margin && y > extent.top - margin && y < extent.bottom + margin;
   }
 
   /** Puts the lens at its rest position. */

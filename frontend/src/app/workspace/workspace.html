@@ -74,7 +74,7 @@
   @if (asset.error(); as e) {
     <div class="stage-message"><app-load-error [error]="e" (retry)="asset.reload()" /></div>
   } @else if (asset.hasValue()) {
-    <header>
+    <header #head>
       <h1>{{ asset.value().name }}</h1>
       <p>
         <span class="ref">{{ asset.value().ref }}</span> Serial <span class="ref">{{ asset.value().serialNumber }}</span>
@@ -83,7 +83,7 @@
     </header>
     @if (asset.value().modelKey === 'turbofan-display') {
       @defer (on immediate) {
-        <app-asset-viewer [components]="asset.value().components" [selected]="selected()" (picked)="select($event)" />
+        <app-asset-viewer [components]="asset.value().components" [selected]="selected()" [clearOf]="head" (picked)="select($event)" />
       } @placeholder {
         <p class="stage-message">Loading 3D view</p>
       } @error {

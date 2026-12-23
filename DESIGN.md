@@ -178,6 +178,26 @@ the entrance does not play, and the lens has no wake and no turning bezel. Recip
 - Shortcuts work only while the 3D view has the focus. Where the page scrolls, the wheel scrolls it; Ctrl and wheel
   zooms.
 - If WebGL is missing or the context is lost, the stage explains it and the list keeps working.
+- Construction text never sits on an edge: the overlay is a mask whose red channel marks ink (1) or the clearance
+  around text (0), where the part's own lines give way (`engine/overlay.ts`). Title blocks over a drawing are opaque,
+  and the workspace frames the assembly in the band below the page's title block (`clearOf`).
+- Inside the lens, where there is no part, the drawing's paper shows, not the studio backdrop.
+
+### Smoothness rules (measured on an Intel UHD 620, native Edge)
+- Each WebGL context comes from `engine/renderer-pool.ts`, one per kind of view, and is kept for the next visit:
+  making one costs 0.1 to 0.2 s. Environment maps are made once per pooled context and key.
+- No program is linked on a visible frame. Every program is compiled ahead with the render target it will draw into
+  (`compileFor`), including override passes, the shadow map's depth pass (`warmShadowDepth`) and the PMREM passes
+  (made with `render` standing in as `compile`), and the first frame waits for `whenLinked`.
+- Shader logs are read only in development (`debug.checkShaderErrors`): each read waits for the GPU process.
+- A view is made in steps after painted frames (`engine/frames.ts`), so the page shows and its intro moves while it
+  is made. Sizes come from `ResizeObserver` callbacks; nothing reads layout inside a long task.
+- Frames that follow a GSAP tween are drawn on GSAP's ticker, after the tween, in the same display frame. Booking a
+  `requestAnimationFrame` from inside a tween update draws one frame late, which halved the rate to 30 per second.
+- While the drawing moves, its layers are drawn at a lower pixel ratio (tier `minRatio` to 0.8 of the full ratio)
+  and once more at the full ratio when the view rests; construction lines are drawn only at rest.
+- Setting a canvas's size, even to the same value, reallocates it: sizes are set only when they change.
+- Measure with `docs/MOTION.md`: frame gaps, long animation frames and input-to-frame, never average FPS alone.
 
 ## Licences
 - Archivo: SIL Open Font License 1.1, copyright the Archivo Project Authors (Omnibus-Type). Bundled through the npm

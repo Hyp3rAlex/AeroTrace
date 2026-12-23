@@ -8,6 +8,10 @@ import { ModelPart } from '../explorer/turbofan-model';
  *
  * The dimensions are measured on the display model itself, in scene units; they describe this illustration, not any
  * real engine, and the title block says so.
+ *
+ * The sheet is a mask, not a picture: the bake inks it in the palette's line colour. Its red channel says what each
+ * pixel is: 1 (INK) is ink, 0 (CLEAR) is the clearance around text, where the part's own lines give way, so labels
+ * never sit on top of an edge. The colour options only tell the ink from the dimmer ink, by its strength.
  */
 export interface ConstructionOptions {
   font: string;
@@ -20,6 +24,11 @@ export interface ConstructionOptions {
 
 /** Ends of the model on its axis and the largest radius, read from the geometry in turbofan-model.ts. */
 export const MODEL_EXTENT = { front: -2.62, rear: 3.02, radius: 2.03 };
+
+const INK = '#ffffff';
+const CLEAR = '#000000';
+/** the dimmer ink of the secondary labels, as a strength */
+const DIM = 0.72;
 
 export function drawConstruction(
   canvas: HTMLCanvasElement,
@@ -45,8 +54,9 @@ export function drawConstruction(
     return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height };
   };
   g.lineCap = 'round';
-  g.strokeStyle = options.color;
-  g.fillStyle = options.color;
+  g.lineJoin = 'round';
+  g.strokeStyle = INK;
+  g.fillStyle = INK;
 
   // centre line, dash and dot
   const a = at(MODEL_EXTENT.front - 0.35, 0, 0);
@@ -74,15 +84,13 @@ export function drawConstruction(
     g.setLineDash([]);
     g.globalAlpha = 0.9;
     circle(g, anchor, 3, true);
-    g.fillStyle = options.color;
     g.textAlign = 'center';
     g.textBaseline = up ? 'bottom' : 'top';
-    g.fillText(options.labels[key], label.x, label.y + (up ? -4 : 4));
-    g.fillStyle = options.dim;
+    text(g, options.labels[key], label.x, label.y + (up ? -4 : 4));
+    g.globalAlpha = 0.9 * DIM;
     g.font = `400 10px ${options.font}`;
-    g.fillText(`station ${String(i).padStart(2, '0')}`, label.x, label.y + (up ? -18 : 18));
+    text(g, `station ${String(i).padStart(2, '0')}`, label.x, label.y + (up ? -18 : 18));
     g.font = `500 11px ${options.font}`;
-    g.fillStyle = options.color;
   }
 
   // overall length, on the floor line
@@ -107,6 +115,10 @@ export function drawConstruction(
   const bh = 58;
   const bx = 24;
   const by = height - bh - 24;
+  g.globalAlpha = 1;
+  g.fillStyle = CLEAR;
+  g.fillRect(bx, by, bw + 1, bh + 1);
+  g.fillStyle = INK;
   g.globalAlpha = 0.75;
   g.lineWidth = 1;
   g.strokeRect(bx + 0.5, by + 0.5, bw, bh);
@@ -119,7 +131,7 @@ export function drawConstruction(
   g.fillText(options.title[0], bx + 9, by + 11.5);
   g.font = `500 11px ${options.font}`;
   g.fillText(options.title[1], bx + 83, by + 11.5);
-  g.fillStyle = options.dim;
+  g.globalAlpha = 0.95 * DIM;
   g.font = `400 10px ${options.font}`;
   g.fillText(options.title[2], bx + 9, by + 40);
   g.globalAlpha = 1;
@@ -138,7 +150,7 @@ function circle(g: CanvasRenderingContext2D, p: P, r: number, ring = false): voi
   if (ring) g.stroke();
   else g.fill();
 }
-function dimension(g: CanvasRenderingContext2D, a: P, b: P, text: string, options: ConstructionOptions): void {
+function dimension(g: CanvasRenderingContext2D, a: P, b: P, label: string, options: ConstructionOptions): void {
   const angle = Math.atan2(b.y - a.y, b.x - a.x);
   line(g, a, b);
   for (const [p, dir] of [
@@ -160,12 +172,28 @@ function dimension(g: CanvasRenderingContext2D, a: P, b: P, text: string, option
   if (r < -Math.PI / 2) r += Math.PI;
   g.rotate(r);
   g.font = `500 11px ${options.font}`;
-  const m = g.measureText(text).width;
-  g.globalCompositeOperation = 'destination-out';
+  const m = g.measureText(label).width;
+  // the gap in the dimension line, which also clears the part's edges behind the figure
+  const alpha = g.globalAlpha;
+  g.globalAlpha = 1;
+  g.fillStyle = CLEAR;
   g.fillRect(-m / 2 - 6, -8, m + 12, 16);
-  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = INK;
+  g.globalAlpha = alpha;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(text, 0, 0.5);
+  g.fillText(label, 0, 0.5);
   g.restore();
+}
+
+/** Text with a clearance around it, in which the part's own lines give way. */
+function text(g: CanvasRenderingContext2D, value: string, x: number, y: number): void {
+  const alpha = g.globalAlpha;
+  g.globalAlpha = 1;
+  g.strokeStyle = CLEAR;
+  g.lineWidth = 6;
+  g.strokeText(value, x, y);
+  g.strokeStyle = INK;
+  g.globalAlpha = alpha;
+  g.fillText(value, x, y);
 }

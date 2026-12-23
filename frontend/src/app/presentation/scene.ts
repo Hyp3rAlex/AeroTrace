@@ -4,6 +4,8 @@ import { CameraState, VIEWS, fitDistance, placeCamera } from '../explorer/camera
 import { Outlines, setRim } from '../explorer/selection';
 import { Studio, buildStudio, isSoftwareRenderer } from '../explorer/studio';
 import { ModelPart, buildTurbofan, disposeParts } from '../explorer/turbofan-model';
+import { warmShadowDepth } from '../engine/passes';
+import { createRenderer, whenLinked } from '../engine/renderer-pool';
 
 const GROUND = new Color(0x10161b);
 const BLUEPRINT_LINE = new Color(0x9db8f2);
@@ -51,7 +53,12 @@ export class PresentationScene {
   private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   private state: SceneState = { framing: 'hero', spread: 0, sweep: 1, selected: null };
   private size = { width: 1, height: 1 };
+  /** 1 while a frame is booked on GSAP's ticker */
   private frame = 0;
+  private drewOn = -1;
+  /** the environment map is made */
+  private lit = false;
+  private shadows?: { done: Promise<unknown>; dispose(): void };
   private visible = true;
   private drawingBuilt = false;
   private firstFrame = false;
@@ -61,7 +68,7 @@ export class PresentationScene {
     canvas: HTMLCanvasElement,
     private readonly still: boolean,
   ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer = createRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
     this.studio = buildStudio(this.renderer, this.scene);
     if (isSoftwareRenderer(this.renderer)) this.studio.simplify();
@@ -77,6 +84,15 @@ export class PresentationScene {
     });
     this.materials = [...this.parts.values()].flatMap((p) => p.materials);
     this.scene.add(this.root);
+    // drawn once every program is linked, so the first frames do not wait for one
+    const shadows = (this.shadows = warmShadowDepth(this.renderer, this.scene, this.camera));
+    void Promise.all([this.renderer.compileAsync(this.scene, this.camera), shadows.done, this.studio.ready])
+      .then(() => whenLinked(this.renderer, () => this.frame === -1))
+      .then(() => {
+        if (this.frame === -1) return;
+        this.lit = true;
+        this.request();
+      });
   }
 
   resize(width: number, height: number): void {
@@ -126,7 +142,9 @@ export class PresentationScene {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.frame);
+    gsap.ticker.remove(this.onFrame);
+    this.frame = -1;
+    this.shadows?.dispose();
     gsap.killTweensOf(this.view);
     this.drawing.dispose();
     this.selection.dispose();
@@ -155,12 +173,23 @@ export class PresentationScene {
   }
 
   private request(): void {
-    if (this.frame || !this.visible) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      this.draw();
-    });
+    if (this.frame || !this.visible || !this.lit) return;
+    // on GSAP's ticker, after its tweens, so a camera move draws every display frame (see the asset viewer)
+    this.frame = 1;
+    gsap.ticker.add(this.onFrame);
   }
+
+  private readonly onFrame = (_time: number, _delta: number, tick: number): void => {
+    if (this.frame !== 1) {
+      gsap.ticker.remove(this.onFrame);
+      return;
+    }
+    if (tick === this.drewOn) return; // asked for while drawing: the next tick
+    this.drewOn = tick;
+    this.frame = 0;
+    this.draw();
+    if (this.frame !== 1) gsap.ticker.remove(this.onFrame);
+  };
 
   private draw(): void {
     const p = this.pointer;

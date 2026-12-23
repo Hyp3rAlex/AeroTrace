@@ -127,7 +127,7 @@ test.describe('with normal motion', () => {
   });
 });
 
-test('leaving a 3D view releases its graphics context', async ({ page }) => {
+test('3D views reuse their graphics contexts instead of piling them up', async ({ page }) => {
   // count WebGL contexts made and released in this document
   await page.addInitScript(() => {
     const counts = { made: 0, lost: 0 };
@@ -147,10 +147,11 @@ test('leaving a 3D view releases its graphics context', async ({ page }) => {
   const problems = watchConsole(page, [/status of 401/]);
   const counts = () => page.evaluate(() => (window as unknown as { glCounts: { made: number; lost: number } }).glCounts);
   await signIn(page, 'engineer', '/assets/AT-0042');
-  // the entrance drew the assembly in one context and released it when the workspace opened with its own
+  // the entrance and the workspace each have one pooled context, kept for the next visit: making one is a slow
+  // round trip to the graphics process, 0.1 to 0.2 s on a laptop GPU
   await expect.poll(async () => (await counts()).made).toBe(2);
-  await expect.poll(async () => (await counts()).lost).toBe(1);
-  const go = async (path: string, heading: string) => {
+  expect((await counts()).lost).toBe(0);
+  const go = async (path: string, heading: string, made: number, lost: number) => {
     const before = await counts();
     // in-app navigation keeps the document, and with it the counts
     await page.evaluate((p) => {
@@ -158,17 +159,18 @@ test('leaving a 3D view releases its graphics context', async ({ page }) => {
       dispatchEvent(new PopStateEvent('popstate'));
     }, path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
-    // the new view made exactly one context, and the one it replaced was released
-    await expect.poll(async () => (await counts()).made).toBe(before.made + 1);
-    await expect.poll(async () => (await counts()).lost).toBe(before.lost + 1);
+    await expect.poll(async () => (await counts()).made).toBe(before.made + made);
+    await expect.poll(async () => (await counts()).lost).toBe(before.lost + lost);
   };
   for (let round = 0; round < 3; round++) {
-    await go('/studio', 'Trace every requirement to its evidence.');
-    await go('/assets/AT-0042', 'Turbofan display assembly');
+    // the presentation has a context of its own, made on the way in and released on the way out; the workspace
+    // takes its pooled context back
+    await go('/studio', 'Trace every requirement to its evidence.', 1, 0);
+    await go('/assets/AT-0042', 'Turbofan display assembly', 0, 1);
   }
-  // only the view on screen holds a context
+  // however often the views change, the document holds the two pooled contexts and no more
   const final = await counts();
-  expect([final.made, final.made - final.lost]).toEqual([8, 1]);
+  expect([final.made, final.made - final.lost]).toEqual([5, 2]);
   expect(problems).toEqual([]);
 });
 

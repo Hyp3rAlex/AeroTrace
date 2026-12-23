@@ -32,10 +32,16 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [signedIn],
+    data: { preload: true },
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'overview' },
-      { path: 'overview', title: 'Overview | AeroTrace', loadComponent: () => import('./overview/overview').then((m) => m.Overview) },
+      {
+        path: 'overview',
+        title: 'Overview | AeroTrace',
+        data: { preload: true },
+        loadComponent: () => import('./overview/overview').then((m) => m.Overview),
+      },
       {
         path: 'assets',
         pathMatch: 'full',
@@ -43,7 +49,12 @@ export const routes: Routes = [
         canActivate: [openFirstAsset],
         loadComponent: () => import('./workspace/no-assets').then((m) => m.NoAssets),
       },
-      { path: 'assets/:ref', title: 'Assets | AeroTrace', loadComponent: () => import('./workspace/workspace').then((m) => m.Workspace) },
+      {
+        path: 'assets/:ref',
+        title: 'Assets | AeroTrace',
+        data: { preload: true },
+        loadComponent: () => import('./workspace/workspace').then((m) => m.Workspace),
+      },
       {
         path: 'findings',
         title: 'Findings | AeroTrace',

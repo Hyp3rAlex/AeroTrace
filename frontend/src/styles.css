@@ -149,9 +149,10 @@
     font-variant-numeric: tabular-nums;
   }
   /* headings in Archivo, slightly expanded: an engineering plate, not a magazine */
+  /* the page's title is its plate's headline */
   h1 {
     font-family: var(--font-display);
-    font-size: 28px;
+    font-size: clamp(30px, 2.2vw + 8px, 40px);
     font-weight: 640;
     font-stretch: 106%;
     letter-spacing: -0.024em;
@@ -322,39 +323,79 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  /* filter chips: real toggles with a pressed state and a count */
+  /* filter chips, set as the ledger's tally: each state is a cell with its count from the server set large and its
+     name below, divided by hairlines. They stay toggles; the pressed one is marked with the pen along its top edge. */
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    border-block: 1px solid var(--line);
   }
   .chip {
-    display: inline-flex;
-    align-items: center;
+    position: relative;
+    display: grid;
+    justify-items: start;
+    align-content: end;
     gap: 6px;
-    min-height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-ctl);
-    background: var(--surface);
-    color: var(--ink);
+    min-width: 116px;
+    min-height: 76px;
+    padding: 12px 22px 11px 16px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
     font-size: 13px;
+    text-align: left;
     transition:
       background var(--t-hover) var(--ease-out),
-      border-color var(--t-hover) var(--ease-out);
+      color var(--t-hover) var(--ease-out);
   }
   .chip:hover {
-    border-color: var(--line-strong);
-  }
-  /* pressed: marked with the pen, a yellow bar on the leading edge */
-  .chip[aria-pressed='true'] {
-    border-color: var(--aero-line);
     background: var(--aero-tint);
-    box-shadow: inset 3px 0 0 var(--marker);
+    color: var(--ink);
+  }
+  .chip::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 3px;
+    background: var(--marker);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--t-list) var(--ease-out);
+  }
+  .chip[aria-pressed='true'] {
+    color: var(--ink);
+  }
+  .chip[aria-pressed='true']::before {
+    transform: none;
   }
   .chip .count {
+    order: -1;
+    min-height: 1em;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 560;
+    font-stretch: 112%;
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    color: var(--ink);
+  }
+  @media (max-width: 560px) {
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .chip {
+      min-width: 0;
+      min-height: 64px;
+      padding: 10px 10px 9px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: -1px;
+    }
+    .chip .count {
+      font-size: 24px;
+    }
   }
   /* segmented control for real views or modes */
   .segmented {

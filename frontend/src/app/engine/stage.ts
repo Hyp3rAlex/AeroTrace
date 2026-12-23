@@ -1,4 +1,6 @@
+import { isDevMode } from '@angular/core';
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Lease, lendRenderer } from './renderer-pool';
 
 /**
  * Quality tiers. The tier sets the starting resolution and multisampling; adaptive resolution then moves within the
@@ -70,15 +72,25 @@ export class Stage {
     this.kick();
   };
 
-  constructor(
-    readonly canvas: HTMLCanvasElement,
-    tier: Tier | 'auto' = 'auto',
-  ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance', stencil: false });
+  /** the canvas drawn into: the pooled one, which has taken the place of the view's own */
+  readonly canvas: HTMLCanvasElement;
+  private readonly lease: Lease;
+  /** nothing is drawn before `begin()`: a frame drawn while the programs still link would wait for them */
+  private live = false;
+
+  constructor(placeholder: HTMLCanvasElement, tier: Tier | 'auto' = 'auto') {
+    this.lease = lendRenderer('stage', placeholder, { antialias: false, alpha: true, powerPreference: 'high-performance', stencil: false });
+    this.renderer = this.lease.renderer;
+    this.canvas = this.lease.canvas;
+    const canvas = this.canvas;
     this.tier = tier === 'auto' ? guessTier(this.renderer) : tier;
     this.ratio = Math.min(devicePixelRatio, TIERS[this.tier].maxRatio);
     this.renderer.setPixelRatio(this.ratio);
-    this.timer = this.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
+    // GPU times are for the lab's measurements; the pages do not pay for the queries
+    this.timer =
+      isDevMode() || location.pathname.startsWith('/lab')
+        ? this.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2')
+        : null;
     this.observer = new IntersectionObserver(([entry]) => {
       this.onScreen = entry.isIntersecting;
       this.last = 0;
@@ -99,8 +111,13 @@ export class Stage {
   }
 
   setSize(width: number, height: number): void {
-    this.width = Math.max(1, Math.round(width));
-    this.height = Math.max(1, Math.round(height));
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    // setting a canvas's size, even to the same value, resets its drawing buffer: a resize callback that changes
+    // nothing would cost a reallocation of the canvas and of every pass
+    if (w === this.width && h === this.height) return;
+    this.width = w;
+    this.height = h;
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
@@ -148,12 +165,25 @@ export class Stage {
     this.tickers.clear();
     this.observer.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    this.queries.splice(0).forEach((q) => gl.deleteQuery(q));
+    this.lease.release();
+  }
+
+  /** whether frames are being drawn now: an animation booked while not drawing waits until the stage draws again */
+  get drawing(): boolean {
+    return this.live && this.onScreen && this.shown;
+  }
+
+  /** Starts drawing, once the programs are linked. */
+  begin(): void {
+    this.live = true;
+    this.dirty = true;
+    this.kick();
   }
 
   private kick(): void {
-    if (this.frame || !this.onScreen || !this.shown) return;
+    if (this.frame || !this.live || !this.onScreen || !this.shown) return;
     this.frame = requestAnimationFrame((now) => this.loop(now));
   }
 
@@ -242,10 +272,21 @@ export class Stage {
   }
 }
 
+const names = new WeakMap<WebGLRenderer, string>();
+
+/**
+ * The GPU's name, asked once per context: the query is a synchronous round trip to the GPU process, which took 0.1 s
+ * on the UHD 620 while the previous page's last frames were still queued.
+ */
 export function rendererName(renderer: WebGLRenderer): string {
-  const gl = renderer.getContext();
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+  let name = names.get(renderer);
+  if (name === undefined) {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+    names.set(renderer, name);
+  }
+  return name;
 }
 
 /** A first guess from the renderer name; adaptive resolution corrects it from measured frames. */

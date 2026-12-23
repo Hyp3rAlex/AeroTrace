@@ -10,7 +10,11 @@ describe('AssetViewer without WebGL', () => {
     fixture.componentRef.setInput('components', []);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('[role=status]')?.textContent).toContain('Use the component list instead');
+    // the view is made after the first painted frame, so the message follows shortly after
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('[role=status]')?.textContent).toContain('Use the component list instead');
+    });
     expect(element.querySelector('[role=toolbar]')).toBeNull();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

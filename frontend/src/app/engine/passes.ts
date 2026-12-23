@@ -1,12 +1,19 @@
+import { whenLinked } from './renderer-pool';
+export { whenLinked };
 import {
+  BackSide,
   CanvasTexture,
   Color,
   DepthTexture,
   DoubleSide,
+  FrontSide,
   HalfFloatType,
+  Camera,
   LinearFilter,
+  Material,
   Matrix4,
   Mesh,
+  MeshDepthMaterial,
   MeshNormalMaterial,
   NoBlending,
   Object3D,
@@ -15,12 +22,71 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  Side,
   SRGBColorSpace,
   Vector2,
   Vector3,
   WebGLRenderTarget,
   WebGLRenderer,
 } from 'three';
+
+/**
+ * Starts compiling the programs of the shadow map's depth pass. It draws every caster with one shared
+ * `MeshDepthMaterial`, its side flipped, and links that program on its first shadow frame: on a first visit to the
+ * workspace that held one frame for 45 to 95 ms. Programs are shared by their parameters, so equal materials compiled
+ * here are found there. They must outlive that first frame (the last material using a program deletes it), so the
+ * caller disposes them with the view.
+ */
+export function warmShadowDepth(renderer: WebGLRenderer, scene: Scene, camera: Camera): { done: Promise<unknown>; dispose(): void } {
+  const bySide = new Map<Side, MeshDepthMaterial>();
+  if (!renderer.shadowMap.enabled) return { done: Promise.resolve(), dispose: () => undefined };
+  const flip = (side: Side): Side => (side === FrontSide ? BackSide : side === BackSide ? FrontSide : DoubleSide);
+  const depth = (mesh: Mesh): Material => {
+    const own = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material;
+    const side = own.shadowSide ?? flip(own.side);
+    let m = bySide.get(side);
+    if (!m) bySide.set(side, (m = new MeshDepthMaterial({ side })));
+    return m;
+  };
+  // any render target gives the depth pass's tone mapping and colour space
+  const target = new WebGLRenderTarget(1, 1);
+  const done = compileFor(renderer, scene, camera, target, depth).finally(() => target.dispose());
+  return { done, dispose: () => bySide.forEach((m) => m.dispose()) };
+}
+
+/**
+ * Starts compiling the programs that drawing `scene` into `target` will need, optionally with every visible mesh
+ * wearing `material`, as an override pass does. three.js keys a program on the target it draws into (tone mapping
+ * and colour space differ between the canvas and a render target) and compiles nothing for an override material, so
+ * a plain `compileAsync` of the scene would leave these to be linked on the first frame, where they stall the page.
+ */
+export function compileFor(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  camera: Camera,
+  target: WebGLRenderTarget | null,
+  material?: Material | ((mesh: Mesh) => Material),
+  hidden: Object3D[] = [],
+): Promise<unknown> {
+  const before = renderer.getRenderTarget();
+  const worn: [Mesh, Material | Material[]][] = [];
+  hidden.forEach((o) => (o.visible = false));
+  if (material)
+    scene.traverseVisible((o) => {
+      const mesh = o as Mesh;
+      if (mesh.isMesh) {
+        worn.push([mesh, mesh.material]);
+        mesh.material = typeof material === 'function' ? material(mesh) : material;
+      }
+    });
+  renderer.setRenderTarget(target);
+  // compile() runs synchronously inside compileAsync, so the target and the materials need to hold only for this call
+  const done = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(before);
+  worn.forEach(([mesh, m]) => (mesh.material = m));
+  hidden.forEach((o) => (o.visible = true));
+  return done;
+}
 
 /** Colours of one art direction, in sRGB hex. The drawing and the rendering share the same frame and camera. */
 export interface Palette {
@@ -131,22 +197,29 @@ vec3 drawing(vec2 px, vec4 l) {
   c = mix(c, gridColor, grid * (1.0 - l.a * 0.85));
   // faces get a pale wash so the drawing has depth without becoming a rendering
   c = mix(c, mix(paper, creaseColor, 0.22), l.a * (0.35 + 0.4 * l.b));
+  vec3 sheet = c;
   c = mix(c, creaseColor, l.g * 0.75);
   c = mix(c, lineColor, l.r);
+  // the construction sheet: red 1 is ink, red 0 the clearance around its text, where the part's own lines give way as
+  // on a drawing (see overlay.ts)
   vec4 o = texture2D(tOverlay, vUv);
-  return mix(c, lineColor, o.a * 0.9);
+  c = mix(c, sheet, o.a * (1.0 - o.r));
+  return mix(c, lineColor, o.a * o.r * 0.9);
 }
 
 void main() {
   vec2 px = vUv * resolution;
   vec3 color;
+  float coverage = 1.0;
   if (layer == 0) {
     vec4 m = texture2D(tMetal, vUv);
     color = mix(stage(px), AgXToneMapping(m.rgb), m.a);
+    // where the parts (and their soft shadow) are: the wake lingers there and never on the bare stage
+    coverage = m.a;
   } else {
     color = mix(stage(px), drawing(px, texture2D(tLines, vUv)), paperMix);
   }
-  gl_FragColor = vec4(color, 1.0);
+  gl_FragColor = vec4(color, coverage);
 }`;
 
 /**
@@ -160,7 +233,8 @@ uniform sampler2D tDrawn;
 uniform sampler2D tDepth;
 uniform sampler2D tTrail;
 uniform float trail;
-uniform vec2 resolution;
+// the canvas in device pixels; the layers may be drawn smaller while the view moves, so lookups go through it
+uniform vec2 screen;
 uniform float ratio;
 uniform int mode;
 uniform vec2 lens;
@@ -192,11 +266,11 @@ vec3 worldAt(vec2 uv, float depth) {
   return (cameraWorld * vec4(view.xyz / view.w, 1.0)).xyz;
 }
 
-vec3 rendered(vec2 px) { return texture2D(tRendered, px / resolution).rgb; }
+vec3 rendered(vec2 px) { return texture2D(tRendered, px / screen).rgb; }
 
 void main() {
   vec2 px = gl_FragCoord.xy;
-  vec2 uv = px / resolution;
+  vec2 uv = px / screen;
   vec3 drawn = texture2D(tDrawn, uv).rgb;
   vec3 color;
   if (mode == 0) {
@@ -207,8 +281,9 @@ void main() {
     color = drawn;
     if (trail > 0.0) {
       // the wake: metal that fades back into the drawing behind the lens
-      float w = smoothstep(0.08, 0.9, texture2D(tTrail, uv).r) * trail;
-      color = mix(drawn, rendered(px), w);
+      vec4 metal = texture2D(tRendered, uv);
+      float w = smoothstep(0.08, 0.9, texture2D(tTrail, uv).r) * trail * metal.a;
+      color = mix(drawn, metal.rgb, w);
     }
     float R = radius;
     vec2 dv = px - lens;
@@ -222,12 +297,19 @@ void main() {
       float lip = smoothstep(R - 22.0 * ratio, R, d);
       float lip2 = lip * lip;
       vec2 at = px - n * lip2 * 5.0 * ratio;
-      vec3 metal = rendered(at);
+      vec4 lensed = texture2D(tRendered, at / screen);
+      vec3 metal = lensed.rgb;
       if (lip > 0.02) {
         float c = lip2 * 1.25 * ratio;
         metal.r = rendered(at + n * c).r;
         metal.b = rendered(at - n * c).b;
       }
+      // The disc shows the parts as metal and leaves the bare sheet a sheet, seen through the same glass: the
+      // rendering's studio backdrop is lighter than the dark paper and would read as a grey patch. Partial cover
+      // (the contact shadow, soft edges) darkens the paper instead. Showing the whole rendering keeps its backdrop.
+      float solid = mix(smoothstep(0.55, 0.95, lensed.a), 1.0, invert);
+      vec3 paper = texture2D(tDrawn, at / screen).rgb * (1.0 - 0.35 * smoothstep(0.0, 0.55, lensed.a) * (1.0 - solid));
+      metal = mix(paper, metal, solid);
       metal *= 1.0 - 0.16 * lip2 * lip;
       // a highlight on the inner edge facing the key light
       float crescent = exp(-abs(d - (R - 1.6 * ratio)) / (1.1 * ratio)) * pow(max(dot(n, keyDir), 0.0), 3.0);
@@ -310,6 +392,8 @@ export class DrawingPasses {
   readonly drawn: WebGLRenderTarget;
   readonly overlay: CanvasTexture;
   /** the per-frame pass: mode, lens and scan uniforms live here */
+  /** the canvas in device pixels, which the composite samples every layer through */
+  private readonly screen = new Vector2(1, 1);
   readonly composite: ShaderMaterial;
   readonly bake: ShaderMaterial;
   private readonly trailMaterial: ShaderMaterial;
@@ -339,8 +423,9 @@ export class DrawingPasses {
     const trail = () => new WebGLRenderTarget(1, 1, { depthBuffer: false, magFilter: LinearFilter, minFilter: LinearFilter });
     this.trailA = trail();
     this.trailB = trail();
+    // plain RGBA8: the bake reads only the sheet's alpha, and an sRGB texture made Chrome copy the canvas through the
+    // processor, 24 ms of GPU time per upload on the UHD 620 against under 1 ms for this one
     this.overlay = new CanvasTexture(overlayCanvas);
-    this.overlay.colorSpace = SRGBColorSpace;
     const quadMaterial = (fragmentShader: string, uniforms: Record<string, { value: unknown }>) =>
       new ShaderMaterial({
         vertexShader: QUAD_VERTEX,
@@ -393,7 +478,7 @@ export class DrawingPasses {
       tDepth: { value: this.normals.depthTexture },
       tTrail: { value: this.trailA.texture },
       trail: { value: 0 },
-      resolution: { value: new Vector2(1, 1) },
+      screen: { value: this.screen },
       ratio: { value: 1 },
       mode: { value: 0 },
       lens: { value: new Vector2(-1000, -1000) },
@@ -466,9 +551,18 @@ export class DrawingPasses {
     this.linesMaterial.uniforms['width'].value = Math.max(1, ratio * 0.9);
     this.bake.uniforms['resolution'].value.set(w, h);
     this.bake.uniforms['ratio'].value = ratio;
-    this.composite.uniforms['resolution'].value.set(w, h);
+    this.screen.set(w, h);
     this.composite.uniforms['ratio'].value = ratio;
     this.stale = true;
+  }
+
+  /**
+   * The canvas the composite draws to, when the layers are drawn at another pixel ratio than the canvas: the lens
+   * geometry stays in the canvas's device pixels and every layer is sampled through it. Call after `setSize`.
+   */
+  setScreen(width: number, height: number, ratio: number): void {
+    this.screen.set(Math.round(width * ratio), Math.round(height * ratio));
+    this.composite.uniforms['ratio'].value = ratio;
   }
 
   /** Redraws the three layers; call after the camera or a part moved. */
@@ -502,14 +596,38 @@ export class DrawingPasses {
     this.trailLive = false;
   }
 
-  /** Compiles the full-screen programs ahead of the first frame, so no reveal stalls on a shader compile. */
-  async warm(renderer: WebGLRenderer, gone: () => boolean = () => false): Promise<void> {
-    for (const m of [this.linesMaterial, this.bake, this.trailMaterial, this.composite]) {
-      if (gone()) return;
-      this.quad.material = m;
-      await renderer.compileAsync(this.quadScene, this.quadCamera);
+  /**
+   * Compiles every program the passes use ahead of the first frame, each for the target it draws into, so no reveal
+   * and no switch of mode stalls on a shader link. Given the scene, also its own programs for the metal pass and the
+   * normals override. All compiles start at once: with KHR_parallel_shader_compile the driver links them side by side
+   * off the main thread.
+   */
+  async warm(
+    renderer: WebGLRenderer,
+    gone: () => boolean = () => false,
+    scene?: Scene,
+    camera?: Camera,
+    hidden: Object3D[] = [],
+  ): Promise<void> {
+    if (gone()) return;
+    const background = scene?.background ?? null;
+    if (scene) scene.background = null;
+    const jobs: Promise<unknown>[] = [];
+    if (scene && camera) {
+      jobs.push(compileFor(renderer, scene, camera, this.metal));
+      jobs.push(compileFor(renderer, scene, camera, this.normals, this.normalMaterial, hidden));
     }
-    this.quad.material = this.composite;
+    if (scene) scene.background = background;
+    const quad = (m: ShaderMaterial, target: WebGLRenderTarget | null) => {
+      this.quad.material = m;
+      jobs.push(compileFor(renderer, this.quadScene, this.quadCamera, target));
+    };
+    quad(this.linesMaterial, this.lines);
+    quad(this.bake, this.rendered);
+    quad(this.trailMaterial, this.trailA);
+    quad(this.composite, null);
+    await Promise.all(jobs);
+    await whenLinked(renderer, gone);
   }
 
   /** One pass on its own, for profiling. */
@@ -558,9 +676,11 @@ export class DrawingPasses {
     const u = this.trailMaterial.uniforms;
     if (!this.trailLive) fade = 0;
     u['tPrev'].value = this.trailB.texture;
-    u['from'].value.set(from.x / 4, from.y / 4);
-    u['to'].value.set(to.x / 4, to.y / 4);
-    u['radius'].value = (radius / 4) * 0.82;
+    // the lens is in the canvas's device pixels, the trail is a quarter of the layers' size
+    const k = this.trailA.width / this.screen.x;
+    u['from'].value.set(from.x * k, from.y * k);
+    u['to'].value.set(to.x * k, to.y * k);
+    u['radius'].value = radius * k * 0.82;
     u['fade'].value = fade;
     this.pass(renderer, this.trailMaterial, this.trailA);
     [this.trailA, this.trailB] = [this.trailB, this.trailA];

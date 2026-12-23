@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Lens } from './lens';
 
 describe('Lens', () => {
@@ -31,5 +32,31 @@ describe('Lens', () => {
     for (let i = 0; i < 120; i++) lens.tick(1 / 60);
     expect(lens.r).toBe(0);
     expect(lens.open).toBe(false);
+  });
+
+  it('trails a pointer moving at constant speed by 20 to 45 ms, from 30 to 144 frames per second', () => {
+    for (const fps of [30, 60, 144]) {
+      const lens = new Lens(false);
+      lens.point(0, 0);
+      const speed = 600; // CSS pixels per second
+      let x = 0;
+      for (let i = 0; i < fps; i++) {
+        x += speed / fps;
+        lens.point(x, 0);
+        lens.tick(1 / fps);
+      }
+      const trailMs = ((x - lens.x) / speed) * 1000;
+      expect(trailMs).toBeGreaterThan(20);
+      expect(trailMs).toBeLessThan(45);
+    }
+  });
+
+  it('covers the stage at once, without waiting for a frame, when the reveal has no time', async () => {
+    const lens = new Lens(false);
+    const animate = vi.fn();
+    await lens.revealAll(800, 600, 0, animate);
+    // one frame shows the result; the promise did not wait for it
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(lens.r).toBeGreaterThanOrEqual(500);
   });
 });

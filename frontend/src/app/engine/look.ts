@@ -9,7 +9,6 @@ import {
   MeshBasicMaterial,
   MeshDepthMaterial,
   OrthographicCamera,
-  PMREMGenerator,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
@@ -20,6 +19,8 @@ import {
 } from 'three';
 import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
 import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js';
+import { compileFor } from './passes';
+import { Environment, environment } from './renderer-pool';
 
 /**
  * Light and atmosphere of the stage, for one art direction. Everything is generated in code; no image is loaded.
@@ -45,31 +46,36 @@ const SOFTBOXES: [number, number, number, number, number, number, number, boolea
 
 export class Look {
   readonly root = new Group();
-  private readonly environment: Texture;
+  /** resolves once the environment map is made; the scene draws only after it */
+  readonly ready: Promise<void>;
+  private readonly environment: Environment;
+  private disposed = false;
   private readonly lights: DirectionalLight[];
 
   constructor(renderer: WebGLRenderer, scene: Scene, options: LookOptions = LOOK_DEFAULT) {
     renderer.toneMapping = AgXToneMapping;
     renderer.toneMappingExposure = options.exposure;
 
-    const room = new Scene();
-    room.add(new Mesh(new SphereGeometry(18, 32, 16), new MeshBasicMaterial({ color: options.wall, side: BackSide })));
-    for (const [x, y, z, w, h, d, b, tinted] of SOFTBOXES) {
-      const color = new Color(tinted ? options.accent : 0xffffff).multiplyScalar(tinted ? options.accentStrength : b);
-      const box = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color }));
-      box.position.set(x, y, z);
-      room.add(box);
-    }
-    const pmrem = new PMREMGenerator(renderer);
-    this.environment = pmrem.fromScene(room, 0.03).texture;
-    pmrem.dispose();
-    room.traverse((o) => {
-      if (o instanceof Mesh) {
-        o.geometry.dispose();
-        (o.material as MeshBasicMaterial).dispose();
-      }
-    });
-    scene.environment = this.environment;
+    // made once per tone on the pooled renderer, without blocking: see `environment`
+    this.environment = environment(
+      renderer,
+      `look:${options.wall}:${options.accent}:${options.accentStrength}`,
+      0.03,
+      () => {
+        const room = new Scene();
+        room.add(new Mesh(new SphereGeometry(18, 32, 16), new MeshBasicMaterial({ color: options.wall, side: BackSide })));
+        for (const [x, y, z, w, h, d, b, tinted] of SOFTBOXES) {
+          const color = new Color(tinted ? options.accent : 0xffffff).multiplyScalar(tinted ? options.accentStrength : b);
+          const box = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color }));
+          box.position.set(x, y, z);
+          room.add(box);
+        }
+        return room;
+      },
+      (texture) => (scene.environment = texture),
+      () => this.disposed,
+    );
+    this.ready = this.environment.ready;
     scene.environmentIntensity = options.environment;
 
     const key = new DirectionalLight(0xffffff, 1.6);
@@ -82,7 +88,8 @@ export class Look {
   }
 
   dispose(): void {
-    this.environment.dispose();
+    this.disposed = true;
+    this.environment.release();
     this.lights.forEach((l) => l.dispose());
     this.root.removeFromParent();
   }
@@ -142,6 +149,16 @@ export class ContactShadow {
     this.quad.frustumCulled = false;
     this.quadScene.add(this.quad);
     this.quadCamera.position.z = 0.5;
+  }
+
+  /** Compiles the depth and blur programs before the first shadow is drawn. */
+  warm(renderer: WebGLRenderer, scene: Scene): Promise<unknown> {
+    const jobs = [compileFor(renderer, scene, this.camera, this.target, this.depth, [this.plane])];
+    for (const m of [this.blurH, this.blurV]) {
+      this.quad.material = m;
+      jobs.push(compileFor(renderer, this.quadScene, this.quadCamera, this.blurTarget));
+    }
+    return Promise.all(jobs);
   }
 
   /** Redraws the shadow of everything in `scene` except the plane itself. */

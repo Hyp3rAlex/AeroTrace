@@ -7,14 +7,15 @@ import {
   Mesh,
   MeshBasicMaterial,
   Object3D,
-  PCFSoftShadowMap,
-  PMREMGenerator,
+  PCFShadowMap,
   PlaneGeometry,
   Scene,
   ShadowMaterial,
   SphereGeometry,
   WebGLRenderer,
 } from 'three';
+import { environment as sharedEnvironment } from '../engine/renderer-pool';
+import { rendererName } from '../engine/stage';
 
 /** Softboxes as [x, y, z, width, height, depth, brightness]. Long strips give metal its clean highlights. */
 const SOFTBOXES = [
@@ -28,6 +29,8 @@ const SOFTBOXES = [
 export interface Studio {
   /** the shadow catcher, which the line drawing leaves out */
   readonly floor: Object3D;
+  /** resolves once the environment map is made; draw only after it */
+  readonly ready: Promise<void>;
   /** Cheaper drawing for computers without a fast graphics processor. */
   simplify(): void;
   dispose(): void;
@@ -38,28 +41,31 @@ export function buildStudio(renderer: WebGLRenderer, scene: Scene): Studio {
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  // three 0.187 removed PCFSoftShadowMap and switches to PCF at the first shadow pass; naming PCF here keeps the
+  // programs compiled ahead of the first frame the same as the ones it draws with
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false; // only moved parts change the shadow
   renderer.shadowMap.needsUpdate = true;
 
-  const room = new Scene();
-  const wall = new Mesh(new SphereGeometry(16, 24, 16), new MeshBasicMaterial({ color: 0x3a434a, side: BackSide }));
-  room.add(wall);
-  for (const [x, y, z, w, h, d, brightness] of SOFTBOXES) {
-    const box = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(0xffffff).multiplyScalar(brightness) }));
-    box.position.set(x, y, z);
-    room.add(box);
-  }
-  const pmrem = new PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(room, 0.02);
-  pmrem.dispose();
-  room.traverse((o) => {
-    if (o instanceof Mesh) {
-      o.geometry.dispose();
-      o.material.dispose();
-    }
-  });
-  scene.environment = environment.texture;
+  // made once on the pooled renderer and kept for the next visit to the workspace
+  let disposed = false;
+  const environment = sharedEnvironment(
+    renderer,
+    'studio',
+    0.02,
+    () => {
+      const room = new Scene();
+      room.add(new Mesh(new SphereGeometry(16, 24, 16), new MeshBasicMaterial({ color: 0x3a434a, side: BackSide })));
+      for (const [x, y, z, w, h, d, brightness] of SOFTBOXES) {
+        const box = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ color: new Color(0xffffff).multiplyScalar(brightness) }));
+        box.position.set(x, y, z);
+        room.add(box);
+      }
+      return room;
+    },
+    (texture) => (scene.environment = texture),
+    () => disposed,
+  );
   scene.environmentIntensity = 0.85;
 
   const key = new DirectionalLight(0xffffff, 2.1);
@@ -79,13 +85,15 @@ export function buildStudio(renderer: WebGLRenderer, scene: Scene): Studio {
 
   return {
     floor,
+    ready: environment.ready,
     simplify: () => {
       renderer.setPixelRatio(1);
       key.castShadow = false;
       floor.visible = false;
     },
     dispose: () => {
-      environment.dispose();
+      disposed = true;
+      environment.release();
       key.dispose();
       rim.dispose();
       floor.geometry.dispose();
@@ -96,7 +104,5 @@ export function buildStudio(renderer: WebGLRenderer, scene: Scene): Studio {
 
 /** True when the browser draws WebGL on the processor instead of a graphics card. */
 export function isSoftwareRenderer(renderer: WebGLRenderer): boolean {
-  const gl = renderer.getContext();
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  return !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+  return /swiftshader|llvmpipe|software|basic render/i.test(rendererName(renderer));
 }

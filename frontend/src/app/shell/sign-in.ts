@@ -90,7 +90,8 @@ export class SignIn {
       // the metal takes the screen, then the workspace opens
       if (!this.reducedMotion && !this.rendered()) {
         this.leaving.set(true);
-        await this.stage()?.revealAll(440);
+        // the next page never waits on a frame: a reveal that the browser does not draw ends after its time
+        await Promise.race([this.stage()?.revealAll(440), new Promise((done) => setTimeout(done, 700))]);
       }
       const next = this.next();
       await this.router.navigateByUrl(next?.startsWith('/') && !next.startsWith('//') ? next : '/');

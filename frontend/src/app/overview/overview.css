@@ -46,7 +46,8 @@
   bottom: 16px;
   display: flex;
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  /* opaque, as a title block on a drawing: the construction lines pass behind it, never through its text */
+  background: var(--surface);
   pointer-events: none;
 }
 .title-block > div {
@@ -289,6 +290,19 @@
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
+  .title-block > div {
+    padding: 6px 10px 7px;
+  }
+  /* the location takes what the two references leave, and is shortened there rather than running off the sheet */
+  .title-block > div:last-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .title-block > div:last-child dd {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -310,8 +324,5 @@
   }
   .activity li > .muted {
     grid-column: 2;
-  }
-  .title-block > div:nth-child(3) {
-    display: none;
   }
 }

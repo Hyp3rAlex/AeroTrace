@@ -63,15 +63,16 @@ export class Lens {
   }
 
   /**
-   * One frame of the springs. The centre follows on a critically damped spring: it trails by a few frames and never
-   * overshoots. The radius opens on a slightly underdamped spring and closes on a stiffer critical one. The bezel turns
+   * One frame of the springs. The centre follows on a critically damped spring: it never overshoots, and behind a
+   * pointer moving at constant speed it trails by at most 2 / w, about 42 ms (less at low frame rates, where the
+   * target moves once a frame), so it reads as an instrument with a little mass without feeling late. The radius opens on a slightly underdamped spring and closes on a stiffer critical one. The bezel turns
    * with horizontal travel, as if it rolled on the drawing. Returns whether another frame is needed.
    */
   tick(frameDt: number): boolean {
     // stiff springs integrated in fixed sub-steps: stable and identical at 30, 60 or 144 frames per second
     const steps = Math.max(1, Math.ceil(frameDt * 240));
     const dt = frameDt / steps;
-    const w = 26;
+    const w = 48;
     for (let i = 0; i < steps; i++) {
       this.vx += (w * w * (this.tx - this.x) - 2 * w * this.vx) * dt;
       this.x += this.vx * dt;
@@ -111,7 +112,7 @@ export class Lens {
       this.x = this.tx = width / 2;
       this.y = this.ty = height / 2;
     }
-    if (this.reducedMotion) {
+    if (this.reducedMotion || duration <= 0) {
       this.r = this.tr = to;
       animate(() => false);
       return Promise.resolve();
@@ -162,6 +163,10 @@ export class Lens {
     w.radius = radius;
     w.from.copy(this.centre);
     w.alive = w.energy > 0.04;
-    if (!w.alive) w.last = 0;
+    if (!w.alive) {
+      // spent: take the wake out of this last frame, so nothing of it can stay on a picture that no longer redraws
+      passes.clearTrail();
+      w.last = 0;
+    }
   }
 }

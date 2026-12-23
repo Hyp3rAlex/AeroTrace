@@ -108,6 +108,7 @@
   position: relative;
   min-width: 0;
   min-height: 0;
+  container: asset-stage / inline-size;
   background: var(--stage-bottom);
   color: var(--stage-ink);
 }
@@ -122,6 +123,21 @@
     0 0 2px var(--stage-top),
     0 0 8px var(--stage-top),
     0 0 14px var(--stage-top);
+}
+/* beside the view buttons the title keeps clear of them and wraps; on a narrower stage the buttons go below it */
+@container asset-stage (min-width: 901px) {
+  .stage header {
+    max-width: calc(100% - 500px);
+  }
+}
+/* a working surface: the model is the subject, the title stays the size the view buttons are placed under */
+.stage header h1 {
+  font-size: 30px;
+}
+@container asset-stage (max-width: 560px) {
+  .stage header h1 {
+    font-size: 24px;
+  }
 }
 .stage header p {
   font-size: 13px;
