@@ -57,7 +57,8 @@ const MOVE_SECONDS = 1.35;
  * in the same frame and the sequence can be played, reversed, interrupted or scrubbed from any point.
  */
 export class ExplodeSequence {
-  readonly rig: Rig = { ...HERO_RIG };
+  /** 0 to 1: how far the camera has moved from the assembled view towards the exploded one */
+  readonly camera = { t: 0 };
   /** 0 to 1 per part: how far it has travelled, for the annotations */
   readonly travel = new Map<string, number>();
   private readonly timeline: gsap.core.Timeline;
@@ -67,10 +68,8 @@ export class ExplodeSequence {
 
   constructor(
     private readonly parts: Map<string, ModelPart>,
-    from: Rig = HERO_RIG,
-    to: Rig = EXPLODED_RIG,
+    private readonly to: Rig = EXPLODED_RIG,
   ) {
-    Object.assign(this.rig, from);
     this.timeline = gsap.timeline({ paused: true });
     parts.forEach((part, key) => {
       const move = ARRANGEMENT[key];
@@ -93,7 +92,18 @@ export class ExplodeSequence {
       );
     });
     // the camera eases out over the whole sequence, a little behind the parts, so the arrangement settles into frame
-    this.timeline.fromTo(this.rig, { ...from }, { ...to, duration: MOVE_SECONDS + 0.8, ease: 'power2.inOut' }, 0.02);
+    this.timeline.to(this.camera, { t: 1, duration: MOVE_SECONDS + 0.8, ease: 'power2.inOut' }, 0.02);
+  }
+
+  /**
+   * The camera for the current progress, between the page's own assembled view and the exploded view. The assembled
+   * view is passed in, not kept, so a page that sets its own camera keeps it.
+   */
+  rigFrom(assembled: Rig, out: Rig): Rig {
+    const t = this.camera.t;
+    for (const key of ['theta', 'phi', 'distance', 'tx', 'ty', 'tz'] as const)
+      out[key] = assembled[key] + (this.to[key] - assembled[key]) * t;
+    return out;
   }
 
   get duration(): number {

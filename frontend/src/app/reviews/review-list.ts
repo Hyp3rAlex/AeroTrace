@@ -173,7 +173,7 @@ export function waitingText(submittedAt: string, now = Date.now()): string {
     }
     li.selected {
       background: var(--aero-tint);
-      box-shadow: inset 3px 0 0 var(--aero);
+      box-shadow: inset 3px 0 0 var(--marker);
     }
     @media (max-width: 1100px) {
       .split {

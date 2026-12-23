@@ -42,7 +42,7 @@
   background: var(--sunken);
 }
 .asset[aria-current] {
-  border-left-color: var(--aero);
+  border-left-color: var(--marker);
 }
 .asset strong {
   font-weight: 600;
@@ -98,7 +98,7 @@
 }
 .parts button[aria-pressed='true'] {
   background: var(--aero-tint);
-  border-left-color: var(--aero);
+  border-left-color: var(--marker);
   font-weight: 500;
 }
 .empty {
@@ -108,8 +108,8 @@
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: var(--studio);
-  color: var(--studio-ink);
+  background: var(--stage-bottom);
+  color: var(--stage-ink);
 }
 .stage header {
   position: absolute;
@@ -117,13 +117,18 @@
   top: 18px;
   left: 20px;
   pointer-events: none;
+  /* a halo in the stage colour keeps the title legible where construction lines pass under it */
+  text-shadow:
+    0 0 2px var(--stage-top),
+    0 0 8px var(--stage-top),
+    0 0 14px var(--stage-top);
 }
 .stage header p {
   font-size: 13px;
-  color: var(--studio-ink-2);
+  color: var(--stage-ink-2);
 }
 .stage header .ref {
-  color: var(--studio-ink);
+  color: var(--stage-ink);
   margin-inline: 0 6px;
 }
 .registry .edit {
@@ -150,7 +155,7 @@
   gap: 10px;
   padding: 24px;
   text-align: center;
-  color: var(--studio-ink-2);
+  color: var(--stage-ink-2);
 }
 .stage-message svg {
   width: 28px;
@@ -175,8 +180,8 @@
   }
   .stage {
     order: -1;
-    height: 46vh;
-    min-height: 320px;
+    height: 56vh;
+    min-height: 400px;
     flex: none;
   }
   .inspector {

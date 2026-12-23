@@ -75,7 +75,7 @@ test('clicking the model selects the part, isolation makes the others unreachabl
 });
 
 test('status colours come from the records and always have a text legend', async ({ page }) => {
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   await expect(page.getByRole('list', { name: 'Status colours' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Status', exact: true }).click();
   const components: { status: string }[] = (await (await page.request.get('/api/assets/AT-0042')).json()).components;
@@ -84,7 +84,7 @@ test('status colours come from the records and always have a text legend', async
 });
 
 test('shortcuts work only inside the 3D view', async ({ page }) => {
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   const slider = page.getByRole('slider', { name: 'Exploded view' });
   await page.getByRole('searchbox', { name: 'Search assets' }).pressSequentially('e');
   await expect(slider).toHaveValue('0');
@@ -98,7 +98,7 @@ test('shortcuts work only inside the 3D view', async ({ page }) => {
 });
 
 test('full screen returns to the same view', async ({ page }) => {
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   await page.getByRole('button', { name: 'Side', exact: true }).click();
   const rotor = pin(page, /Fan rotor/);
   const before = await atRest(rotor);
@@ -147,7 +147,9 @@ test('leaving a 3D view releases its graphics context', async ({ page }) => {
   const problems = watchConsole(page, [/status of 401/]);
   const counts = () => page.evaluate(() => (window as unknown as { glCounts: { made: number; lost: number } }).glCounts);
   await signIn(page, 'engineer', '/assets/AT-0042');
-  await expect.poll(async () => (await counts()).made).toBe(1);
+  // the entrance drew the assembly in one context and released it when the workspace opened with its own
+  await expect.poll(async () => (await counts()).made).toBe(2);
+  await expect.poll(async () => (await counts()).lost).toBe(1);
   const go = async (path: string, heading: string) => {
     const before = await counts();
     // in-app navigation keeps the document, and with it the counts
@@ -166,7 +168,7 @@ test('leaving a 3D view releases its graphics context', async ({ page }) => {
   }
   // only the view on screen holds a context
   const final = await counts();
-  expect([final.made, final.made - final.lost]).toEqual([7, 1]);
+  expect([final.made, final.made - final.lost]).toEqual([8, 1]);
   expect(problems).toEqual([]);
 });
 

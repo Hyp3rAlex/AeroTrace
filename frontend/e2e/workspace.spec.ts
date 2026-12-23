@@ -9,7 +9,7 @@ async function expectAccessible(page: Page): Promise<void> {
 
 test('3D parts and the component list select the same record in both directions', async ({ page }) => {
   const problems = watchConsole(page, [/status of 401/]);
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   const pins = page.getByRole('group', { name: 'Parts in the 3D view' });
   const record = page.getByRole('region', { name: 'Component record' });
   await expect(pins.getByRole('button')).toHaveCount(8);
@@ -50,7 +50,7 @@ test('without WebGL the same inspection data stays reachable through the list', 
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   await expect(page.getByText('This browser cannot show 3D graphics.')).toBeVisible();
   await page.getByRole('button', { name: /^Turbine rotor/ }).click();
   await expect(page.getByRole('region', { name: 'Component record' }).getByText('Not inspected yet.')).toBeVisible();
@@ -137,10 +137,11 @@ test('main screens have no automatically detectable accessibility violations', a
   await page.goto('/sign-in');
   await expect(page.getByLabel('User name')).toBeVisible();
   await expectAccessible(page);
-  await signIn(page, 'reviewer');
+  await signIn(page, 'reviewer', '/assets');
   await expect(page.getByRole('group', { name: 'Parts in the 3D view' }).getByRole('button')).toHaveCount(8);
   await expectAccessible(page);
   for (const [path, heading] of [
+    ['/overview', 'Overview'],
     ['/findings?preview=QA-0001', 'Findings'],
     ['/findings/QA-0002', 'Missing witness marks on casing flange'],
     ['/reviews', 'Reviews'],
@@ -149,7 +150,7 @@ test('main screens have no automatically detectable accessibility violations', a
     ['/traceability?ref=REQ-0101', 'Requirements and evidence'],
     ['/traceability/graph?focus=REQ-0101', 'Requirements and evidence'],
     ['/timeline', 'Engineering timeline'],
-    ['/planning', 'Planning overview'],
+    ['/planning', 'Planning summary'],
     ['/planning/work-packages?ref=WP-0001', 'Work packages'],
     ['/planning/risks?ref=RSK-0001', 'Risks'],
     ['/planning/decisions?ref=DEC-0002', 'Decisions'],
@@ -181,9 +182,10 @@ test('main screens have no automatically detectable accessibility violations', a
 for (const width of [390, 820, 1280]) {
   test(`no screen overflows sideways at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await signIn(page, 'engineer');
+    await signIn(page, 'engineer', '/assets');
     await expect(page.getByRole('region', { name: 'Component record' }).getByRole('heading', { name: 'Fan rotor' })).toBeVisible();
     for (const path of [
+      '/overview',
       '/assets/AT-0042',
       '/findings',
       '/findings?preview=QA-0001',
@@ -213,7 +215,7 @@ for (const width of [390, 820, 1280]) {
 
 test('the main menu shows every item at every width, as a bar on wide screens and a drawer below 1240 px', async ({ page }) => {
   await signIn(page, 'admin', '/verification');
-  const items = ['Assets', 'Findings', 'Reviews', 'Traceability', 'Timeline', 'Verification', 'Planning', 'Audit log'];
+  const items = ['Overview', 'Assets', 'Findings', 'Reviews', 'Traceability', 'Timeline', 'Verification', 'Planning', 'Audit log'];
   const header = page.getByRole('banner');
   for (const width of [320, 360, 390, 768, 820, 1024, 1180, 1239, 1240, 1280, 1366, 1440, 1536, 1920]) {
     await page.setViewportSize({ width, height: 800 });

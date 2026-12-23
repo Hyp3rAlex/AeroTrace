@@ -1,10 +1,14 @@
-# Status
-
-**Phase 3.1 in progress (2026-12-22), first checkpoint waiting for the owner.** The branch `design/phase-3-1-concepts` is
-not merged. It holds three visual concepts on real API data, a new render-on-demand 3D engine with the reveal,
-exploded and point-cloud prototypes, and measured motion performance in native Edge on the owner's laptop. Overview,
-recommendation and the decisions needed: [phase3_1/README.md](phase3_1/README.md). The running application on `main` is
-unchanged.
+**Phase 3.1 in progress (2026-12-23): Design A, Titanium Ledger, in production build.** The owner chose Design A on
+2026-12-23; B and C are not developed. The branch `design/phase-3-1-concepts` is not merged and not pushed. Done so far
+on the branch: the Titanium Ledger tokens, Archivo display type (OFL-1.1, bundled), the production entrance with the
+drawing and lens, an authenticated **Overview** as the first page on real API data, a shared lens instrument
+(`engine/lens.ts`) used by the entrance, the overview and the new *Drawing* mode of the workspace, a titanium or
+graphite 3D stage in place of the dark island, marker selection across the routes, and two engine fixes (a page's own
+camera is kept through the exploded view; WebGL contexts are released even when a page closes during shader warm-up).
+Still to do: the remaining routes and states on mobile, critique passes, native Edge measurements on the owner's
+laptop (needs the owner's permission; headless SwiftShader numbers are not representative), new visual baselines and
+the final report. Earlier checkpoint and the three concepts: [phase3_1/README.md](phase3_1/README.md). The running
+application on `main` is unchanged.
 
 **Checkpoint:** v0.4.0, Aerospace Studio, 2026-12-22, a private tag made by hand after a green run. The repository is
 private; nothing is deployed.

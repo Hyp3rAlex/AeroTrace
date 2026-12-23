@@ -58,7 +58,7 @@
           </button>
         }
       </div>
-      <div class="bar" role="group" aria-label="Surface" aria-keyshortcuts="M">
+      <div class="bar" role="group" aria-label="Surface" aria-keyshortcuts="M D">
         <button type="button" [attr.aria-pressed]="mode() === 'material'" title="Metal surfaces, key M" (click)="mode.set('material')">
           Material
         </button>
@@ -69,6 +69,15 @@
           (click)="mode.set('status')"
         >
           Status
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="mode() === 'drawing'"
+          [attr.aria-busy]="mode() === 'drawing' && !drawingReady()"
+          title="Construction drawing with a lens on the metal, key D"
+          (click)="mode.set('drawing')"
+        >
+          Drawing
         </button>
       </div>
     </div>

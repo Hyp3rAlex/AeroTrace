@@ -54,5 +54,5 @@ export function station(key: string): string {
 }
 
 /** The entrance camera: three-quarter front view, the model left of centre so the sign-in plate has room. */
-export const ENTRANCE_RIG: Rig = { ...HERO_RIG, theta: -0.72, distance: 13.6, tx: -1.85, ty: -0.25 };
+export const ENTRANCE_RIG: Rig = { ...HERO_RIG, theta: -0.72, distance: 15.4, tx: -1.2, ty: 0.15 };
 export const ENTRANCE_RIG_NARROW: Rig = { ...HERO_RIG, theta: -0.62, distance: 14.2, tx: 0.1, ty: 0.05 };

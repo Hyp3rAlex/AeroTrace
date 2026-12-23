@@ -6,6 +6,7 @@ import {
   DirectionalLight,
   Mesh,
   MeshBasicMaterial,
+  Object3D,
   PCFSoftShadowMap,
   PMREMGenerator,
   PlaneGeometry,
@@ -25,6 +26,8 @@ const SOFTBOXES = [
 ] as const;
 
 export interface Studio {
+  /** the shadow catcher, which the line drawing leaves out */
+  readonly floor: Object3D;
   /** Cheaper drawing for computers without a fast graphics processor. */
   simplify(): void;
   dispose(): void;
@@ -75,6 +78,7 @@ export function buildStudio(renderer: WebGLRenderer, scene: Scene): Studio {
   scene.add(key, rim, floor);
 
   return {
+    floor,
     simplify: () => {
       renderer.setPixelRatio(1);
       key.castShadow = false;

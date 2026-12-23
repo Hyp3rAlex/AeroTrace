@@ -28,6 +28,11 @@ import gsap from 'gsap';
 import { Box3, Group, Mesh, PerspectiveCamera, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { COMPONENT_STATUS } from '../core/labels';
+import { Theme } from '../core/theme';
+import { GRAPHITE, INK, TITANIUM } from '../engine/ledger';
+import { Lens } from '../engine/lens';
+import { drawConstruction } from '../engine/overlay';
+import { DrawingPasses, REVEAL_CODE } from '../engine/passes';
 import { ComponentStatus, ComponentSummary } from '../core/models';
 import { CameraState, VIEWS, ViewName, between, fitDistance, focusDistance, placeCamera, readCamera } from './camera-rig';
 import { Studio, buildStudio, isSoftwareRenderer } from './studio';
@@ -85,7 +90,10 @@ export class AssetViewer {
   /** Slider position in percent. The parts follow with a short movement. */
   protected readonly explosion = signal(0);
   protected readonly isolated = signal(false);
-  protected readonly mode = signal<'material' | 'status'>('material');
+  /** material and status colour the metal; drawing shows the construction drawing with the lens over it */
+  protected readonly mode = signal<'material' | 'status' | 'drawing'>('material');
+  /** the drawing's programs are compiled before the view switches, so the switch never stalls */
+  protected readonly drawingReady = signal(false);
   /** The last chosen viewpoint, until the person moves the camera. */
   protected readonly view = signal<ViewName | null>('iso');
   protected readonly focused = signal(false);
@@ -136,6 +144,14 @@ export class AssetViewer {
   /** Parts whose anchor is behind another part. Their pins are drawn hollow. */
   private covered = new Set<string>();
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly theme = inject(Theme);
+  private passes?: DrawingPasses;
+  private readonly lens = new Lens();
+  /** the scene changed since the drawing's layers were made; lens movement alone keeps them */
+  private layersStale = true;
+  private lastTick = 0;
+  private pointerInside = false;
+  private readonly overlayCanvas = document.createElement('canvas');
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -149,7 +165,22 @@ export class AssetViewer {
     effect(() => {
       const [selected, isolated, mode] = [this.selected(), this.isolated(), this.mode()];
       this.components();
-      untracked(() => this.paint(selected, isolated, mode));
+      untracked(() => {
+        this.paint(selected, isolated, mode);
+        // the lens moves to a newly selected part once its pin is placed
+        requestAnimationFrame(() => this.restLens());
+      });
+    });
+    effect(() => {
+      const palette = this.theme.name() === 'dark' ? GRAPHITE : TITANIUM;
+      untracked(() => {
+        this.passes?.setPalette(palette);
+        this.layersStale = true;
+        this.invalidate();
+      });
+    });
+    effect(() => {
+      if (this.mode() === 'drawing') untracked(() => void this.openDrawing());
     });
     // a focused camera follows the selection
     effect(() => {
@@ -219,6 +250,7 @@ export class AssetViewer {
       f: () => this.focus(),
       i: () => this.toggleIsolated(),
       m: () => this.mode.update((m) => (m === 'material' ? 'status' : 'material')),
+      d: () => this.mode.update((m) => (m === 'drawing' ? 'material' : 'drawing')),
       r: () => this.reset(),
       '+': () => this.zoom(0.8),
       '-': () => this.zoom(1.25),
@@ -287,6 +319,7 @@ export class AssetViewer {
       observer.disconnect();
       controls.dispose();
       this.outlines.dispose();
+      this.passes?.dispose();
       disposeParts(this.parts);
       this.studio?.dispose();
       renderer.dispose();
@@ -309,6 +342,26 @@ export class AssetViewer {
       { signal },
     );
     canvas.addEventListener('pointerup', (e) => Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 5 && this.pick(e), { signal });
+    // in the drawing the lens follows the pointer, and rests on the selected part when the pointer leaves
+    canvas.addEventListener(
+      'pointermove',
+      (e) => {
+        if (this.mode() !== 'drawing') return;
+        const box = canvas.getBoundingClientRect();
+        this.pointerInside = true;
+        this.lens.point(e.clientX - box.left, e.clientY - box.top);
+        this.requestFrame();
+      },
+      { signal },
+    );
+    canvas.addEventListener(
+      'pointerleave',
+      () => {
+        this.pointerInside = false;
+        this.restLens();
+      },
+      { signal },
+    );
     canvas.addEventListener(
       'webglcontextlost',
       (e) => {
@@ -394,6 +447,9 @@ export class AssetViewer {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
     this.outlines.resize(width, height); // CSS pixels, so the edge keeps its width when the pixel ratio drops
+    this.passes?.setSize(width, height, this.renderer.getPixelRatio());
+    this.lens.setRadius(Math.round(Math.min(170, Math.max(72, Math.min(width, height) * 0.22))));
+    this.layersStale = true;
     this.canvas().nativeElement.style.touchAction = this.pageScrolls() ? 'pan-y' : 'none';
     if (state) this.apply(state);
     this.invalidate();
@@ -413,7 +469,7 @@ export class AssetViewer {
     this.apply(state);
   }
 
-  private paint(selected: string | null, isolated: boolean, mode: 'material' | 'status'): void {
+  private paint(selected: string | null, isolated: boolean, mode: 'material' | 'status' | 'drawing'): void {
     const byMesh = new Map(this.components().map((c) => [c.meshKey, c]));
     const chosen = [...byMesh.values()].some((c) => c.ref === selected);
     this.parts.forEach(({ materials, finishes }, key) => {
@@ -447,6 +503,12 @@ export class AssetViewer {
   }
 
   private invalidate(): void {
+    this.layersStale = true;
+    this.requestFrame();
+  }
+
+  /** A frame for the lens alone: the scene is unchanged, so the drawing's layers are kept. */
+  private requestFrame(): void {
     if (this.frame || !this.renderer) return;
     this.frame = requestAnimationFrame((now) => {
       this.frame = 0;
@@ -456,7 +518,7 @@ export class AssetViewer {
       if (this.slowFrames >= 4) this.simplify();
       this.lastFrame = now;
       this.controls?.update();
-      this.renderer?.render(this.scene, this.camera);
+      this.draw(now);
       // measurable in DevTools and lab runs: when the first frame was submitted
       if (!this.firstFrame) {
         this.firstFrame = true;
@@ -467,6 +529,71 @@ export class AssetViewer {
       clearTimeout(this.settle);
       this.settle = setTimeout(() => this.findCovered(), 120);
     });
+  }
+
+  private draw(now: number): void {
+    const renderer = this.renderer!;
+    const passes = this.passes;
+    if (this.mode() !== 'drawing' || !passes || !this.drawingReady()) {
+      this.lastTick = 0;
+      renderer.render(this.scene, this.camera);
+      return;
+    }
+    const { width, height } = this.size();
+    const ratio = renderer.getPixelRatio();
+    if (this.layersStale) {
+      this.layersStale = false;
+      passes.layers(renderer, this.scene, this.camera, true, this.studio ? [this.studio.floor] : []);
+      // the construction lines measure the assembled model, so they show only while it is assembled
+      if (this.spread.value < 0.01) {
+        const [color, dim] = INK[this.theme.name()];
+        drawConstruction(this.overlayCanvas, this.camera, width, height, ratio, this.parts, {
+          font: 'Geist Variable, system-ui, sans-serif',
+          color,
+          dim,
+          labels: {},
+          title: ['', '', ''],
+        });
+      } else this.overlayCanvas.getContext('2d')?.clearRect(0, 0, this.overlayCanvas.width, this.overlayCanvas.height);
+      passes.overlayChanged();
+    }
+    const dt = this.lastTick ? Math.min(0.1, (now - this.lastTick) / 1000) : 1 / 60;
+    this.lastTick = now;
+    const moving = this.lens.tick(dt);
+    passes.composite.uniforms['mode'].value = REVEAL_CODE.lens;
+    this.lens.apply(passes, renderer, height, ratio, true);
+    passes.present(renderer);
+    if (moving) this.requestFrame();
+    else this.lastTick = 0;
+  }
+
+  /** Makes the drawing's passes on first use and compiles their programs before showing them. */
+  private async openDrawing(): Promise<void> {
+    const renderer = this.renderer;
+    if (!renderer) return;
+    if (!this.passes) {
+      const { width, height } = this.size();
+      this.passes = new DrawingPasses(
+        this.overlayCanvas,
+        isSoftwareRenderer(renderer) ? 0 : 2,
+        this.theme.name() === 'dark' ? GRAPHITE : TITANIUM,
+      );
+      this.passes.setSize(width, height, renderer.getPixelRatio());
+      await this.passes.warm(renderer, () => this.frame === -1);
+      if (this.frame === -1) return;
+      this.drawingReady.set(true);
+    }
+    this.restLens();
+    this.invalidate();
+  }
+
+  /** Without a pointer on the stage the lens rests on the selected part, or on the middle of the stage. */
+  private restLens(): void {
+    if (this.mode() !== 'drawing' || this.pointerInside) return;
+    const pin = this.pins().find((p) => p.ref === this.selected() && p.visible);
+    const { width, height } = this.size();
+    this.lens.point(pin ? pin.x : width * 0.5, pin ? pin.y : height * 0.5);
+    this.requestFrame();
   }
 
   /** Ray casting is comparatively expensive, so it only runs once the view is at rest. */

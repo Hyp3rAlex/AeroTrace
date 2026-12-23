@@ -503,8 +503,9 @@ export class DrawingPasses {
   }
 
   /** Compiles the full-screen programs ahead of the first frame, so no reveal stalls on a shader compile. */
-  async warm(renderer: WebGLRenderer): Promise<void> {
+  async warm(renderer: WebGLRenderer, gone: () => boolean = () => false): Promise<void> {
     for (const m of [this.linesMaterial, this.bake, this.trailMaterial, this.composite]) {
+      if (gone()) return;
       this.quad.material = m;
       await renderer.compileAsync(this.quadScene, this.quadCamera);
     }

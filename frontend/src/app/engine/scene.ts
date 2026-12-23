@@ -4,6 +4,7 @@ import { Hologram } from './hologram';
 import { ContactShadow, Look, LOOK_DEFAULT, LookOptions } from './look';
 import { ExplodeSequence, EXPLODED_RIG, HERO_RIG, Orbit, placeRig, Rig, toScreen } from './motion';
 import { ConstructionOptions, drawConstruction, MODEL_EXTENT } from './overlay';
+import { Lens } from './lens';
 import { DrawingPasses, Palette, PALETTE_GRAPHITE, REVEAL_CODE, RevealMode } from './passes';
 import { Stage, Tier } from './stage';
 
@@ -31,6 +32,10 @@ export class TurbofanScene {
   readonly passes: DrawingPasses;
   readonly explode: ExplodeSequence;
   readonly rig: Rig;
+  /** the page's own view of the assembled model; the exploded view is blended from it */
+  private readonly assembled: Rig;
+  /** set once the view is gone; a start still compiling shaders then stops */
+  private disposed = false;
   hologram: Hologram | null = null;
   private readonly look: Look;
   private readonly shadow = new ContactShadow();
@@ -41,18 +46,7 @@ export class TurbofanScene {
   private dirty = true;
   private shadowDirty = true;
   private drawingWanted = true;
-  private readonly lens = { x: -9999, y: -9999, tx: -9999, ty: -9999, vx: 0, vy: 0, r: 0, vr: 0, tr: 0, radius: 170, spin: 0 };
-  /** the wake behind the lens: 0 turns it off; fade time constant in seconds */
-  private readonly wake = {
-    strength: 0.9,
-    tau: 0.26,
-    alive: false,
-    last: 0,
-    energy: 0,
-    radius: 0,
-    from: new Vector2(-1e4, -1e4),
-    to: new Vector2(),
-  };
+  private readonly lens = new Lens();
   private readonly scan = { x: MODEL_EXTENT.front - 0.6, target: MODEL_EXTENT.front - 0.6 };
   private readonly holo = { progress: 0, target: 0, time: 0, handover: false };
   private readonly ray = new Raycaster();
@@ -74,8 +68,9 @@ export class TurbofanScene {
     this.stage.scene.add(this.shadow.plane);
     this.passes = new DrawingPasses(this.overlayCanvas, this.stage.samples, options.palette ?? PALETTE_GRAPHITE);
     this.rig = { ...(options.rig ?? HERO_RIG) };
+    this.assembled = { ...this.rig };
     this.mode = options.mode ?? 'metal';
-    this.explode = new ExplodeSequence(this.parts, this.rig, EXPLODED_RIG);
+    this.explode = new ExplodeSequence(this.parts, EXPLODED_RIG);
     if (options.orbit) this.orbit = new Orbit(this.rig, canvas, () => this.stage.animate((dt) => this.orbitTick(dt)));
     if (options.hologram) {
       this.hologram = new Hologram(this.parts);
@@ -91,8 +86,11 @@ export class TurbofanScene {
   async start(): Promise<void> {
     placeRig(this.stage.camera, this.rig);
     await this.stage.warm();
-    await this.passes.warm(this.stage.renderer);
+    if (this.disposed) return;
+    await this.passes.warm(this.stage.renderer, () => this.disposed);
+    if (this.disposed) return;
     if (this.hologram) await this.stage.renderer.compileAsync(this.pointsScene, this.stage.camera);
+    if (this.disposed) return;
     this.stage.invalidate();
   }
 
@@ -123,7 +121,8 @@ export class TurbofanScene {
 
   /** Moves the camera; the layers are redrawn once. */
   setRig(rig: Partial<Rig>): void {
-    Object.assign(this.rig, rig);
+    Object.assign(this.assembled, rig);
+    Object.assign(this.rig, this.explode.value > 0 ? this.explode.rigFrom(this.assembled, this.rig) : rig);
     this.orbit?.follow(this.rig);
     this.dirty = true;
     this.stage.invalidate();
@@ -169,58 +168,22 @@ export class TurbofanScene {
 
   /** Lens follows the pointer, in CSS pixels of the canvas; null closes it. */
   pointLens(x: number | null, y = 0): void {
-    const l = this.lens;
-    if (x === null) l.tr = 0;
-    else {
-      if (l.r < 1) {
-        l.x = x;
-        l.y = y;
-        l.r = l.radius * 0.6;
-        l.vr = 0;
-      }
-      l.tx = x;
-      l.ty = y;
-      l.tr = l.radius;
-    }
-    this.stage.animate((dt) => this.lensTick(dt));
+    this.lens.point(x, y);
+    this.stage.animate((dt) => this.lens.tick(dt));
   }
   /** Opens the lens until it covers the whole stage; resolves when it does. For the hand-over after signing in. */
   revealAll(duration = 420): Promise<void> {
     const { width, height } = this.stage.size;
-    const l = this.lens;
-    const from = Math.max(l.r, 1);
-    const to = Math.hypot(Math.max(l.x, width - l.x), Math.max(l.y, height - l.y)) + 24;
-    if (l.r < 1) {
-      l.x = l.tx = width / 2;
-      l.y = l.ty = height / 2;
-    }
-    if (this.reducedMotion) {
-      l.r = l.tr = to;
-      this.stage.invalidate();
-      return Promise.resolve();
-    }
-    return new Promise((done) => {
-      let t = 0;
-      this.stage.animate((dt) => {
-        t = Math.min(1, t + dt / (duration / 1000));
-        // ease-in: the instrument gathers pace and the metal takes the screen
-        const e = t * t * t;
-        l.r = l.tr = from + (to - from) * e;
-        l.vr = 0;
-        if (t >= 1) done();
-        return t < 1;
-      });
-    });
+    return this.lens.revealAll(width, height, duration, (tick) => this.stage.animate(tick));
   }
 
   setLensRadius(radius: number): void {
-    this.lens.radius = radius;
-    if (this.lens.tr) this.lens.tr = radius;
-    this.stage.animate((dt) => this.lensTick(dt));
+    this.lens.setRadius(radius);
+    this.stage.animate((dt) => this.lens.tick(dt));
   }
   /** 0 leaves no wake; up to 1 lets the metal linger behind the lens for a moment. */
   setWake(strength: number): void {
-    this.wake.strength = strength;
+    this.lens.wake.strength = strength;
     if (!strength) this.passes.clearTrail();
     this.stage.invalidate();
   }
@@ -243,13 +206,20 @@ export class TurbofanScene {
   }
 
   playExplode(forward = true): void {
+    this.fromHere();
     if (forward) this.explode.play();
     else this.explode.reverse();
     this.stage.animate((dt) => this.explodeTick(dt));
   }
   scrubExplode(p: number): void {
+    this.fromHere();
     this.explode.scrubTo(p);
     this.stage.animate((dt) => this.explodeTick(dt));
+  }
+
+  /** A sequence that starts from the assembled model starts from where the reader has turned the camera. */
+  private fromHere(): void {
+    if (this.explode.value === 0 && this.explode.settled) Object.assign(this.assembled, this.rig);
   }
 
   /** 0: points scattered, 1: assembled; the scan then hands over to the metal. */
@@ -284,6 +254,7 @@ export class TurbofanScene {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.orbit?.dispose();
     this.explode.dispose();
     this.hologram?.dispose();
@@ -316,13 +287,9 @@ export class TurbofanScene {
     const u = this.passes.composite.uniforms;
     const ratio = this.stage.pixelRatio;
     u['mode'].value = REVEAL_CODE[this.mode];
-    const lens = u['lens'].value as Vector2;
-    lens.set(this.lens.x * ratio, (height - this.lens.y) * ratio);
-    u['radius'].value = Math.max(0, this.lens.r) * ratio;
-    u['spin'].value = this.lens.spin;
     this.passes.setPaperMix(this.hologram ? 0 : 1);
     if (this.mode === 'scan') this.passes.setScan(this.scan.x, camera, width, height);
-    this.paintWake(renderer, lens, Math.max(0, this.lens.r) * ratio);
+    this.lens.apply(this.passes, renderer, height, ratio, this.mode === 'lens');
     this.passes.present(renderer);
     if (this.mode === 'lens') this.lensMoved(this.lens.x, this.lens.y, Math.max(0, this.lens.r));
     if (this.hologram && this.holo.progress > 0.001) {
@@ -331,76 +298,6 @@ export class TurbofanScene {
       renderer.render(this.pointsScene, camera);
       renderer.autoClear = true;
     }
-  }
-
-  /**
-   * The wake is painted from where the lens was at the last drawn frame to where it is now, and faded with real time,
-   * so it looks the same at 40 and at 60 frames per second. Outside lens mode it is cleared.
-   */
-  private paintWake(renderer: import('three').WebGLRenderer, lens: Vector2, radius: number): void {
-    const w = this.wake;
-    if (this.mode !== 'lens' || !w.strength || this.reducedMotion) {
-      if (w.alive) this.passes.clearTrail();
-      w.alive = false;
-      w.last = 0;
-      return;
-    }
-    const now = performance.now();
-    const dt = w.last ? Math.min(0.1, (now - w.last) / 1000) : 0;
-    w.last = now;
-    if (!w.alive) w.from.copy(lens);
-    w.to.copy(lens);
-    const fade = Math.exp(-dt / w.tau);
-    this.passes.paintTrail(renderer, w.from, w.to, radius, fade, w.strength);
-    // how much wake can still be on screen: full after any movement, then fading as the mask does
-    const moved = w.from.distanceTo(w.to) > 0.5 || Math.abs(radius - w.radius) > 0.5;
-    w.energy = moved ? 1 : w.energy * fade;
-    w.radius = radius;
-    w.from.copy(lens);
-    w.alive = w.energy > 0.04;
-    if (!w.alive) w.last = 0;
-  }
-
-  /**
-   * The lens centre follows the pointer on a critically damped spring: it trails by a few frames and never overshoots.
-   * The radius opens on a slightly underdamped spring, from 60 % of its size, and closes on a stiffer critical one.
-   * The bezel turns with horizontal travel, as if it rolled on the drawing.
-   */
-  private lensTick(frameDt: number): boolean {
-    const l = this.lens;
-    // stiff springs integrated in fixed sub-steps: stable and identical at 30, 60 or 144 frames per second
-    const steps = Math.max(1, Math.ceil(frameDt * 240));
-    const dt = frameDt / steps;
-    const w = 26;
-    for (let i = 0; i < steps; i++) {
-      l.vx += (w * w * (l.tx - l.x) - 2 * w * l.vx) * dt;
-      l.x += l.vx * dt;
-      l.vy += (w * w * (l.ty - l.y) - 2 * w * l.vy) * dt;
-      l.y += l.vy * dt;
-      const opening = l.tr > l.r;
-      const wr = opening ? 17 : 24;
-      const zeta = opening ? 0.74 : 1;
-      l.vr += (wr * wr * (l.tr - l.r) - 2 * zeta * wr * l.vr) * dt;
-      l.r += l.vr * dt;
-      if (l.tr === 0 && l.r < 0) {
-        l.r = 0;
-        l.vr = 0;
-      }
-      if (!this.reducedMotion) l.spin += ((l.vx * dt) / (2 * Math.PI * Math.max(l.r, 60))) * 0.5;
-    }
-    const moving =
-      Math.abs(l.tx - l.x) + Math.abs(l.ty - l.y) > 0.2 ||
-      Math.abs(l.vx) + Math.abs(l.vy) > 1 ||
-      Math.abs(l.tr - l.r) > 0.3 ||
-      Math.abs(l.vr) > 1;
-    if (!moving) {
-      l.x = l.tx;
-      l.y = l.ty;
-      l.r = l.tr;
-      l.vr = 0;
-    }
-    // keep drawing until the wake has faded
-    return moving || this.wake.alive;
   }
 
   private scanTick(dt: number): boolean {
@@ -415,7 +312,7 @@ export class TurbofanScene {
 
   private explodeTick(dt: number): boolean {
     const moving = this.explode.tick(dt);
-    Object.assign(this.rig, this.explode.rig);
+    this.explode.rigFrom(this.assembled, this.rig);
     this.dirty = true;
     this.shadowDirty = true;
     if (!moving) this.orbit?.follow(this.rig);

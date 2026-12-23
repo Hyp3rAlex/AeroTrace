@@ -22,6 +22,7 @@ const GROUPS: NavGroup[] = [
   {
     label: 'Work',
     links: [
+      { path: '/overview', label: 'Overview' },
       { path: '/assets', label: 'Assets' },
       { path: '/findings', label: 'Findings' },
       { path: '/reviews', label: 'Reviews' },
@@ -63,7 +64,7 @@ const GROUPS: NavGroup[] = [
       <button type="button" class="btn btn-quiet menu" aria-haspopup="dialog" (click)="drawer.showModal()">
         <svg lucideMenu aria-hidden="true"></svg><span>Menu</span>
       </button>
-      <a class="brand" routerLink="/assets" aria-label="AeroTrace, go to assets"><app-wordmark /></a>
+      <a class="brand" routerLink="/overview" aria-label="AeroTrace, go to overview"><app-wordmark /></a>
       <button type="button" class="demo" popovertarget="demo-note" aria-describedby="demo-note-title">
         <svg lucideInfo aria-hidden="true"></svg>Demo data
       </button>
@@ -410,15 +411,24 @@ const GROUPS: NavGroup[] = [
         padding: 0;
       }
     }
-    @media (max-width: 1280px) {
+    /* measured 2026-12-23 with Overview in the menu: at 18 px gaps the administrator's menu is cut by up to 75 px between
+       1240 and 1480. Tighter gaps up to 1536 and the mark alone up to 1340 leave at least 30 px of slack at every width
+       (least at 1441, where the search label returns). */
+    @media (max-width: 1536px) {
       nav.bar {
-        gap: 14px;
+        gap: 12px;
       }
       header {
         gap: 12px;
       }
     }
-    /* measured: the administrator's menu needs about 1220 px; the drawer takes over below 1240 to leave slack for fonts */
+    @media (max-width: 1340px) {
+      .brand {
+        width: 30px;
+        overflow: hidden;
+      }
+    }
+    /* below 1240 the drawer takes over */
     @media (max-width: 1239px) {
       nav.bar,
       .user {

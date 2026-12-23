@@ -3,8 +3,8 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 
-/** Light cobalt, the stage's version of the selection colour; it reads on brushed metal and on status colours. */
-export const SELECTION_COLOR = new Color(0x8fb0ff);
+/** Marker amber, the stage's version of the selection colour; it reads on brushed metal, titanium and graphite. */
+export const SELECTION_COLOR = new Color(0xe3ad16);
 /** Faces that meet at a sharper angle than this get a drawn edge. Round surfaces stay clean. */
 const CREASE_DEGREES = 28;
 /** Screen pixels; WebGL draws plain lines one pixel wide, which is too faint on a busy part. */

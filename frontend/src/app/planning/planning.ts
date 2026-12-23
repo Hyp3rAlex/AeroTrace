@@ -8,7 +8,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <nav aria-label="Planning">
-      <a routerLink="/planning" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Overview</a>
+      <a routerLink="/planning" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Summary</a>
       <a routerLink="/planning/work-packages" routerLinkActive="on" ariaCurrentWhenActive="page">Work packages</a>
       <a routerLink="/planning/risks" routerLinkActive="on" ariaCurrentWhenActive="page">Risks</a>
       <a routerLink="/planning/decisions" routerLinkActive="on" ariaCurrentWhenActive="page">Decisions</a>
@@ -38,7 +38,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     }
     a.on {
       color: var(--ink);
-      border-color: var(--aero);
+      border-color: var(--marker);
     }
   `,
 })

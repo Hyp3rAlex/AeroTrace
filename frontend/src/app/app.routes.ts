@@ -34,7 +34,8 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'assets' },
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      { path: 'overview', title: 'Overview | AeroTrace', loadComponent: () => import('./overview/overview').then((m) => m.Overview) },
       {
         path: 'assets',
         pathMatch: 'full',

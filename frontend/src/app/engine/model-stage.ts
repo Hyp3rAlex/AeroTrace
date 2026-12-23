@@ -171,6 +171,13 @@ export class ModelStage {
       }
     };
     const sized = new ResizeObserver(fit);
+    // released with the view, also when the view goes while the shaders are still compiling
+    let gone = false;
+    destroy.onDestroy(() => {
+      gone = true;
+      sized.disconnect();
+      scene.dispose();
+    });
     sized.observe(this.host);
     fit();
     const rig = this.rig();
@@ -189,6 +196,7 @@ export class ModelStage {
       el.style.opacity = r > 8 ? '1' : '0';
     };
     await scene.start();
+    if (gone) return;
     this.scene.set(scene);
     (window as unknown as { __lab: unknown }).__lab = {
       ready: true,
@@ -196,10 +204,6 @@ export class ModelStage {
       stats: () => scene.stage.stats(),
       bench: async () => undefined,
     };
-    destroy.onDestroy(() => {
-      sized.disconnect();
-      scene.dispose();
-    });
   }
 
   protected move(e: PointerEvent): void {
