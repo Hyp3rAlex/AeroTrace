@@ -98,7 +98,11 @@ export function drawConstruction(
   // fan diameter
   dimension(g, at(-1.4, -MODEL_EXTENT.radius, 0), at(-1.4, MODEL_EXTENT.radius, 0), `Ø ${(MODEL_EXTENT.radius * 2).toFixed(2)} u`, options);
 
-  // title block
+  // title block, unless the page sets its own
+  if (!options.title[0]) {
+    g.globalAlpha = 1;
+    return;
+  }
   const bw = 248;
   const bh = 58;
   const bx = 24;

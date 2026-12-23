@@ -51,6 +51,9 @@ import { TurbofanScene } from './scene';
   `,
   host: {
     '(pointermove)': 'move($event)',
+    '(pointerdown)': 'down($event)',
+    '(pointerup)': 'up($event)',
+    '(pointercancel)': 'up($event)',
     '(pointerleave)': 'leave()',
     '(click)': 'click($event)',
     '[style.cursor]': 'hovering() ? "pointer" : null',
@@ -72,6 +75,14 @@ export class ModelStage {
   readonly title = input<[string, string, string]>(['', '', '']);
   readonly ink = input<[string, string]>(['#cfe8ff', '#7f9fbd']);
   readonly tint = input(0x6cc4ff);
+  /** 0 to 1: how long the metal lingers behind the lens */
+  readonly wake = input(0);
+  /** where the lens rests when the pointer is not on the stage, as fractions of its size; null closes it */
+  readonly rest = input<{ fx: number; fy: number } | string | null>(null);
+  /** an element that follows the lens rim, moved by transform on every drawn frame, outside change detection */
+  readonly readout = input<HTMLElement | null>(null);
+  /** the part under the lens centre, by mesh key, at most every 120 ms */
+  readonly aimed = output<string | null>();
 
   readonly hovered = output<string | null>();
   readonly picked = output<string | null>();
@@ -84,6 +95,12 @@ export class ModelStage {
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   private readonly scene = signal<TurbofanScene | null>(null);
   private lastHover: string | null = null;
+  private lastAim: string | null = null;
+  private aimAt = 0;
+  private touching = false;
+  /** the pointer is over the stage */
+  private inside = false;
+  private size = { width: 0, height: 0 };
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -117,6 +134,12 @@ export class ModelStage {
       const p = this.scan();
       if (p !== null) this.scene()?.scanTo(p);
     });
+    effect(() => this.scene()?.setWake(this.wake()));
+    effect(() => {
+      const scene = this.scene();
+      const rest = this.rest();
+      if (scene && rest && this.lens() && !this.lensAt()) untracked(() => this.park());
+    });
   }
 
   private async start(destroy: DestroyRef): Promise<void> {
@@ -139,7 +162,13 @@ export class ModelStage {
     }
     const fit = () => {
       const box = this.host.getBoundingClientRect();
-      if (box.width > 0 && box.height > 0) scene.setSize(box.width, box.height);
+      if (box.width > 0 && box.height > 0) {
+        this.size = { width: box.width, height: box.height };
+        scene.setSize(box.width, box.height);
+        // the instrument keeps its proportion to the stage: about a quarter of the short side
+        scene.setLensRadius(Math.round(Math.min(170, Math.max(78, Math.min(box.width, box.height) * 0.23))));
+        if (!this.inside && this.rest() && this.lens() && !this.lensAt()) this.park();
+      }
     };
     const sized = new ResizeObserver(fit);
     sized.observe(this.host);
@@ -147,7 +176,18 @@ export class ModelStage {
     const rig = this.rig();
     if (rig) scene.setRig(rig);
     if (this.scan() !== null) scene.scanTo(this.scan()!, true);
-    scene.moved = () => this.moved.emit();
+    scene.moved = () => {
+      this.moved.emit();
+      if (!this.inside && this.rest() && this.lens() && !this.lensAt()) this.park();
+    };
+    scene.lensMoved = (x, y, r) => {
+      const el = this.readout();
+      if (!el) return;
+      // the readout sits on the rim, up and to the right, at 45 degrees
+      const k = r * 0.7071;
+      el.style.transform = `translate3d(${(x + k + 10).toFixed(1)}px, ${(y - k - 10).toFixed(1)}px, 0)`;
+      el.style.opacity = r > 8 ? '1' : '0';
+    };
     await scene.start();
     this.scene.set(scene);
     (window as unknown as { __lab: unknown }).__lab = {
@@ -168,7 +208,11 @@ export class ModelStage {
     const box = this.host.getBoundingClientRect();
     const x = e.clientX - box.left;
     const y = e.clientY - box.top;
-    if (this.lens() && !this.lensAt()) scene.pointLens(x, y);
+    this.inside = e.pointerType !== 'touch' || this.touching;
+    if (this.lens() && !this.lensAt() && (e.pointerType === 'mouse' || e.pointerType === 'pen' || this.touching)) {
+      scene.pointLens(x, y);
+      this.aim(scene, x, y, e.timeStamp);
+    }
     if (this.pickable() && e.pointerType === 'mouse') {
       const key = scene.pick(x, y);
       this.hovering.set(key !== null);
@@ -179,8 +223,23 @@ export class ModelStage {
     }
   }
 
+  /** On touch the lens follows a held finger; a tap puts it there. */
+  protected down(e: PointerEvent): void {
+    if (e.pointerType !== 'touch' || !this.lens()) return;
+    this.touching = true;
+    this.move(e);
+  }
+  protected up(e: PointerEvent): void {
+    if (e.pointerType === 'touch') this.touching = false;
+  }
+
   protected leave(): void {
-    if (!this.lensAt()) this.scene()?.pointLens(null);
+    if (this.touching) return;
+    this.inside = false;
+    if (!this.lensAt()) {
+      if (this.rest() && this.lens()) this.park();
+      else this.scene()?.pointLens(null);
+    }
     if (this.lastHover !== null) {
       this.lastHover = null;
       this.hovering.set(false);
@@ -193,6 +252,34 @@ export class ModelStage {
     if (!scene || !this.pickable()) return;
     const box = this.host.getBoundingClientRect();
     this.picked.emit(scene.pick(e.clientX - box.left, e.clientY - box.top));
+  }
+
+  /** Puts the lens at its rest position. */
+  park(): void {
+    const scene = this.scene();
+    const rest = this.rest();
+    if (!scene || !rest) return;
+    const { width, height } = this.size;
+    // a mesh key parks the lens on that part, wherever the camera puts it
+    const at = typeof rest === 'string' ? scene.anchor(rest) : { x: rest.fx * width, y: rest.fy * height };
+    if (!at) return;
+    scene.pointLens(at.x, at.y);
+    this.aim(scene, at.x, at.y, performance.now(), true);
+  }
+
+  /** Lets the metal take the whole stage; resolves when it has. */
+  revealAll(duration?: number): Promise<void> {
+    return this.scene()?.revealAll(duration) ?? Promise.resolve();
+  }
+
+  private aim(scene: TurbofanScene, x: number, y: number, now: number, force = false): void {
+    if (!force && now - this.aimAt < 120) return;
+    this.aimAt = now;
+    const key = scene.pick(x, y);
+    if (key !== this.lastAim) {
+      this.lastAim = key;
+      this.aimed.emit(key);
+    }
   }
 
   /** Where a part sits on screen, in CSS pixels of the stage, for annotations. */

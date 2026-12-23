@@ -1,157 +1,35 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { LucideMoon, LucideSun } from '@lucide/angular';
 import { toProblem } from '../core/api';
 import { Session } from '../core/session';
-import { AssemblyDrawing } from '../ui/assembly-drawing';
+import { Theme } from '../core/theme';
+import { ENTRANCE_RIG, ENTRANCE_RIG_NARROW, GRAPHITE, INK, STATIONS, TITANIUM, station } from '../engine/ledger';
+import { ModelStage } from '../engine/model-stage';
 import { Wordmark } from '../ui/wordmark';
 
+const ENTERED = 'aerotrace.entered';
+function entered(): boolean {
+  try {
+    return sessionStorage.getItem(ENTERED) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The product entrance. The assembly is a construction drawing across the whole screen; a lens that follows the pointer
+ * shows the same object, from the same camera, as rendered metal. The form is the real sign-in: nothing here is a demo
+ * of signing in.
+ */
 @Component({
   selector: 'app-sign-in',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AssemblyDrawing, ReactiveFormsModule, RouterLink, Wordmark],
-  template: `
-    <main>
-      <section class="stage" aria-labelledby="claim">
-        <app-wordmark />
-        <div class="claim">
-          <h2 id="claim">Trace every requirement to its evidence.</h2>
-          <p>Inspections, findings, independent reviews and real software test results, linked in one record.</p>
-          <a class="tour" routerLink="/studio">See how it works, without signing in</a>
-        </div>
-        <app-assembly-drawing class="drawing" />
-        <p class="legal">Independent portfolio demonstrator. All records are synthetic and not for operational use.</p>
-      </section>
-
-      <section class="form-side">
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <div>
-            <h1>Sign in</h1>
-            <p class="muted">Use one of the local demo accounts.</p>
-          </div>
-          @if (message(); as m) {
-            <p class="notice notice-bad" role="alert">{{ m }}</p>
-          } @else if (expired()) {
-            <p class="notice" role="status">Your session has ended. Sign in again to return to the page you were on.</p>
-          }
-          <div class="field">
-            <label for="username">User name</label>
-            <input id="username" class="input" formControlName="username" autocomplete="username" autocapitalize="none" />
-          </div>
-          <div class="field">
-            <label for="password">Password</label>
-            <div class="secret">
-              <input
-                id="password"
-                class="input"
-                [type]="reveal() ? 'text' : 'password'"
-                formControlName="password"
-                autocomplete="current-password"
-              />
-              <button
-                type="button"
-                class="btn btn-quiet"
-                aria-controls="password"
-                [attr.aria-pressed]="reveal()"
-                (click)="reveal.set(!reveal())"
-              >
-                {{ reveal() ? 'Hide' : 'Show' }}
-              </button>
-            </div>
-          </div>
-          <button class="btn btn-primary" type="submit" [disabled]="busy()" [attr.aria-busy]="busy()">
-            {{ busy() ? 'Signing in' : 'Sign in' }}
-          </button>
-          <p class="muted note">
-            Accounts: <span class="ref">engineer</span>, <span class="ref">engineer2</span>, <span class="ref">reviewer</span>,
-            <span class="ref">admin</span>. The password is the one set in <span class="ref">.env</span> on this computer.
-          </p>
-        </form>
-      </section>
-    </main>
-  `,
-  styles: `
-    main {
-      min-height: 100dvh;
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr);
-    }
-    .stage {
-      display: grid;
-      grid-template-rows: auto auto 1fr auto;
-      gap: 32px;
-      padding: 40px 48px;
-      background: radial-gradient(120% 80% at 30% 40%, var(--studio-3) 0%, var(--studio) 70%), var(--studio);
-      color: var(--studio-ink);
-      --mark: #8fb0f5;
-    }
-    .claim {
-      display: grid;
-      gap: 12px;
-      max-width: 30ch;
-    }
-    .claim h2 {
-      font-size: clamp(28px, 3.2vw, 40px);
-      line-height: 1.1;
-      letter-spacing: -0.03em;
-      font-weight: 600;
-    }
-    .claim p {
-      color: var(--studio-ink-2);
-      max-width: 44ch;
-    }
-    .drawing {
-      align-self: center;
-      width: min(100%, 640px);
-    }
-    .tour {
-      justify-self: start;
-      color: #9db8f2;
-      font-size: 14px;
-    }
-    .legal {
-      font-size: 12.5px;
-      color: var(--studio-ink-2);
-    }
-    .form-side {
-      display: grid;
-      place-items: center;
-      padding: 40px 24px;
-      background: var(--surface);
-    }
-    form {
-      display: grid;
-      gap: 18px;
-      width: min(360px, 100%);
-    }
-    .secret {
-      display: flex;
-      gap: 6px;
-    }
-    .secret .input {
-      flex: 1;
-    }
-    .note {
-      font-size: 12.5px;
-    }
-    @media (max-width: 900px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-      .stage {
-        grid-template-rows: auto auto;
-        gap: 16px;
-        padding: 24px;
-      }
-      .drawing {
-        display: none;
-      }
-      .legal {
-        order: 3;
-      }
-    }
-  `,
+  imports: [LucideMoon, LucideSun, ModelStage, ReactiveFormsModule, RouterLink, Wordmark],
+  templateUrl: './sign-in.html',
+  styleUrl: './sign-in.css',
 })
 export class SignIn {
   readonly next = input<string>();
@@ -159,6 +37,26 @@ export class SignIn {
   readonly expired = input<string>();
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  protected readonly theme = inject(Theme);
+  private readonly stage = viewChild<ModelStage>('stage');
+  protected readonly finePointer = matchMedia('(pointer: fine)').matches;
+  private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly narrowQuery = matchMedia('(max-width: 860px)');
+  protected readonly narrow = signal(this.narrowQuery.matches);
+  protected readonly stations = STATIONS;
+  protected readonly palette = computed(() => (this.theme.name() === 'dark' ? GRAPHITE : TITANIUM));
+  protected readonly ink = computed(() => INK[this.theme.name()]);
+  protected readonly rig = computed(() => (this.narrow() ? ENTRANCE_RIG_NARROW : ENTRANCE_RIG));
+  /** the keyboard and touch alternative to the lens: the whole assembly as rendered metal */
+  protected readonly rendered = signal(false);
+  protected readonly aimed = signal<string | null>(null);
+  protected readonly aimedName = computed(() => {
+    const key = this.aimed();
+    return key && STATIONS[key] ? { station: station(key), name: STATIONS[key] } : null;
+  });
+  protected readonly leaving = signal(false);
+  /** the entrance plays once per browser session, never with reduced motion */
+  protected readonly enter = !this.reducedMotion && !entered();
   protected readonly busy = signal(false);
   protected readonly reveal = signal(false);
   protected readonly message = signal<string | null>(null);
@@ -167,7 +65,19 @@ export class SignIn {
     password: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
 
+  constructor() {
+    try {
+      sessionStorage.setItem(ENTERED, '1');
+    } catch {
+      // storage can be blocked; the entrance then plays each time
+    }
+    const follow = (e: MediaQueryListEvent) => this.narrow.set(e.matches);
+    this.narrowQuery.addEventListener('change', follow);
+    inject(DestroyRef).onDestroy(() => this.narrowQuery.removeEventListener('change', follow));
+  }
+
   protected async submit(): Promise<void> {
+    if (this.busy()) return;
     if (this.form.invalid) {
       this.message.set('Enter your user name and password.');
       return;
@@ -177,6 +87,11 @@ export class SignIn {
     try {
       const { username, password } = this.form.getRawValue();
       await this.session.signIn(username.trim(), password);
+      // the metal takes the screen, then the workspace opens
+      if (!this.reducedMotion && !this.rendered()) {
+        this.leaving.set(true);
+        await this.stage()?.revealAll(440);
+      }
       const next = this.next();
       await this.router.navigateByUrl(next?.startsWith('/') && !next.startsWith('//') ? next : '/');
     } catch (error) {

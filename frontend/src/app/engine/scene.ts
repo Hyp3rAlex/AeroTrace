@@ -60,6 +60,8 @@ export class TurbofanScene {
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** called after the layers were redrawn, e.g. to move DOM annotations */
   moved: () => void = () => undefined;
+  /** called for every drawn frame in lens mode, with the lens centre and radius in CSS pixels */
+  lensMoved: (x: number, y: number, r: number) => void = () => undefined;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -182,6 +184,35 @@ export class TurbofanScene {
     }
     this.stage.animate((dt) => this.lensTick(dt));
   }
+  /** Opens the lens until it covers the whole stage; resolves when it does. For the hand-over after signing in. */
+  revealAll(duration = 420): Promise<void> {
+    const { width, height } = this.stage.size;
+    const l = this.lens;
+    const from = Math.max(l.r, 1);
+    const to = Math.hypot(Math.max(l.x, width - l.x), Math.max(l.y, height - l.y)) + 24;
+    if (l.r < 1) {
+      l.x = l.tx = width / 2;
+      l.y = l.ty = height / 2;
+    }
+    if (this.reducedMotion) {
+      l.r = l.tr = to;
+      this.stage.invalidate();
+      return Promise.resolve();
+    }
+    return new Promise((done) => {
+      let t = 0;
+      this.stage.animate((dt) => {
+        t = Math.min(1, t + dt / (duration / 1000));
+        // ease-in: the instrument gathers pace and the metal takes the screen
+        const e = t * t * t;
+        l.r = l.tr = from + (to - from) * e;
+        l.vr = 0;
+        if (t >= 1) done();
+        return t < 1;
+      });
+    });
+  }
+
   setLensRadius(radius: number): void {
     this.lens.radius = radius;
     if (this.lens.tr) this.lens.tr = radius;
@@ -293,6 +324,7 @@ export class TurbofanScene {
     if (this.mode === 'scan') this.passes.setScan(this.scan.x, camera, width, height);
     this.paintWake(renderer, lens, Math.max(0, this.lens.r) * ratio);
     this.passes.present(renderer);
+    if (this.mode === 'lens') this.lensMoved(this.lens.x, this.lens.y, Math.max(0, this.lens.r));
     if (this.hologram && this.holo.progress > 0.001) {
       this.hologram.set(this.holo.progress, this.scan.x, this.holo.time, ratio);
       renderer.autoClear = false;

@@ -2,21 +2,10 @@ import { ApplicationRef, Directive, computed, effect, inject, input, signal } fr
 import { Router } from '@angular/router';
 import { ComponentStatus, ComponentSummary, Coverage } from '../../core/models';
 import { COMPONENT_STATUS, DUE_TYPE, EVIDENCE_STATUS, FINDING_STATUS, RUN_STATUS, SEVERITY, STAGE, STAGE_STATUS } from '../../core/labels';
+import { STATIONS } from '../../engine/ledger';
 import { ConceptData, SCREENS, Screen, relative, shortDate, transition } from './data';
 
 const ORDER: ComponentStatus[] = ['FINDING_OPEN', 'DEVIATION', 'IN_VERIFICATION', 'INSPECTION_DUE', 'CONFORMING'];
-
-/** Short station names for the construction overlay, keyed by mesh key (as in turbofan-model.ts). */
-export const STATIONS: Record<string, string> = {
-  spinner: 'Spinner cone',
-  'fan-rotor': 'Fan rotor',
-  'fan-case': 'Fan case',
-  'compressor-drum': 'Compressor drum',
-  'main-shaft': 'Main shaft',
-  'combustor-casing': 'Combustor casing',
-  'turbine-rotor': 'Turbine rotor',
-  'exhaust-nozzle': 'Exhaust nozzle',
-};
 
 /** Where each part's label sits relative to the part, in CSS pixels; chosen so the labels of the hero camera fan out. */
 const LEADER: Record<string, [number, number]> = {

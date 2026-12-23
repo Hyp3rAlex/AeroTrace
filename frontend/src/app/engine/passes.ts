@@ -459,6 +459,9 @@ export class DrawingPasses {
     this.trailB.setSize(tw, th);
     this.trailMaterial.uniforms['resolution'].value.set(tw, th);
     this.trailLive = false;
+    // WebGL2 textures have immutable storage: a canvas that changed size needs a new texture, or the old picture
+    // stays in the part the new one does not cover
+    this.overlay.dispose();
     this.linesMaterial.uniforms['texel'].value.set(1 / w, 1 / h);
     this.linesMaterial.uniforms['width'].value = Math.max(1, ratio * 0.9);
     this.bake.uniforms['resolution'].value.set(w, h);

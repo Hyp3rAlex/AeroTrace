@@ -7,8 +7,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   template: `
     <svg viewBox="0 0 32 26" width="30" height="24" aria-hidden="true">
       <path d="M6 23 16 3l10 20" fill="none" stroke="currentColor" stroke-width="2.6" />
-      <path d="M2 16.5h28" stroke="var(--mark, var(--aero))" stroke-width="1.8" />
-      <circle cx="16" cy="16.5" r="2.7" fill="var(--mark, var(--aero))" />
+      <path d="M2 16.5h28" stroke="var(--mark, var(--marker))" stroke-width="1.8" />
+      <circle cx="16" cy="16.5" r="2.7" fill="var(--mark, var(--marker))" />
     </svg>
     <span>AeroTrace</span>
   `,
@@ -17,9 +17,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       display: inline-flex;
       align-items: center;
       gap: 7px;
+      font-family: var(--font-display);
       font-size: 17px;
-      font-weight: 650;
-      letter-spacing: -0.03em;
+      font-weight: 680;
+      font-stretch: 108%;
+      letter-spacing: -0.035em;
     }
   `,
 })

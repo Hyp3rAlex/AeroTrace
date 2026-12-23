@@ -159,9 +159,10 @@ const GROUPS: NavGroup[] = [
       align-items: stretch;
       gap: 16px;
       min-height: 52px;
-      padding: 0 12px 0 16px;
+      padding: 0 12px 0 20px;
       background: var(--surface);
       border-bottom: 1px solid var(--line);
+      --mark: var(--marker);
     }
     .brand {
       display: flex;
@@ -179,14 +180,16 @@ const GROUPS: NavGroup[] = [
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      min-height: 26px;
-      padding: 0 8px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--sunken);
+      min-height: 24px;
+      padding: 0 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+      background: transparent;
       color: var(--ink-2);
-      font-size: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       font-weight: 500;
+      letter-spacing: 0.04em;
       white-space: nowrap;
     }
     .demo:hover {
@@ -231,7 +234,7 @@ const GROUPS: NavGroup[] = [
       color: var(--ink-2);
       font-weight: 500;
       text-decoration: none;
-      border-block: 2px solid transparent;
+      border-block: 3px solid transparent;
       transition:
         color var(--t-hover) var(--ease-out),
         border-color var(--t-hover) var(--ease-out);
@@ -241,7 +244,7 @@ const GROUPS: NavGroup[] = [
     }
     nav.bar a.on {
       color: var(--ink);
-      border-bottom-color: var(--aero);
+      border-bottom-color: var(--marker);
     }
     .global {
       display: flex;
@@ -365,8 +368,8 @@ const GROUPS: NavGroup[] = [
     }
     .drawer nav a.on {
       background: var(--aero-tint);
-      color: var(--aero);
-      box-shadow: inset 3px 0 0 var(--aero);
+      color: var(--ink);
+      box-shadow: inset 3px 0 0 var(--marker);
     }
     .drawer-user {
       display: flex;
