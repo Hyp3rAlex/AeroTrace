@@ -2,6 +2,7 @@
 
 | Component | Licence | Use |
 |---|---|---|
+| Archivo Variable (`@fontsource-variable/archivo`), The Archivo Project Authors | OFL-1.1 | Display figures and headlines, bundled |
 | Geist Variable (`@fontsource-variable/geist`) | OFL-1.1 | Interface typeface, bundled |
 | IBM Plex Mono (`@fontsource/ibm-plex-mono`) | OFL-1.1 | Identifiers and measured values, bundled |
 | Three.js | MIT | 3D rendering |

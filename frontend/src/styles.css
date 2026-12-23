@@ -47,12 +47,6 @@
   --shadow-2: 0 2px 6px rgb(16 23 28 / 0.08), 0 18px 44px -14px rgb(16 23 28 / 0.32);
   /* behind a dialog or the palette */
   --backdrop: rgb(23 28 32 / 0.5);
-  /* the 3D stage is drawn in the tone of the page; these are for elements that sit on it */
-  --studio: #10161b;
-  --studio-2: #171f27;
-  --studio-3: #242e37;
-  --studio-ink: #e8edf0;
-  --studio-ink-2: #a6b3bd;
   /* the 3D stage inside the application: titanium sheet under the model, graphite controls on it */
   --stage-top: #eef0f1;
   --stage-bottom: #cdd3d7;
@@ -236,6 +230,8 @@
     color: var(--ink);
     font-weight: 500;
     white-space: nowrap;
+    /* a link set as a button, also inside running text */
+    text-decoration: none;
     transition:
       background var(--t-hover) var(--ease-out),
       border-color var(--t-hover) var(--ease-out),
@@ -538,6 +534,51 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
     line-height: 0.95;
+  }
+  /* a ruled row of figures, each with its words below: the overview's open work, a run's tests and coverage */
+  .figures {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    border-block: 1px solid var(--line-strong);
+  }
+  .figures > * {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    padding: 18px 20px 18px 0;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .figures > * + * {
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+  }
+  .figures .figure {
+    font-size: clamp(40px, 2.4vw + 18px, 52px);
+    color: var(--ink);
+  }
+  /* a figure that leads to its register underlines its words in the marker */
+  .figures > a:hover > :nth-child(2) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--marker);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 860px) {
+    .figures {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .figures > :nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .figures > :nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
   }
   .display {
     font-family: var(--font-display);

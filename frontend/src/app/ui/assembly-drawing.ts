@@ -50,46 +50,46 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       stroke-linecap: round;
     }
     .centre path {
-      stroke: #3b4855;
+      stroke: var(--line-strong);
       stroke-dasharray: 14 4 2 4;
     }
     .part {
-      stroke: #9fb0bf;
+      stroke: var(--ink-2);
       stroke-width: 1.2;
     }
     .callout circle {
-      fill: #8fb0f5;
+      fill: var(--marker);
       stroke: none;
     }
     .callout path {
-      stroke: #8fb0f5;
+      stroke: var(--aero-line);
       stroke-width: 1.2;
     }
     text {
-      fill: var(--studio-ink);
+      fill: var(--ink);
       stroke: none;
       font-size: 13px;
       font-weight: 500;
     }
     text.small {
-      fill: var(--studio-ink-2);
+      fill: var(--ink-2);
       font-size: 11px;
       font-weight: 400;
     }
     .gauge path {
-      stroke: #9fb0bf;
+      stroke: var(--ink-2);
       stroke-width: 1.2;
     }
     .gauge .track {
-      stroke: #3b4855;
+      stroke: var(--line-strong);
       stroke-width: 4;
     }
     .gauge .band {
-      stroke: #3f8a63;
+      stroke: var(--ok);
       stroke-width: 4;
     }
     .gauge .mark {
-      stroke: #e8edf0;
+      stroke: var(--ink);
       stroke-width: 2;
     }
   `,

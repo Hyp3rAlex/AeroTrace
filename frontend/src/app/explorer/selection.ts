@@ -54,6 +54,11 @@ export class Outlines {
     this.material = new LineMaterial({ color, linewidth: width, transparent: true, opacity });
   }
 
+  /** The presentation page's drawing follows the theme's ink. */
+  setColor(color: Color | string): void {
+    this.material.color.set(color);
+  }
+
   /** The line width is in pixels, so the material needs the size of the drawing area. */
   resize(width: number, height: number): void {
     this.material.resolution.set(width, height);

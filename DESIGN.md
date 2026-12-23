@@ -1,9 +1,9 @@
 # AeroTrace design system
 
 Direction: **Titanium Ledger** (Phase 3.1, chosen by the owner on 2026-12-23). The working application is titanium sheet
-and graphite ink; the dark tone is graphite. The product tour at `/studio` keeps its own dark studio look. Tokens live in
-`frontend/src/styles.css`; shared classes are in the same file under `@layer components`. This file explains how to use
-them. Motion recipes are in `docs/MOTION.md`; the earlier research is in `docs/PHASE_3_DESIGN_RESEARCH.md`.
+and graphite ink; the dark tone is graphite. The product tour at `/studio` uses the same tokens and follows the tone.
+Tokens live in `frontend/src/styles.css`; shared classes are in the same file under `@layer components`. This file
+explains how to use them. Motion recipes are in `docs/MOTION.md`; the earlier research is in `docs/PHASE_3_DESIGN_RESEARCH.md`.
 
 ## Idea
 An engineering drawing and a ledger of records, not a dashboard. The asset is the centre of the screen. Three elements
@@ -29,7 +29,6 @@ current menu item, the lens rim) and is never used for status or decoration.
 | `--aero-tint` / `--aero-line` | `#f4e6b0` / `#d9a91c` | `#2e2812` / `#a98516` | selected backgrounds and their 1 px edges |
 | `--focus` | `#10171c` | `#f2c230` | focus outline |
 | `--stage-*` | titanium | graphite | the 3D stage inside the application and the controls on it |
-| `--studio` / `-2` / `-3` | `#10161b` / `#171f27` / `#242e37` | same | the `/studio` tour only |
 
 Light is the default; the choice is stored in the browser. Never write a colour outside the tokens. The 3D palettes
 (`engine/ledger.ts`) are the same values in the renderer's terms.
@@ -113,6 +112,9 @@ at hairlines. Shadows: `--shadow-1` for a resting panel, `--shadow-2` only for s
 - The risk matrix is a table with named axes; a filled cell shows its count and level in words and opens the register
   filtered to that cell by the server, with the same not-closed rule the overview counts with.
 - Figures are sentences with their total ("2 of 4 corrective actions are open") and lead to the records. No KPI cards.
+- `.figures`: a ruled row of large figures, each with its words below (the overview's open work, a run's tests and
+  coverage). A figure that leads to records is a link, and its words underline in the marker on hover. On phones the
+  row becomes two columns.
 - The risk matrix is a real table. Its colours show the scale; the number and the level in words carry the meaning.
 - Every data area has loading, empty and error states, and *empty because of a filter* differs from *no records*.
 - Icons: Lucide, 16 px, always next to text or with an accessible name.
@@ -120,6 +122,8 @@ at hairlines. Shadows: `--shadow-1` for a resting panel, `--shadow-2` only for s
 ## Evidence
 - The Verification Center shows imported runs as recorded. Run history on the left, one run on the right, the newest
   when the address names none. Earlier runs are labelled as such, never as the latest.
+- The run's reference is the headline, set as a figure, with its status beside it. Tests passed and each coverage
+  metric follow in the shared figure row, the coverage bar and its gate mark under each figure.
 - The pipeline is a row of stages with a connector drawn once. Passed, failed and not run differ in colour, line style
   and words. A stage that was not run is never shown as failed.
 - A coverage bar marks the gate's minimum only when the run recorded it. Whether the gate passed is the *Coverage
@@ -131,8 +135,9 @@ at hairlines. Shadows: `--shadow-1` for a resting panel, `--shadow-2` only for s
 - `/studio` tells the product as one story without signing in and without calling the API. Every figure on it comes from
   `presentation/facts.ts`, which names the evidence file or seed data each one is copied from; a unit test adds them up.
   Update it only from a new verified record.
-- Dark studio surfaces throughout, one cobalt accent for the call to action and links, the light card only where a piece
-  of the working application is shown.
+- The application's tokens in both tones: graph paper under the model, the marker on the trace labels and on the scan
+  line, `btn-primary` for the call to action, a `.plate` where a piece of the working application is shown. The 3D
+  lines take the theme's ink.
 - Left column: chapters in reading order, each named on the trace line by the record type it is about. Right column on
   wide screens: one sticky canvas with the generated model. On phones the canvas follows the chapters and starts as the
   line drawing, with a button to show the model.
@@ -182,6 +187,8 @@ the entrance does not play, and the lens has no wake and no turning bezel. Recip
   around text (0), where the part's own lines give way (`engine/overlay.ts`). Title blocks over a drawing are opaque,
   and the workspace frames the assembly in the band below the page's title block (`clearOf`).
 - Inside the lens, where there is no part, the drawing's paper shows, not the studio backdrop.
+- The view bar is placed by a container query. Leaving full screen, Chrome applies it a frame or two late and reports no
+  size change, so the viewer measures again for a few frames whenever the bar moves (`followBar`).
 
 ### Smoothness rules (measured on an Intel UHD 620, native Edge)
 - Each WebGL context comes from `engine/renderer-pool.ts`, one per kind of view, and is kept for the next visit:

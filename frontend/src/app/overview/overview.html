@@ -11,8 +11,34 @@
     <app-load-error [error]="error" (retry)="assets.reload(); asset.reload()" />
   } @else if (asset.hasValue()) {
     @let a = asset.value();
-    <section class="asset plate" aria-labelledby="asset-title">
-      <div class="drawing">
+    <section class="asset" aria-labelledby="asset-title">
+      <div class="attention">
+        <p class="asset-ref">
+          <span class="ref">{{ a.ref }}</span> <span id="asset-title" class="asset-name">{{ a.name }}</span>
+        </p>
+        <h2 class="tally">
+          <span class="figure">{{ attention().length }}</span>
+          <span class="claim">of {{ components().length }} components {{ plural(attention().length, 'needs', 'need') }} attention.</span>
+        </h2>
+        <p class="rest">{{ conforming() }} {{ plural(conforming(), 'conforms', 'conform') }}.</p>
+        @if (attention().length) {
+          <ul class="parts">
+            @for (c of attention(); track c.ref) {
+              <li [class.marked]="marked() === c.meshKey" (mouseenter)="marked.set(c.meshKey)" (focusin)="marked.set(c.meshKey)">
+                <a [routerLink]="['/assets', a.ref]" [queryParams]="{ component: c.ref }">
+                  <span class="ident">{{ station(c.meshKey) }}</span>
+                  <span class="name">{{ c.name }}</span>
+                  <app-status [component]="c.status" />
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Every component conforms. The next inspection dates are in planning.</p>
+        }
+        <a class="btn btn-primary" [routerLink]="['/assets', a.ref]">Open the assembly</a>
+      </div>
+      <div class="drawing plate">
         <app-model-stage
           [palette]="palette()"
           [ink]="ink()"
@@ -41,32 +67,6 @@
             <dd>{{ a.location }}</dd>
           </div>
         </dl>
-      </div>
-      <div class="attention">
-        <h2 id="asset-title">{{ a.name }}</h2>
-        <p class="tally">
-          <span class="figure">{{ attention().length }}</span>
-          <span
-            >of {{ components().length }} components {{ plural(attention().length, 'needs', 'need') }} attention. {{ conforming() }}
-            {{ plural(conforming(), 'conforms', 'conform') }}.</span
-          >
-        </p>
-        @if (attention().length) {
-          <ul class="parts">
-            @for (c of attention(); track c.ref) {
-              <li [class.marked]="marked() === c.meshKey" (mouseenter)="marked.set(c.meshKey)" (focusin)="marked.set(c.meshKey)">
-                <a [routerLink]="['/assets', a.ref]" [queryParams]="{ component: c.ref }">
-                  <span class="ident">{{ station(c.meshKey) }}</span>
-                  <span class="name">{{ c.name }}</span>
-                  <app-status [component]="c.status" />
-                </a>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="muted">Every component conforms. The next inspection dates are in planning.</p>
-        }
-        <a class="btn btn-primary" [routerLink]="['/assets', a.ref]">Open the assembly</a>
       </div>
     </section>
   } @else if (assets.hasValue() && !featuredRef()) {

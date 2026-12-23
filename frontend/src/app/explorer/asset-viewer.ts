@@ -471,6 +471,22 @@ export class AssetViewer {
       this.moveCamera(state, 0);
     }
     this.resize();
+    this.followBar();
+  }
+
+  /**
+   * The view bar is placed by a container query, which Chrome applies a frame or two after leaving full screen, with no
+   * size change to report it. For a few frames, measure again whenever the bar has moved.
+   */
+  private followBar(frames = 12, last = this.barTop()): void {
+    requestAnimationFrame(() => {
+      const at = this.barTop();
+      if (at !== last) this.resize();
+      if (frames > 1) this.followBar(frames - 1, at);
+    });
+  }
+  private barTop(): number {
+    return this.host().nativeElement.querySelector<HTMLElement>('.top')?.offsetTop ?? 0;
   }
 
   private pageScrolls(): boolean {
@@ -536,7 +552,10 @@ export class AssetViewer {
     const below = Math.round(head ? head.getBoundingClientRect().bottom - host.getBoundingClientRect().top : 0);
     // on a narrow stage the view buttons sit under the title, however many lines it takes (the style reads this)
     const mark = `${below}px`;
-    if (host.style.getPropertyValue('--head-bottom') !== mark) host.style.setProperty('--head-bottom', mark);
+    if (host.style.getPropertyValue('--head-bottom') !== mark) {
+      host.style.setProperty('--head-bottom', mark);
+      this.followBar();
+    }
     this.size.set({ width, height, clear: Math.round(Math.max(top ? top.offsetTop + top.offsetHeight : 0, below)) });
     // setting a canvas's size, even to the same value, resets its drawing buffer: only a real change reallocates
     if (before.width !== width || before.height !== height) {

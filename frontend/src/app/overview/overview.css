@@ -5,8 +5,14 @@
   display: grid;
   gap: 20px;
 }
+/* the page's name and purpose on one line: the asset's figure below is the headline */
+.head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+}
 .head p {
-  margin-top: 4px;
   color: var(--ink-2);
 }
 .loading {
@@ -15,6 +21,7 @@
   min-height: 120px;
 }
 .asset.loading {
+  grid-template-columns: minmax(0, 1fr);
   min-height: 420px;
 }
 .empty {
@@ -24,21 +31,20 @@
   padding: 24px;
 }
 
-/* the asset plate: drawing on the left, the parts that need attention on the right */
+/* the asset: what needs attention, set as the headline, beside the drawing of the assembly */
 .asset {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
-  min-height: 440px;
+  grid-template-columns: minmax(320px, 1fr) minmax(0, 1.55fr);
+  gap: 40px;
+  align-items: stretch;
 }
 .drawing {
-  position: relative;
-  min-height: 440px;
-  border-right: 1px solid var(--line);
-  overflow: hidden;
+  min-height: 500px;
 }
 .drawing app-model-stage {
   position: absolute;
   inset: 0;
+  overflow: hidden;
 }
 .title-block {
   position: absolute;
@@ -52,23 +58,31 @@
 }
 .attention {
   display: grid;
-  align-content: start;
+  align-content: center;
   justify-items: start;
-  gap: 14px;
-  padding: 24px 24px 24px 22px;
+  gap: 16px;
+  padding: 8px 0;
 }
-.attention h2 {
-  font-size: 20px;
-}
-.tally {
+.asset-ref {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  gap: 10px;
   color: var(--ink-2);
 }
+.tally {
+  display: grid;
+  gap: 6px;
+  font-size: clamp(28px, 2.1vw + 8px, 40px);
+  font-weight: 640;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
 .tally .figure {
-  font-size: 64px;
-  color: var(--ink);
+  font-size: clamp(96px, 7vw + 20px, 136px);
+}
+.rest {
+  margin-top: -6px;
+  color: var(--ink-2);
 }
 .parts {
   list-style: none;
@@ -95,35 +109,6 @@
   font-size: 10.5px;
 }
 
-/* open work: four figures in one ruled row */
-.figures {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-block: 1px solid var(--line-strong);
-}
-.figures a {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 18px 20px 18px 0;
-  color: var(--ink-2);
-  text-decoration: none;
-}
-.figures a + a {
-  padding-left: 20px;
-  border-left: 1px solid var(--line);
-}
-.figures .figure {
-  font-size: 52px;
-  color: var(--ink);
-}
-.figures a:hover span:not(.figure):not(.late) {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--marker);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
 .late {
   color: var(--warn);
   font-size: 12.5px;
@@ -212,10 +197,6 @@
   align-items: center;
   gap: 10px;
 }
-.facts {
-  display: grid;
-  gap: 0;
-}
 .facts > div {
   display: flex;
   justify-content: space-between;
@@ -260,11 +241,24 @@
   }
   .asset {
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  /* the figure sits beside its sentence, so the drawing still starts on the first screen */
+  .tally {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 14px;
+    font-size: 26px;
+  }
+  .tally .figure {
+    font-size: 84px;
+    line-height: 0.9;
+  }
+  .rest {
+    margin-top: 0;
   }
   .drawing {
-    min-height: 350px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
+    min-height: max(350px, 58vw);
   }
   /* on a phone the title block becomes the sheet's bottom strip, so it never covers the model */
   .drawing app-model-stage {
@@ -291,19 +285,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .figures a:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .figures a:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-  .figures .figure {
-    font-size: 40px;
   }
   .ledger {
     grid-template-columns: minmax(0, 1fr);

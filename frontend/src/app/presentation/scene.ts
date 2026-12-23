@@ -5,10 +5,11 @@ import { Outlines, setRim } from '../explorer/selection';
 import { Studio, buildStudio, isSoftwareRenderer } from '../explorer/studio';
 import { ModelPart, buildTurbofan, disposeParts } from '../explorer/turbofan-model';
 import { warmShadowDepth } from '../engine/passes';
+import { INK } from '../engine/ledger';
 import { createRenderer, whenLinked } from '../engine/renderer-pool';
 
-const GROUND = new Color(0x10161b);
-const BLUEPRINT_LINE = new Color(0x9db8f2);
+/** The drawing's ink until the page sets the theme's; the ground is the page's own graph paper in both passes. */
+const DRAWING_INK = new Color(INK.dark[0]);
 const MAX_PIXEL_RATIO = 1.75;
 /** Largest pointer response, in radians. */
 const POINTER_REACH = 0.05;
@@ -45,7 +46,7 @@ export class PresentationScene {
   private readonly root = new Group();
   private readonly parts: Map<string, ModelPart>;
   private readonly studio: Studio;
-  private readonly drawing = new Outlines(BLUEPRINT_LINE, 1.2, 0.85);
+  private readonly drawing = new Outlines(DRAWING_INK, 1.2, 0.85);
   private readonly selection = new Outlines();
   private readonly materials: MeshStandardMaterial[];
   private readonly floor: Mesh[] = [];
@@ -134,6 +135,12 @@ export class PresentationScene {
   }
 
   /** A small, bounded turn towards the pointer; -1 to 1 on both axes. Ignored for reduced motion. */
+  /** The drawing's lines in the theme's ink. */
+  setInk(color: string): void {
+    this.drawing.setColor(color);
+    this.request();
+  }
+
   lean(x: number, y: number): void {
     if (this.still) return;
     this.pointer.tx = Math.max(-1, Math.min(1, x)) * POINTER_REACH;
@@ -226,7 +233,7 @@ export class PresentationScene {
 
   /** The line pass keeps depth so hidden edges stay hidden, but writes no colour: a drawing over the page's grid. */
   private pass(lines: boolean): void {
-    this.renderer.setClearColor(GROUND, lines ? 0 : 1);
+    this.renderer.setClearColor(0x000000, 0);
     this.materials.forEach((m) => (m.colorWrite = !lines));
     this.floor.forEach((f) => (f.visible = !lines));
     this.parts.forEach((part, key) => {

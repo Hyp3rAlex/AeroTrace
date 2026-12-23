@@ -8,6 +8,32 @@ The research notes behind this table came from two research agents in this sessi
 sites in a browser, one read sources, documentation and licences. Their reports were scratch files and are not part of
 the repository. Third-party agent skills were read as text and never executed.
 
+## In production: Design A, Titanium Ledger
+The tables after this one describe the concept phase (Designs A, B and C). Design A was chosen, and B, C and the concept
+screens of A were then removed from the application. This table says what reached the production screens, where it
+lives, and where it came from. Nothing in it was copied: each line is a technique rebuilt in this code base.
+
+| What is in production | Where | Taken from (provenance) | Licence or terms of what is used |
+|---|---|---|---|
+| Measuring lens: drawing and metal from one camera, a circular mask with a short decaying wake | `engine/lens.ts`, `engine/passes.ts`, `engine/overlay.ts`; entrance, overview, workspace drawing mode | MOT-02 blueprint reveal and MOT-10 portal, studied in the MotionLab clip (frames only); registration lesson from the same clip | Own code on Three.js (MIT) |
+| Lens grows to cover the stage after sign-in | `engine/scene.ts` `revealAll`, `shell/sign-in.ts` | MOT-10, "a mask that scales from one point" (refs report, lesson 4) | Own code |
+| Construction drawing: station labels with leaders, overall dimension, text kept clear of edges | `engine/overlay.ts` | Exploded-view clip (labels in rows with thin leaders); engineering drawing convention | Own code |
+| Exploded view: separate along one axis, labels follow, collapse faster than it opens | `explorer/asset-viewer.ts`, `engine/motion.ts` | MOT-04, refs report timing (rotate, separate, label; collapse about 70 %) | GSAP standard no-charge licence |
+| Pins on parts, each also a list row and a button | `explorer/asset-viewer.ts` | MOT-13 | Own code |
+| Headline from real counts: "3 of 8 components need attention", the run reference as the Verification headline | `overview/overview.html`, `verification/run-report.html` | MOT-16, component.gallery (headline from real numbers) | Own code |
+| Ruled row of figures with words below | `styles.css` `.figures`; overview open work, Verification tests and coverage | MIRAGE clip (stats row under large numerals) | Own code |
+| Tally strips in place of pill chips | `styles.css` `.chips`; findings, reviews | MIRAGE clip lesson 4 (no pill badges) | Own code |
+| Chamfered primary button, square geometry, marker yellow used sparingly | `styles.css` `.btn-primary`, `--marker` | MIRAGE clip (chamfered button, one accent used twice) | Own code |
+| Title blocks on the drawing plates | `styles.css` `.title-block`; sign-in, overview | Engineering drawing convention; detailing-studio clip (square caption cards) | Own code |
+| Pipeline rail with one node per stage | `verification/run-report.css` | MOT-14 | Own code |
+| Graph-paper ground under every 3D stage, the walkthrough included | `styles.css`, `presentation/studio-page.css` | component.gallery (graph-paper ground) | Own code |
+| Motion durations and easings | `styles.css` `--t-*`, `--ease-*` | transitions.dev free tokens; kenisbuilding.com rules (length and purpose) | Values only; no code copied |
+| Smoothness rules: one renderer pool, shaders linked before the first visible frame, on-demand drawing, one ticker | `engine/renderer-pool.ts`, `engine/stage.ts`, `explorer/asset-viewer.ts` | threejs-skills and gsap-skills (read as text, never executed); measured on the owner's laptop | Own code |
+| Display face | `--font-display` | Archivo Variable | OFL-1.1, listed in `THIRD_PARTY_NOTICES.md` |
+
+Not used in production, though prototyped in the concepts: the point cloud (MOT-01, MOT-22), the scan plane (MOT-23) and
+the pre-rendered layers (MOT-11). They stay in the motion lab (`/lab/motion`), which no screen of the application links to.
+
 ## MotionLab effects (MOT-01 to MOT-23)
 | Effect | Inspected | Technique extracted | Prototyped / used where | Rejected alternative and why |
 |---|---|---|---|---|

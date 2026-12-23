@@ -5,11 +5,9 @@
   @let run = d.run;
   <article [attr.aria-label]="'Verification run ' + run.ref" [attr.aria-busy]="detail.isLoading()">
     <header>
+      <p class="kicker">{{ latest() ? 'Latest run' : 'Earlier run' }}</p>
       <div class="title">
-        <h2>
-          <span class="ref">{{ run.ref }}</span>
-          {{ latest() ? 'Latest run' : 'Earlier run' }}
-        </h2>
+        <h2 class="figure">{{ run.ref }}</h2>
         <app-status class="big" [state]="runStatus[run.status]" />
       </div>
       <p class="headline">
@@ -75,62 +73,61 @@
       </ol>
     </section>
 
-    <div class="pair">
-      <section aria-labelledby="results">
-        <h3 id="results">Results by test type</h3>
-        @for (c of categories(); track c.category) {
-          <div class="result">
-            <span>{{ category[c.category] }}</span>
-            <span class="bar" aria-hidden="true">
-              @if (c.passed) {
-                <i class="ok" [style.flex-grow]="c.passed"></i>
-              }
-              @if (c.failed + c.errors) {
-                <i class="bad" [style.flex-grow]="c.failed + c.errors"></i>
-              }
-              @if (c.skipped) {
-                <i class="idle" [style.flex-grow]="c.skipped"></i>
-              }
-            </span>
-            <span class="muted">{{ summary(c) }}</span>
-          </div>
-        } @empty {
-          <p class="muted">This run contains no test reports.</p>
-        }
-      </section>
-      <section aria-labelledby="coverage">
-        <h3 id="coverage">Code coverage</h3>
+    <section aria-labelledby="coverage">
+      <h3 id="coverage">Tests and coverage</h3>
+      <div class="figures">
+        <div>
+          <span class="figure">{{ run.counts.passed }}</span>
+          <span>of {{ run.counts.total }} tests passed</span>
+        </div>
         @for (c of run.coverage; track c.scope + c.metric) {
-          <div class="result">
-            <span>{{ c.scope === 'BACKEND' ? 'Backend' : 'Frontend' }} {{ c.metric === 'LINE' ? 'lines' : 'branches' }}</span>
+          <div>
+            <span class="figure">{{ percent(c.covered, c.total) }}</span>
+            <span>{{ coverageText(c) }}</span>
             <span class="bar track" aria-hidden="true"
               ><i class="measure" [style.width.%]="(c.covered / c.total) * 100"></i>
               @if (c.minimum != null) {
                 <b class="gate" [style.left.%]="c.minimum * 100"></b>
               }
             </span>
-            <span
-              ><strong>{{ percent(c.covered, c.total) }}</strong> <span class="muted">{{ c.covered }} of {{ c.total }}</span>
-              @if (c.minimum != null) {
-                <span class="muted">, gate {{ ratio(c.minimum) }}</span>
-              }
-            </span>
           </div>
-        } @empty {
-          <p class="muted">This run contains no coverage report, so coverage is unknown.</p>
         }
-        @if (gateUnrecorded()) {
-          <p class="muted note">
-            This run did not record the gate's minimums. Whether the gate passed is shown by the Coverage gate stage above.
-          </p>
-        } @else if (run.coverage.length) {
-          <p class="muted note">
-            The mark on each bar is the minimum recorded with this run. Whether the gate passed is shown by the Coverage gate stage above.
-          </p>
-        }
-      </section>
-    </div>
+      </div>
+      @if (!run.coverage.length) {
+        <p class="muted note">This run contains no coverage report, so coverage is unknown.</p>
+      } @else if (gateUnrecorded()) {
+        <p class="muted note">
+          This run did not record the gate's minimums. Whether the gate passed is shown by the Coverage gate stage above.
+        </p>
+      } @else {
+        <p class="muted note">
+          The mark on each bar is the minimum recorded with this run. Whether the gate passed is shown by the Coverage gate stage above.
+        </p>
+      }
+    </section>
 
+    <section aria-labelledby="results">
+      <h3 id="results">Results by test type</h3>
+      @for (c of categories(); track c.category) {
+        <div class="result">
+          <span>{{ category[c.category] }}</span>
+          <span class="bar" aria-hidden="true">
+            @if (c.passed) {
+              <i class="ok" [style.flex-grow]="c.passed"></i>
+            }
+            @if (c.failed + c.errors) {
+              <i class="bad" [style.flex-grow]="c.failed + c.errors"></i>
+            }
+            @if (c.skipped) {
+              <i class="idle" [style.flex-grow]="c.skipped"></i>
+            }
+          </span>
+          <span class="muted">{{ summary(c) }}</span>
+        </div>
+      } @empty {
+        <p class="muted">This run contains no test reports.</p>
+      }
+    </section>
     <section aria-labelledby="tests">
       <h3 id="tests">Tests</h3>
       <form class="filters" (submit)="$event.preventDefault()">

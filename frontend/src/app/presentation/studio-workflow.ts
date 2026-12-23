@@ -78,15 +78,17 @@ const STEPS: Step[] = [
       display: grid;
       gap: 20px;
       padding: 96px var(--gut) 64px;
-      border-top: 1px solid var(--studio-3);
+      border-top: 1px solid var(--line);
     }
     section::before {
       content: attr(data-trace);
       position: absolute;
       top: 64px;
       left: var(--gut);
+      padding-left: 11px;
+      border-left: 3px solid var(--marker);
       font: 500 12px var(--font-mono);
-      color: #9db8f2;
+      color: var(--ink-2);
     }
     h2 {
       font-size: clamp(26px, 2.6vw, 36px);
@@ -96,19 +98,19 @@ const STEPS: Step[] = [
     .intro,
     p {
       max-width: 60ch;
-      color: var(--studio-ink-2);
+      color: var(--ink-2);
     }
     ol {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      border-top: 1px solid var(--studio-3);
+      border-top: 1px solid var(--line);
     }
     li {
       display: grid;
       align-content: start;
       gap: 8px;
       padding: 20px 20px 20px 0;
-      border-right: 1px solid var(--studio-3);
+      border-right: 1px solid var(--line);
     }
     li + li {
       padding-left: 20px;
@@ -118,18 +120,18 @@ const STEPS: Step[] = [
     }
     .n {
       font: 500 13px var(--font-mono);
-      color: #9db8f2;
+      color: var(--ink-3);
     }
     h3 {
       font-size: 16px;
       font-weight: 600;
-      color: var(--studio-ink);
+      color: var(--ink);
     }
     li p {
       font-size: 14px;
     }
     a {
-      color: #9db8f2;
+      color: var(--ink);
       font-size: 14px;
       justify-self: start;
     }
@@ -138,9 +140,9 @@ const STEPS: Step[] = [
       gap: 8px;
       max-width: 720px;
       padding: 20px;
-      border: 1px solid var(--studio-3);
+      border: 1px solid var(--line);
       border-radius: var(--r-panel);
-      background: var(--studio-2);
+      background: var(--surface);
     }
     .note {
       font-size: 12.5px;
@@ -150,7 +152,7 @@ const STEPS: Step[] = [
       li + li {
         padding: 16px 0;
         border-right: 0;
-        border-bottom: 1px solid var(--studio-3);
+        border-bottom: 1px solid var(--line);
       }
     }
   `,

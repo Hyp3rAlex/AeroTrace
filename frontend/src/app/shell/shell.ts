@@ -194,7 +194,6 @@ const GROUPS: NavGroup[] = [
     }
     .demo:hover {
       color: var(--ink);
-      border-color: var(--line-strong);
     }
     .demo-note {
       position: fixed;
@@ -324,7 +323,7 @@ const GROUPS: NavGroup[] = [
       animation: drawer-in var(--t-panel) var(--ease-out);
     }
     .drawer::backdrop {
-      background: rgb(16 22 27 / 0.45);
+      background: var(--backdrop);
     }
     .drawer-head {
       display: flex;
@@ -435,13 +434,6 @@ const GROUPS: NavGroup[] = [
       }
       .menu {
         display: inline-flex;
-      }
-    }
-    /* the smallest phones keep the mark and the demo label; the link keeps its accessible name */
-    @media (max-width: 400px) {
-      .brand {
-        width: 30px;
-        overflow: hidden;
       }
     }
     @media (max-width: 480px) {
