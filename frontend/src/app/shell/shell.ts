@@ -163,7 +163,6 @@ const GROUPS: NavGroup[] = [
       padding: 0 12px 0 20px;
       background: var(--surface);
       border-bottom: 1px solid var(--line);
-      --mark: var(--marker);
     }
     .brand {
       display: flex;

@@ -46,7 +46,15 @@ export class SignIn {
   protected readonly stations = STATIONS;
   protected readonly palette = computed(() => (this.theme.name() === 'dark' ? GRAPHITE : TITANIUM));
   protected readonly ink = computed(() => INK[this.theme.name()]);
-  protected readonly rig = computed(() => (this.narrow() ? ENTRANCE_RIG_NARROW : ENTRANCE_RIG));
+  /** the window's width over its height: the composition is drawn for 1.9 and wider */
+  private readonly aspect = signal(innerWidth / Math.max(1, innerHeight));
+  protected readonly rig = computed(() => {
+    if (this.narrow()) return ENTRANCE_RIG_NARROW;
+    // the model's size follows the window's height: in a squarer window it would reach into the headline, so the
+    // camera steps back until it takes the same share of the width as at 1.9
+    const back = Math.max(1, 1.9 / this.aspect());
+    return back === 1 ? ENTRANCE_RIG : { ...ENTRANCE_RIG, distance: ENTRANCE_RIG.distance * back };
+  });
   /** the keyboard and touch alternative to the lens: the whole assembly as rendered metal */
   protected readonly rendered = signal(false);
   protected readonly aimed = signal<string | null>(null);
@@ -73,7 +81,13 @@ export class SignIn {
     }
     const follow = (e: MediaQueryListEvent) => this.narrow.set(e.matches);
     this.narrowQuery.addEventListener('change', follow);
-    inject(DestroyRef).onDestroy(() => this.narrowQuery.removeEventListener('change', follow));
+    // rounded, so a window being dragged moves the camera in steps of a hundredth, not on every pixel
+    const resized = () => this.aspect.set(Math.round((innerWidth / Math.max(1, innerHeight)) * 100) / 100);
+    addEventListener('resize', resized, { passive: true });
+    inject(DestroyRef).onDestroy(() => {
+      this.narrowQuery.removeEventListener('change', follow);
+      removeEventListener('resize', resized);
+    });
   }
 
   protected async submit(): Promise<void> {

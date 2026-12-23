@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  isDevMode,
   output,
   signal,
   untracked,
@@ -117,7 +118,11 @@ export class ModelStage {
     });
     effect(() => {
       const rig = this.rig();
-      if (rig) this.scene()?.setRig(rig);
+      const scene = this.scene();
+      if (!rig || !scene) return;
+      scene.setRig(rig);
+      // the model's size on screen changes with the camera, and the instrument with it
+      untracked(() => this.sizeLens(scene));
     });
     effect(() => this.scene()?.focus(this.focus(), this.tint()));
     effect(() => {
@@ -191,8 +196,7 @@ export class ModelStage {
         this.size = { width, height };
         this.reach = null;
         ready.setSize(width, height);
-        // the instrument keeps its proportion to the stage: about a quarter of the short side
-        ready.setLensRadius(Math.round(Math.min(170, Math.max(78, Math.min(width, height) * 0.23))));
+        this.sizeLens(ready);
         if ((!this.inside || this.away) && this.rest() && this.lens() && !this.lensAt()) this.park();
       }
     };
@@ -221,12 +225,15 @@ export class ModelStage {
     await scene.start();
     if (gone) return;
     this.scene.set(scene);
-    (window as unknown as { __lab: unknown }).__lab = {
-      ready: true,
-      scene,
-      stats: () => scene.stage.stats(),
-      bench: async () => undefined,
-    };
+    // a handle for measurements: in development, under /lab, or where a measuring browser has asked for it
+    if (measuring()) {
+      (window as unknown as { __lab: unknown }).__lab = {
+        ready: true,
+        scene,
+        stats: () => scene.stage.stats(),
+        bench: async () => undefined,
+      };
+    }
   }
 
   protected move(e: PointerEvent): void {
@@ -297,6 +304,18 @@ export class ModelStage {
     return x > extent.left - margin && x < extent.right + margin && y > extent.top - margin && y < extent.bottom + margin;
   }
 
+  /**
+   * The instrument keeps its proportion to the stage, about a quarter of the short side, and to the model: at most
+   * 0.3 of its height on screen, so at rest its bezel stays clear of the station labels above and below the model.
+   */
+  private sizeLens(scene: TurbofanScene): void {
+    const { width, height } = this.size;
+    if (!width || !height) return;
+    const extent = scene.screenExtent();
+    const model = extent ? (extent.bottom - extent.top) * 0.3 : Infinity;
+    scene.setLensRadius(Math.round(Math.min(170, model, Math.max(78, Math.min(width, height) * 0.23))));
+  }
+
   /** Puts the lens at its rest position. */
   park(): void {
     const scene = this.scene();
@@ -328,5 +347,15 @@ export class ModelStage {
   /** Where a part sits on screen, in CSS pixels of the stage, for annotations. */
   anchor(key: string): { x: number; y: number } | null {
     return this.scene()?.anchor(key) ?? null;
+  }
+}
+
+/** Whether to publish the scene for measurements: never on an ordinary visit to a production build. */
+function measuring(): boolean {
+  if (isDevMode() || location.pathname.startsWith('/lab')) return true;
+  try {
+    return localStorage.getItem('aerotrace.bench') === '1';
+  } catch {
+    return false;
   }
 }

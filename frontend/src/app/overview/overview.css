@@ -44,22 +44,11 @@
   position: absolute;
   left: 16px;
   bottom: 16px;
-  display: flex;
+  flex-wrap: nowrap;
   border: 1px solid var(--line);
   /* opaque, as a title block on a drawing: the construction lines pass behind it, never through its text */
   background: var(--surface);
   pointer-events: none;
-}
-.title-block > div {
-  display: grid;
-  gap: 1px;
-  padding: 6px 12px 7px;
-}
-.title-block > div + div {
-  border-left: 1px solid var(--line);
-}
-.title-block dd {
-  font-size: 12.5px;
 }
 .attention {
   display: grid;

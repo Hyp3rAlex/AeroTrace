@@ -75,7 +75,8 @@ export function drawConstruction(
     const up = i++ % 2 === 0;
     const axis = at(part.anchor.x, 0, 0);
     const anchor = at(part.anchor.x, part.anchor.y, part.anchor.z);
-    const label = at(part.anchor.x, up ? 2.75 : -2.62, 0);
+    // far enough from the axis that the lens, at rest on the model, does not reach the names
+    const label = at(part.anchor.x, up ? 2.9 : -2.74, 0);
     g.globalAlpha = 0.85;
     circle(g, axis, 2.2);
     g.globalAlpha = 0.55;
@@ -188,12 +189,13 @@ function dimension(g: CanvasRenderingContext2D, a: P, b: P, label: string, optio
 
 /** Text with a clearance around it, in which the part's own lines give way. */
 function text(g: CanvasRenderingContext2D, value: string, x: number, y: number): void {
-  const alpha = g.globalAlpha;
+  // the halo's pen must not outlive the label: the leaders drawn after it would be 6 px wide
+  g.save();
   g.globalAlpha = 1;
   g.strokeStyle = CLEAR;
   g.lineWidth = 6;
+  g.lineJoin = 'round';
   g.strokeText(value, x, y);
-  g.strokeStyle = INK;
-  g.globalAlpha = alpha;
+  g.restore();
   g.fillText(value, x, y);
 }
