@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { HERO_RIG } from '../engine/motion';
-import { Palette } from '../engine/passes';
+import { HERO_RIG } from '../../engine/motion';
+import { Palette } from '../../engine/passes';
 import { ConceptBase } from './base';
-import { ModelStage } from './model-stage';
+import { ModelStage } from '../../engine/model-stage';
 
 const LIGHT: Palette = {
   stageTop: 0xf3f4f5,

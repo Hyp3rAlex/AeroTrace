@@ -11,8 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ELEVATION_RIG, HERO_RIG } from './engine/motion';
-import { TurbofanScene } from './engine/scene';
+import { ELEVATION_RIG, HERO_RIG } from '../engine/motion';
+import { TurbofanScene } from '../engine/scene';
 
 type Experiment = 'reveal-cursor' | 'reveal-scan' | 'reveal-layers' | 'explode' | 'hologram';
 

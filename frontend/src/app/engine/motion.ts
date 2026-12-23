@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { ModelPart } from '../../explorer/turbofan-model';
+import { ModelPart } from '../explorer/turbofan-model';
 
 /** Spherical camera position around a target. `distance` is in scene units. */
 export interface Rig {

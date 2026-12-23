@@ -12,9 +12,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Rig } from '../engine/motion';
-import { Palette, PALETTE_GRAPHITE, RevealMode } from '../engine/passes';
-import { TurbofanScene } from '../engine/scene';
+import { Rig } from './motion';
+import { Palette, PALETTE_GRAPHITE, RevealMode } from './passes';
+import { TurbofanScene } from './scene';
 
 /**
  * The 3D model as a component the concept screens place anywhere. One canvas, one render-on-demand loop; the element

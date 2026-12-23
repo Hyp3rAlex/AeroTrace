@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Vector3 } from 'three';
-import { ModelPart } from '../../explorer/turbofan-model';
+import { ModelPart } from '../explorer/turbofan-model';
 
 /**
  * The construction layer of the drawing: centre line, stations, two dimensions and a title block, projected from the

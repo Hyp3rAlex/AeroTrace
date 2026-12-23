@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three';
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
-import { ModelPart } from '../../explorer/turbofan-model';
+import { ModelPart } from '../explorer/turbofan-model';
 
 const VERTEX = /* glsl */ `
 attribute vec3 scatter;
