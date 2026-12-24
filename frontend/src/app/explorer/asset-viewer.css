@@ -41,15 +41,12 @@ canvas:active {
   height: 100%;
   pointer-events: none;
 }
-.leader polyline {
+.leader * {
   fill: none;
-  stroke: var(--stage-ink);
+  stroke: currentColor;
   stroke-width: 1;
 }
 .leader circle {
-  fill: none;
-  stroke: var(--stage-ink);
-  stroke-width: 1;
   r: 11px;
 }
 .callout {
@@ -105,31 +102,19 @@ canvas:active {
 .pin:focus-visible {
   outline-color: var(--focus);
 }
-/* the status colours of the page, so a pin reads on titanium and on graphite */
-.bad {
-  --pin: var(--bad);
-}
-.warn {
-  --pin: var(--warn);
-}
-.info {
-  --pin: var(--info);
-}
-.idle {
-  --pin: var(--idle);
-}
-.ok {
-  --pin: var(--ok);
-}
 .stage:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
-.bar {
-  display: flex;
+/* the panels over the model: view bars and legend */
+.bar,
+.legend {
   border: 1px solid var(--stage-line);
   border-radius: var(--r-ctl);
   background: var(--stage-panel);
+}
+.bar {
+  display: flex;
   backdrop-filter: blur(8px);
 }
 .bar button {
@@ -145,11 +130,10 @@ canvas:active {
   white-space: nowrap;
   transition: background 150ms var(--ease);
 }
-.bar button:hover:not(:disabled) {
+.bar button:where(:hover:not(:disabled)) {
   background: var(--stage-hover);
 }
-.bar button[aria-pressed='true'],
-.bar button[aria-pressed='true']:hover:not(:disabled) {
+.bar button[aria-pressed='true'] {
   background: var(--aero);
   color: var(--on-aero);
 }
@@ -182,9 +166,6 @@ canvas:active {
   display: grid;
   gap: 4px;
   padding: 8px 12px;
-  border: 1px solid var(--stage-line);
-  border-radius: var(--r-ctl);
-  background: var(--stage-panel);
   font-size: 12.5px;
 }
 .legend li {
@@ -214,11 +195,11 @@ canvas:active {
   pointer-events: none;
 }
 .axes line {
-  stroke: var(--stage-ink);
+  stroke: currentColor;
   stroke-width: 1.5;
 }
 .axes text {
-  fill: var(--stage-ink);
+  fill: currentColor;
   font-size: 10.5px;
 }
 .axes .behind line {

@@ -30,7 +30,7 @@
           <button
             type="button"
             class="pin"
-            [class]="pin.tone"
+            [style.--pin]="'var(--' + pin.tone + ')'"
             [class.active]="pin.ref === selected()"
             [class.covered]="pin.hidden"
             [style.left.px]="pin.x"
@@ -84,7 +84,7 @@
     @if (mode() === 'status') {
       <ul class="legend" aria-label="Status colours">
         @for (l of legend(); track l.label) {
-          <li [class]="l.tone">
+          <li [style.--pin]="'var(--' + l.tone + ')'">
             {{ l.label }}<span>{{ l.count }}</span>
           </li>
         }
