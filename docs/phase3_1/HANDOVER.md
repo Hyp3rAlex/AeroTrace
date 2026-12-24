@@ -1,8 +1,9 @@
 # Phase 3.1 handover: Design A, Titanium Ledger
 
 Written on 24 Dec 2026 for the owner's review. Branch `design/phase-3-1-concepts` in the worktree `AeroTrace-p31`,
-final commit `ab41a52` (code) plus the documentation commit that adds this page. Local only: **not pushed, no pull
-request, not merged.** `main` and the running demo on port 8088 are unchanged (v0.4.0).
+last code commit `12af7b6`, followed only by documentation commits. Pushed on 24 Dec with the owner's approval and
+open as a pull request into `main`: **not merged, no tag, no release.** `main` and the running demo on port 8088 are
+unchanged (v0.4.0).
 
 ## 1. What is finished
 Design A is built into the application itself, on every route and state, in light and dark. Designs B and C were not
@@ -22,7 +23,8 @@ developed further, as decided on 23 Dec.
 Changes made today, after the 23 Dec checkpoint: the walkthrough's 58 to 75 ms scroll hitch removed; the viewer's
 stylesheet reduced from 562 to 252 bytes over its warning; the resting lens kept clear of the title and the tool bar;
 assembling now takes 70 % of the time of coming apart, as in the reference; README, screenshots and measurements
-brought up to date.
+brought up to date. Before the pull request: the web image moved to nginx 1.30.9 (the 16 nginx advisories are closed)
+and `scripts/verify.sh` builds only the test stack's images.
 
 ## 2. Outstanding issues
 - **First visit with an empty browser cache:** one frame of about 0.4 s, about 1 s after the entrance opens, from the
@@ -37,17 +39,18 @@ brought up to date.
 - **Not verified:** real phones, WebKit, a real screen reader, other graphics hardware than the owner's laptop. The
   application still shows REQ-0213 (frame rate on a real graphics card) as a gap: the native measurements are
   documented here, not imported as test evidence.
-- **Image tags in a worktree:** `compose.yaml` names its project `aerotrace`, so `scripts/verify.sh` run in this
-  worktree built the branch's web image under `aerotrace-web:latest`, the tag of the owner's stack. The running
-  containers were not touched. The tag was rebuilt from the clean `main` checkout (`566f43d`), so it again holds the
-  `main` build; the branch build is tagged `aerotrace-p31-web:latest`. In a worktree, run checks with
-  `COMPOSE_PROJECT_NAME=aerotrace-p31` to avoid this. The API tag was rebuilt too, from an identical backend.
+- **Image tags (fixed):** `compose.yaml` names its project `aerotrace`, so `scripts/verify.sh` built the branch's
+  images under `aerotrace-web:latest` and `aerotrace-api:latest`, the tags of the owner's stack. The running
+  containers were not touched, and both tags were rebuilt from the clean `main` checkout (`566f43d`). Since `12af7b6`,
+  `verify.sh` builds with `COMPOSE_PROJECT_NAME=aerotrace-e2e`, the images that `scripts/e2e.sh` then tests; the run on
+  `12af7b6` left the owner's three tags unchanged. It also no longer needs a `.env` file.
 - **Reference comparison** (section 4): the lens is a deliberate measuring instrument, not the organic paint trail of
   the reference; the explode does not turn the camera first.
 
 ## 3. Verification on the final commit
-`scripts/verify.sh` on `ab41a52`, clean tree, 24 Dec 2026. Evidence file: `evidence/local-20261224T064526Z.json` (not committed;
-`evidence/` is ignored).
+`scripts/verify.sh` on `12af7b6`, the last code commit, clean tree, 24 Dec 2026. Evidence file:
+`evidence/local-20261224T102948Z.json` (not committed; `evidence/` is ignored). The commits after it change only
+documentation. The same checks had passed on `ab41a52` before the nginx change. CI runs again on the pull request.
 
 | Check | Result |
 |---|---|
@@ -56,15 +59,14 @@ brought up to date.
 | Backend integration tests on PostgreSQL 17 | 46 passed |
 | Backend coverage gate | Passed: lines 1534 of 1577 (97.2 %), branches 517 of 589 (87.7 %); gate 80 % and 65 % |
 | Frontend format check, unit and component tests | 77 passed |
-| Container build | Passed |
+| Container build | Passed, as the images of the test stack `aerotrace-e2e` |
 | End to end, Chromium, isolated stack | 41 passed, including the axe scans, the width checks at 390, 820 and 1280 px and the screenshot comparisons in both tones |
 | Release stage | Not run: it applies to a tagged release only |
-| Dependency scan (`scripts/scan_dependencies.py`, OSV) | Maven 163 and npm 490 packages: no known vulnerability. 16 advisories for nginx 1.30.6 in the web image, the same as on `main` (see `docs/SECURITY.md`); the base image `stable-alpine` would need a fresh pull, which was not done |
+| Dependency scan (`scripts/scan_dependencies.py`, OSV, images of the test stack) | No known vulnerability among 163 Maven, 490 npm and 122 Alpine packages. The web image reports nginx 1.30.9 and runs as uid 101. `main` still has the 16 nginx 1.30.6 advisories until the merge (see `docs/SECURITY.md`) |
 
-Two earlier attempts on the same commit stopped at the container build: this worktree has no `.env`, and Compose needs
-`AEROTRACE_DB_PASSWORD` and `AEROTRACE_DEMO_PASSWORD` even to build (the second attempt supplied only the first). All
-their other stages had passed. The run above was made with throwaway values for both in the environment;
-`cp .env.example .env` does the same.
+On `ab41a52`, two attempts stopped at the container build: this worktree has no `.env`, and Compose needs
+`AEROTRACE_DB_PASSWORD` and `AEROTRACE_DEMO_PASSWORD` even to build. All their other stages had passed, and a third run
+with throwaway values passed completely. Since `12af7b6` the build stage supplies the test stack's own values.
 
 Also run on this branch: a headless sweep of every route at 390, 820 and 1440 px in both tones; the native Edge runs
 below.
@@ -108,11 +110,13 @@ and were checked headless, not natively. Every motion case in run 9 has p95 at o
 v0.4.0 screens they replace: [screenshots/production](screenshots/production).
 
 ## 6. Commits and branches
-- Branch `design/phase-3-1-concepts`, 15 commits on top of `main` `566f43d`, listed by
-  `git log --oneline main..design/phase-3-1-concepts`. No backend or database change.
+- Branch `design/phase-3-1-concepts` on top of `main` `566f43d`, listed by
+  `git log --oneline main..design/phase-3-1-concepts`. No backend or database change; outside the frontend, only
+  `scripts/verify.sh` changed.
 - Commit `7a012e8` was made with `git -c core.hooksPath=/dev/null` by mistake. The repository has no hooks, so nothing
   was skipped; it was not used again.
-- Nothing pushed, no pull request, no tag, no release. Remote, protections and visibility untouched.
+- Pushed to the same-named branch on GitHub and opened as a pull request into `main` on 24 Dec, with the owner's
+  approval. Not merged, no tag, no release. Protections and visibility untouched.
 
 ## 7. Where things are
 | What | Where |
@@ -164,5 +168,5 @@ Yes for the application, with two conditions before it is shown publicly.
 
 ## Waiting for the owner
 - Visual acceptance of the branch.
-- Permission to push the branch and open a pull request; then the merge into `main`.
+- The merge of the pull request into `main` (pushing and opening it were approved on 24 Dec).
 - Separately, as before: any public release, deployment or change of visibility.

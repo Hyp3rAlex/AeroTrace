@@ -46,17 +46,18 @@ each image (`RUN apk upgrade --no-cache` in `backend/Dockerfile`, `frontend/Dock
 therefore pick up the newest Alpine packages of the same Alpine release, which is a trade between reproducibility and
 up-to-date fixes.
 
-### Open: 16 advisories for nginx 1.30.6 in the web image
-The base image `nginxinc/nginx-unprivileged:stable-alpine` installs its own nginx build and pins its version, so
-`apk upgrade` does not replace it. Every one of the 16 advisories needs a feature that `frontend/nginx.conf` does not
-use: TLS or TLS 1.3 early data, HTTP/2, HTTP/3 or QUIC, the mail or stream modules, client certificates or OCSP,
-subrequests (SSI, mirror, `auth_request`, addition), `alias` or `root` built from variables, `map` with `try_files`,
-FastCGI, uWSGI or SCGI backends, or the mp4 module. The server is reachable only from this computer.
-Checked again on 22 Dec 2026 for the Phase 3 build (images of a separate stack, `AEROTRACE_SCAN_PROJECT`): the same 16
-advisories and no others, among 489 npm, 163 Maven and 120 Alpine packages. The registry's current
-`stable-alpine` image was still nginx 1.30.6, built 19 Oct 2026, so a rebuild could not help. The fixed versions that
-OSV names (1.30.7 to 1.30.9) are Alpine's own nginx package; moving to it would change the base image.
-**Next step:** when the base image publishes nginx 1.30.9 or newer, rebuild and run the scan again.
+### Resolved on 24 Dec 2026: 16 advisories for nginx 1.30.6 in the web image
+The former base image `nginxinc/nginx-unprivileged:stable-alpine` installs its own nginx build and pins its version,
+so `apk upgrade` did not replace it, and on 24 Dec 2026 its newest image was still nginx 1.30.6 (built 19 Oct 2026).
+Every one of the 16 advisories needed a feature that `frontend/nginx.conf` does not use (TLS, HTTP/2 or HTTP/3, the
+mail or stream modules, client certificates or OCSP, subrequests, `alias` or `root` built from variables, `map` with
+`try_files`, FastCGI, uWSGI or SCGI backends, the mp4 module), and the server is reachable only from this computer.
+The official image `nginx:stable-alpine` had nginx 1.30.9 (built 9 Dec 2026), the newest fixed version that OSV names.
+`frontend/Dockerfile` now starts from it and runs nginx without root as before (uid 101: no `user` directive, the pid
+file in `/tmp`, the cache directory writable). Checked on commit `12af7b6`: the image reports nginx 1.30.9 and runs as
+uid 101, every end-to-end test passed against it, and the scan of the test stack's images
+(`AEROTRACE_SCAN_PROJECT=aerotrace-e2e`) found no known vulnerability among 163 Maven, 490 npm and 122 Alpine
+packages. The demo on port 8088 still runs the older image until it is rebuilt from `main` after the merge.
 
 ## Other limits
 - The audit trail is append-only through the application and a database trigger. A database owner can remove the
