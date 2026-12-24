@@ -221,11 +221,13 @@ export class AssetViewer {
   }
 
   protected explode(percent: number, duration = 0.9): void {
+    // parts return home faster than they come apart, as an assembly snaps together
+    const closing = percent < this.explosion();
     this.explosion.set(percent);
     this.moveSoon();
     gsap.to(this.spread, {
       value: percent / 100,
-      duration: this.reducedMotion ? 0 : duration,
+      duration: this.reducedMotion ? 0 : closing ? duration * 0.7 : duration,
       ease: duration > 0.5 ? 'power3.inOut' : 'power2.out',
       overwrite: true,
       onUpdate: () => this.arrange(),
