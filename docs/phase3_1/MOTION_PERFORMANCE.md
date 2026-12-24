@@ -95,3 +95,87 @@ The native Edge totals are much lower (see above). The order still says where to
 3. Run `msedge.exe --user-data-dir=%TEMP%\aerotrace-bench-profile --no-first-run --start-maximized
    --app="http://localhost:4310/lab/bench?runs=3&report=http://localhost:4310/report"`.
 4. The figures stay on screen at the end and are also posted to the receiver.
+
+## Production build of Design A in native Edge (23 and 24 Dec 2026)
+The sections above measured the lab. This one measures the application itself: the production build of the branch,
+served from WSL with the API of the disposable `aerotrace-p31` stack, in native Edge 159 on the same laptop. ANGLE
+reports Intel UHD Graphics 620 on Direct3D 11; the window was 1528 x 732 CSS px at ratio 1.25 and 60 Hz.
+
+**Method.** `bench-native.mjs` (a scratch tool, Node on Windows) starts one Edge window with a new temporary profile
+(`--user-data-dir` under `%TEMP%\aerotrace-bench-profile`) and drives it over the DevTools protocol, like a person: real
+mouse moves, wheel steps and clicks, no script calls into the page. The page records every frame with
+`requestAnimationFrame`, long animation frames with their scripts, and for pointer cases the time from input to the
+next frame and the lens's lag behind the pointer. One run is a cold pass (empty profile: no HTTP, shader or GPU cache)
+and then warm passes in the same window. At the end the window is closed through the protocol, and only processes
+whose command line holds the profile path are stopped. A check afterwards counted none left.
+
+**Cases**, in this order:
+1. entrance load;
+2. a lens sweep over the entrance and its return to rest;
+3. sign-in with the reveal to the Overview;
+4. a lens sweep on the Overview;
+5. opening the workspace;
+6. an orbit drag;
+7. the switch to *Drawing*;
+8. a lens sweep in *Drawing*;
+9. explode and assemble;
+10. the switch to dark;
+11. back to the Overview;
+12. sign-out;
+13. opening the walkthrough (`/studio`, from run 8);
+14. scrolling the walkthrough with 120 wheel steps.
+
+Cases 1, 3, 5, 7, 10 to 13 are *transitions*: a page or a mode changes, and new work is expected. The rest are *motion*:
+nothing new is loaded, so every frame should arrive on time.
+
+### All frames, per run (denominators are frames, all passes together)
+| Run, build | Passes | Motion frames | over 33 ms | over 50 ms | over 100 ms | Longest | Transition frames | over 33 ms | over 50 ms | over 100 ms | Longest | Input to frame, worst p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| run 2, first production build of the phase | 2 | 2938 | 67 | 29 | 0 | 83.3 ms | 1375 | 54 | 33 | 10 | 899.2 ms | 29.1 ms |
+| run 7, after the smoothness work (`73a8cd3`) | 4 | 6233 | 1 | 1 | 0 | 66.5 ms | 3032 | 30 | 13 | 5 | 149.9 ms | 16.2 ms |
+| run 8, all screens done (`8138b8a`) | 4 | 8527 | 5 | 2 | 0 | 66.7 ms | 3408 | 26 | 13 | 5 | 333.0 ms | 16.0 ms |
+| run 9, final build | 2 | 4275 | 1 | 0 | 0 | 33.4 ms | 1682 | 18 | 10 | 4 | 382.9 ms | 15.7 ms |
+
+Runs 8 and 9 include the walkthrough cases, which earlier runs lack, so their totals are larger. Raw results:
+[measurements/edge-uhd620-production-run2.json](measurements/edge-uhd620-production-run2.json) and the files for runs
+7, 8 and 9 beside it.
+
+### Against the acceptance gates of the master prompt (run 9)
+| Gate | Result |
+|---|---|
+| p95 about 20 ms or less | Met in every motion case (16.7 to 16.9 ms) and in every transition but one (16.8 to 17.0 ms). Not met by the cold entrance load: 33.3 ms |
+| p99 33.4 ms or less | Met in every motion case (worst 17.0 ms). Not met by five transitions: cold entrance load 216 ms, opening the walkthrough 100 ms (cold and warm), cold sign-in reveal 50 ms, cold workspace 50 ms |
+| Near-zero dropped frames | Motion: 1 frame over 33 ms in 4275. Transitions: 18 in 1682, nearly all on the cold pass |
+| No repeatable frames over 50 ms | Motion: none. Transitions: opening the walkthrough repeats one frame of 100 ms (see below) |
+| No stalls over 100 ms | Motion: none. Transitions: 4 frames, all on the cold pass: three in the entrance load, one when the workspace opens |
+
+### What was fixed on the way, found by these runs
+- **Walkthrough scroll, 58 to 75 ms once per pass (run 8):** the line drawing of all eight parts was built in one task
+  when the drawing chapter came into view. It is now built one part per idle moment after the first frame
+  (`presentation/scene.ts`, `prepareDrawing`). Run 9: longest scroll frame 17.1 ms cold and 17.6 ms warm.
+- **Earlier, between runs 2 and 7:** pooled WebGL contexts, programs compiled before the first visible frame, frames of
+  GSAP tweens drawn on GSAP's ticker, views made in painted steps, and a lower drawing resolution while the view moves.
+  Cold switch to *Drawing* went from p95 116.7 ms to 16.8 ms, cold explode from p95 66.6 ms (12 frames over 50 ms) to
+  16.8 ms (none).
+
+### What remains, and why
+- **Cold entrance load (first visit with an empty profile):** one frame of 394 to 453 ms (runs 8 and 9) about 100 ms
+  after the scene's first frame, with 6 to 10 ms of script and no blocking time: the graphics driver's first-use work
+  (ANGLE's Direct3D 11 back end) when the scene is first drawn. The programs are already compiled before that frame
+  (`compileAsync` in all three scenes). The entrance's own intro ends by about 900 ms and the frame comes at about
+  1035 ms, so no intro animation is cut. It does not recur on warm passes (longest 33.4 ms) and depends on the browser's
+  shader cache, so a returning visitor does not see it. Run 7 had 176 ms for the same frame. The difference between
+  runs is the driver's, not a change on the entrance.
+- **Opening the walkthrough:** one frame of about 100 ms (cold and warm), a single script task of 103 to 107 ms that
+  builds the walkthrough's scene when its module loads. It is a page change, the page above is already painted, and
+  scrolling starts afterwards. Splitting that build over frames is possible but was not done in this phase.
+- **Opening the workspace, cold:** one frame of 166.5 ms in runs 8 and 9 (run 7: 149.9 ms), the first visit's context
+  and scene creation. Warm: 33.3 ms.
+- **Lens lag:** the lens follows the pointer with a deliberate glide. Median lag behind the pointer 53 to 55 ms (run 2:
+  61 to 66 ms). The 90th percentile, about 1 s on the entrance, includes the slow return to rest after the pointer
+  leaves, which is designed that way, so it is not a delay.
+
+### Screenshots from these runs
+The GPU-rendered application in both tones, taken by the same Edge window during the cold pass of run 9:
+[screenshots/production](screenshots/production) (`native-*.webp`), beside the v0.4.0 screens they replace
+(`before-v0.4.0-*.webp`, copied from `main`).
