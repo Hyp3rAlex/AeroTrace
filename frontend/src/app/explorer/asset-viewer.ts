@@ -64,6 +64,9 @@ const SLOW_FRAME_MS = 90;
  */
 /** Performance mark set once, when the first frame of the 3D view is submitted. */
 export const FIRST_FRAME_MARK = 'aerotrace:explorer-first-frame';
+/** the bezel's ticks outside the open radius, and the tool bar's band at the foot of the stage, in CSS px */
+const REST_BEZEL = 16;
+const REST_TOOLS = 64;
 
 /** the tool bar and its margin at the foot of the stage, kept free of the assembly */
 const FRAME_BOTTOM = 64;
@@ -771,12 +774,18 @@ export class AssetViewer {
     this.invalidate();
   }
 
-  /** Without a pointer on the stage the lens rests on the selected part, or on the middle of the stage. */
+  /**
+   * Without a pointer on the stage the lens rests on the selected part, or on the middle of the stage. At rest its bezel
+   * stays below the title block and the view buttons and above the tool bar, so it never crosses text.
+   */
   private restLens(): void {
     if (this.mode() !== 'drawing' || this.pointerInside) return;
     const pin = this.pins().find((p) => p.ref === this.selected() && p.visible);
-    const { width, height } = this.size();
-    this.lens.point(pin ? pin.x : width * 0.5, pin ? pin.y : height * 0.5);
+    const { width, height, clear } = this.size();
+    const y = pin ? pin.y : height * 0.5;
+    const reach = this.lens.radius + REST_BEZEL;
+    const [low, high] = [clear + reach, height - REST_TOOLS - reach];
+    this.lens.point(pin ? pin.x : width * 0.5, low <= high ? Math.min(Math.max(y, low), high) : y);
     this.requestFrame();
   }
 
