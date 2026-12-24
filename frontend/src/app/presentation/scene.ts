@@ -62,6 +62,7 @@ export class PresentationScene {
   private shadows?: { done: Promise<unknown>; dispose(): void };
   private visible = true;
   private drawingBuilt = false;
+  private disposed = false;
   private firstFrame = false;
 
   /** Throws when the browser cannot create a WebGL context; the page then keeps its drawing. */
@@ -134,13 +135,13 @@ export class PresentationScene {
     this.request();
   }
 
-  /** A small, bounded turn towards the pointer; -1 to 1 on both axes. Ignored for reduced motion. */
   /** The drawing's lines in the theme's ink. */
   setInk(color: string): void {
     this.drawing.setColor(color);
     this.request();
   }
 
+  /** A small, bounded turn towards the pointer; -1 to 1 on both axes. Ignored for reduced motion. */
   lean(x: number, y: number): void {
     if (this.still) return;
     this.pointer.tx = Math.max(-1, Math.min(1, x)) * POINTER_REACH;
@@ -149,6 +150,7 @@ export class PresentationScene {
   }
 
   dispose(): void {
+    this.disposed = true;
     gsap.ticker.remove(this.onFrame);
     this.frame = -1;
     this.shadows?.dispose();
@@ -225,10 +227,33 @@ export class PresentationScene {
     r.setScissorTest(false);
     if (!this.firstFrame) {
       this.firstFrame = true;
+      this.prepareDrawing();
       performance.mark(FIRST_FRAME_MARK);
     }
     // keep easing towards the pointer until it is reached
     if (Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.0005) this.request();
+  }
+
+  /**
+   * Builds the drawing's edges one part per idle moment after the first frame, so that scrolling into the drawing
+   * chapter only shows them. Building all eight at once there took 58 to 75 ms on the owner's laptop (native Edge).
+   */
+  private prepareDrawing(): void {
+    const queue = [...this.parts.values()];
+    const later = (next: () => void) =>
+      typeof requestIdleCallback === 'function' ? requestIdleCallback(next, { timeout: 1500 }) : setTimeout(next, 60);
+    const step = () => {
+      if (this.disposed || this.drawingBuilt) return;
+      const part = queue.shift();
+      if (!part) {
+        this.drawingBuilt = true;
+        return;
+      }
+      this.drawing.show(part.group, true);
+      this.drawing.show(part.group, false);
+      later(step);
+    };
+    later(step);
   }
 
   /** The line pass keeps depth so hidden edges stay hidden, but writes no colour: a drawing over the page's grid. */
