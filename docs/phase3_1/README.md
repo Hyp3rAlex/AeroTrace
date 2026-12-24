@@ -1,5 +1,9 @@
 # Phase 3.1, first checkpoint: concepts and motion prototypes
 
+> **Superseded on 2026-12-23.** The owner chose Design A. It is now built into the application; the concept routes
+> under `/lab/concepts` were removed afterwards (their code is in commit `2ee6b87`). For the finished state see
+> [HANDOVER.md](HANDOVER.md). This page records the checkpoint as it was.
+
 Branch `design/phase-3-1-concepts`, not merged. This checkpoint asks the owner to choose a direction. Nothing in the
 running application changed: the concepts and experiments live under `/lab/...` routes beside it, read the real API and
 write nothing.

@@ -134,9 +134,10 @@ nothing new is loaded, so every frame should arrive on time.
 | run 2, first production build of the phase | 2 | 2938 | 67 | 29 | 0 | 83.3 ms | 1375 | 54 | 33 | 10 | 899.2 ms | 29.1 ms |
 | run 7, after the smoothness work (`73a8cd3`) | 4 | 6233 | 1 | 1 | 0 | 66.5 ms | 3032 | 30 | 13 | 5 | 149.9 ms | 16.2 ms |
 | run 8, all screens done (`8138b8a`) | 4 | 8527 | 5 | 2 | 0 | 66.7 ms | 3408 | 26 | 13 | 5 | 333.0 ms | 16.0 ms |
-| run 9, final build | 2 | 4275 | 1 | 0 | 0 | 33.4 ms | 1682 | 18 | 10 | 4 | 382.9 ms | 15.7 ms |
+| run 9, build of `7a4bf7e` | 2 | 4275 | 1 | 0 | 0 | 33.4 ms | 1682 | 18 | 10 | 4 | 382.9 ms | 15.7 ms |
 
-Runs 8 and 9 include the walkthrough cases, which earlier runs lack, so their totals are larger. Raw results:
+Run 9 is the last native run. The two commits after it (`bdb0548`, `ab41a52`) change only where the lens rests and
+how long assembling takes; they were not measured natively again. Runs 8 and 9 include the walkthrough cases, which earlier runs lack, so their totals are larger. Raw results:
 [measurements/edge-uhd620-production-run2.json](measurements/edge-uhd620-production-run2.json) and the files for runs
 7, 8 and 9 beside it.
 

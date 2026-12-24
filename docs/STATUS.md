@@ -1,16 +1,14 @@
-**Phase 3.1 in progress (2026-12-23): Design A, Titanium Ledger, in production build.** The owner chose Design A on
-2026-12-23; B and C are not developed. The branch `design/phase-3-1-concepts` is not merged and not pushed. Done so far
-on the branch: the Titanium Ledger tokens, Archivo display type (OFL-1.1, bundled), the production entrance with the
-drawing and lens, an authenticated **Overview** as the first page on real API data, a shared lens instrument
-(`engine/lens.ts`) used by the entrance, the overview and the *Drawing* mode of the workspace, a titanium or graphite
-3D stage, marker selection across the routes, and the smoothness work measured in native Edge on the owner's laptop
-(Intel UHD 620, with the owner's permission): pooled WebGL contexts, programs and environment maps compiled before the
-first visible frame, views made in painted steps, frames that follow GSAP tweens drawn on GSAP's ticker, and a lower
-drawing resolution while the view moves (rules in `DESIGN.md`, *Smoothness rules*). Construction text and title blocks
-are kept clear of the drawing's lines, the workspace frames the model below its title, and list pages show their
-server counts as a tally strip. Still to do: the remaining routes and states, critique passes, the final native
-measurements and screenshots, new visual baselines and the final report. Earlier checkpoint and the three concepts:
-[phase3_1/README.md](phase3_1/README.md). The running application on `main` is unchanged.
+**Phase 3.1 ready for review (2026-12-24): Design A, Titanium Ledger, built into every screen.** The owner chose
+Design A on 2026-12-23; B and C were not developed. Branch `design/phase-3-1-concepts`, local only: not pushed, no pull
+request, not merged; `main` and the demo on port 8088 still run v0.4.0. Built on the branch: the Titanium Ledger tokens
+in both tones, Archivo display type (OFL-1.1, bundled), the entrance with the construction drawing and measuring lens,
+the Overview as first page, the workspace's *Drawing* mode, the ledger layout of every list and record page, the
+walkthrough on the same tokens, and every state at phone, tablet and desktop widths. Motion measured in native Edge on
+the owner's laptop (Intel UHD 620, with permission): in the final run 1 motion frame in 4275 over 33 ms (33.4 ms), and every
+frame over 50 ms belongs to a page change
+([phase3_1/MOTION_PERFORMANCE.md](phase3_1/MOTION_PERFORMANCE.md)). On commit `ab41a52`, `scripts/verify.sh` passed
+every stage: 54 unit, 46 integration, 77 frontend and 41 end-to-end tests, coverage 97.2 % lines and 87.7 % branches.
+Handover with the open points: [phase3_1/HANDOVER.md](phase3_1/HANDOVER.md).
 
 **Checkpoint:** v0.4.0, Aerospace Studio, 2026-12-22, a private tag made by hand after a green run. The repository is
 private; nothing is deployed.
@@ -62,13 +60,15 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 
 ## Open gaps that the application itself shows
 - REQ-0212: no test with a real screen reader.
-- REQ-0213: no frame rate measured on a real graphics card.
+- REQ-0213: no frame rate measured on a real graphics card. The Phase 3.1 native measurements are documentation, not
+  imported test evidence, so the application still shows this gap.
 - REQ-0106 and REQ-0108: demo assets without inspections. This is synthetic data and is shown as not run on purpose.
 
 ## Not verified
 - Real phones, and WebKit (Safari's engine). Firefox (Playwright build 1572) was smoke-tested once by a script on
   eight routes including the tour, not in the automated suite.
-- The Aerospace Studio's 3D model on real graphics hardware: the tests and screenshots use the software renderer.
+- 3D on graphics hardware other than one laptop: the automated tests use the software renderer. The Phase 3.1 branch
+  was measured by hand in native Edge on an Intel UHD 620 ([phase3_1/MOTION_PERFORMANCE.md](phase3_1/MOTION_PERFORMANCE.md)).
 - HTTPS operation and the `Secure` cookie flag.
 - Kubernetes and native Windows operation.
 
@@ -90,6 +90,7 @@ is generated in code (ADR 0003). Evidence is imported, never created in the appl
 records are kept as history (ADR 0007). Sign-in throttling and image updates: ADR 0008.
 
 ## Next smallest task
+The owner's review of Phase 3.1 (visual acceptance, then permission to push the branch, open a pull request and merge).
 Phase 3 is complete. A public release (v1.0.0), a deployment or any change of the repository's visibility needs a
 separate approval. Open choices for the owner: Dependabot pull request 10 (Maven 3.10.3, needs a rebase onto `main`)
 and the explorer's late paint on slow machines (see [PERFORMANCE.md](PERFORMANCE.md)).
