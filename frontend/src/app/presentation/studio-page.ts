@@ -11,6 +11,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LucideMoon, LucideSun } from '@lucide/angular';
+import { Theme } from '../core/theme';
+import { INK } from '../engine/ledger';
 import { AssemblyDrawing } from '../ui/assembly-drawing';
 import { ToleranceGauge } from '../ui/tolerance-gauge';
 import { Wordmark } from '../ui/wordmark';
@@ -37,7 +40,17 @@ export function chapterProgress(top: number, height: number, viewport: number): 
 @Component({
   selector: 'app-studio-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AssemblyDrawing, RouterLink, StudioArchitecture, StudioEvidence, StudioWorkflow, ToleranceGauge, Wordmark],
+  imports: [
+    AssemblyDrawing,
+    LucideMoon,
+    LucideSun,
+    RouterLink,
+    StudioArchitecture,
+    StudioEvidence,
+    StudioWorkflow,
+    ToleranceGauge,
+    Wordmark,
+  ],
   templateUrl: './studio-page.html',
   host: { '(click)': 'jump($event)' },
   styleUrl: './studio-page.css',
@@ -47,6 +60,7 @@ export class StudioPage {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly chain = SEED_CHAIN;
+  protected readonly theme = inject(Theme);
 
   /** off: drawing only; on: the model is shown; failed: the browser could not draw it */
   protected readonly model = signal<'off' | 'loading' | 'on' | 'failed'>('off');
@@ -77,6 +91,10 @@ export class StudioPage {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    effect(() => {
+      const scene = this.scene;
+      if (this.model() === 'on' && scene) scene.setInk(INK[this.theme.name()][0]);
+    });
     effect(() => {
       const scene = this.scene;
       if (this.model() !== 'on' || !scene) return;

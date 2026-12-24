@@ -22,6 +22,7 @@ const GROUPS: NavGroup[] = [
   {
     label: 'Work',
     links: [
+      { path: '/overview', label: 'Overview' },
       { path: '/assets', label: 'Assets' },
       { path: '/findings', label: 'Findings' },
       { path: '/reviews', label: 'Reviews' },
@@ -63,7 +64,7 @@ const GROUPS: NavGroup[] = [
       <button type="button" class="btn btn-quiet menu" aria-haspopup="dialog" (click)="drawer.showModal()">
         <svg lucideMenu aria-hidden="true"></svg><span>Menu</span>
       </button>
-      <a class="brand" routerLink="/assets" aria-label="AeroTrace, go to assets"><app-wordmark /></a>
+      <a class="brand" routerLink="/overview" aria-label="AeroTrace, go to overview"><app-wordmark /></a>
       <button type="button" class="demo" popovertarget="demo-note" aria-describedby="demo-note-title">
         <svg lucideInfo aria-hidden="true"></svg>Demo data
       </button>
@@ -159,7 +160,7 @@ const GROUPS: NavGroup[] = [
       align-items: stretch;
       gap: 16px;
       min-height: 52px;
-      padding: 0 12px 0 16px;
+      padding: 0 12px 0 20px;
       background: var(--surface);
       border-bottom: 1px solid var(--line);
     }
@@ -179,19 +180,20 @@ const GROUPS: NavGroup[] = [
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      min-height: 26px;
-      padding: 0 8px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--sunken);
+      min-height: 24px;
+      padding: 0 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+      background: transparent;
       color: var(--ink-2);
-      font-size: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       font-weight: 500;
+      letter-spacing: 0.04em;
       white-space: nowrap;
     }
     .demo:hover {
       color: var(--ink);
-      border-color: var(--line-strong);
     }
     .demo-note {
       position: fixed;
@@ -231,7 +233,7 @@ const GROUPS: NavGroup[] = [
       color: var(--ink-2);
       font-weight: 500;
       text-decoration: none;
-      border-block: 2px solid transparent;
+      border-block: 3px solid transparent;
       transition:
         color var(--t-hover) var(--ease-out),
         border-color var(--t-hover) var(--ease-out);
@@ -241,7 +243,7 @@ const GROUPS: NavGroup[] = [
     }
     nav.bar a.on {
       color: var(--ink);
-      border-bottom-color: var(--aero);
+      border-bottom-color: var(--marker);
     }
     .global {
       display: flex;
@@ -321,7 +323,7 @@ const GROUPS: NavGroup[] = [
       animation: drawer-in var(--t-panel) var(--ease-out);
     }
     .drawer::backdrop {
-      background: rgb(16 22 27 / 0.45);
+      background: var(--backdrop);
     }
     .drawer-head {
       display: flex;
@@ -365,8 +367,8 @@ const GROUPS: NavGroup[] = [
     }
     .drawer nav a.on {
       background: var(--aero-tint);
-      color: var(--aero);
-      box-shadow: inset 3px 0 0 var(--aero);
+      color: var(--ink);
+      box-shadow: inset 3px 0 0 var(--marker);
     }
     .drawer-user {
       display: flex;
@@ -407,15 +409,24 @@ const GROUPS: NavGroup[] = [
         padding: 0;
       }
     }
-    @media (max-width: 1280px) {
+    /* measured 2026-12-23 with Overview in the menu: at 18 px gaps the administrator's menu is cut by up to 75 px between
+       1240 and 1480. Tighter gaps up to 1536 and the mark alone up to 1340 leave at least 30 px of slack at every width
+       (least at 1441, where the search label returns). */
+    @media (max-width: 1536px) {
       nav.bar {
-        gap: 14px;
+        gap: 12px;
       }
       header {
         gap: 12px;
       }
     }
-    /* measured: the administrator's menu needs about 1220 px; the drawer takes over below 1240 to leave slack for fonts */
+    @media (max-width: 1340px) {
+      .brand {
+        width: 30px;
+        overflow: hidden;
+      }
+    }
+    /* below 1240 the drawer takes over */
     @media (max-width: 1239px) {
       nav.bar,
       .user {
@@ -423,13 +434,6 @@ const GROUPS: NavGroup[] = [
       }
       .menu {
         display: inline-flex;
-      }
-    }
-    /* the smallest phones keep the mark and the demo label; the link keeps its accessible name */
-    @media (max-width: 400px) {
-      .brand {
-        width: 30px;
-        overflow: hidden;
       }
     }
     @media (max-width: 480px) {

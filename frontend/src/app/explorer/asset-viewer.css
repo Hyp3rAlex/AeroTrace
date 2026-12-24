@@ -6,10 +6,9 @@
   position: relative;
   height: 100%;
   overflow: hidden;
-  color: var(--studio-ink);
+  color: var(--stage-ink);
   container-type: inline-size;
-  background:
-    linear-gradient(to top, rgb(0 0 0 / 0.32), transparent 34%), radial-gradient(ellipse 75% 62% at 50% 44%, #39434a, var(--studio) 78%);
+  background: radial-gradient(ellipse 80% 70% at 50% 40%, var(--stage-top), var(--stage-bottom) 92%);
 }
 canvas {
   position: absolute;
@@ -42,15 +41,12 @@ canvas:active {
   height: 100%;
   pointer-events: none;
 }
-.leader polyline {
+.leader * {
   fill: none;
-  stroke: var(--studio-ink);
+  stroke: currentColor;
   stroke-width: 1;
 }
 .leader circle {
-  fill: none;
-  stroke: var(--studio-ink);
-  stroke-width: 1;
   r: 11px;
 }
 .callout {
@@ -59,21 +55,25 @@ canvas:active {
   display: grid;
   white-space: nowrap;
   pointer-events: none;
-  padding: 4px 10px 6px;
-  border-radius: 4px;
-  background: rgb(23 28 32 / 0.82);
+  padding: 4px 10px 6px 12px;
+  border-left: 2px solid var(--marker);
+  background: var(--stage-panel);
 }
 .callout.left {
   translate: -100% -50%;
   text-align: right;
+  padding: 4px 12px 6px 10px;
+  border-left: 0;
+  border-right: 2px solid var(--marker);
 }
 .callout strong {
+  font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 620;
   letter-spacing: -0.01em;
 }
 .callout span {
-  color: var(--studio-ink-2);
+  color: var(--stage-ink-2);
   font-size: 13px;
 }
 .pin {
@@ -90,7 +90,7 @@ canvas:active {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  border: 2px solid var(--studio);
+  border: 2px solid var(--stage-top);
   background: var(--pin);
   box-shadow: 0 0 0 1.5px var(--pin);
   transition: transform 150ms var(--ease);
@@ -100,32 +100,22 @@ canvas:active {
   transform: scale(1.3);
 }
 .pin:focus-visible {
-  outline-color: #fff;
-}
-.bad {
-  --pin: #ff7a6b;
-}
-.warn {
-  --pin: #f2b34c;
-}
-.info {
-  --pin: #a7a1ff;
-}
-.idle {
-  --pin: #a9b5bb;
-}
-.ok {
-  --pin: #6fcf9c;
+  outline-color: var(--focus);
 }
 .stage:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--focus);
   outline-offset: -3px;
+}
+/* the panels over the model: view bars and legend */
+.bar,
+.legend {
+  border: 1px solid var(--stage-line);
+  border-radius: var(--r-ctl);
+  background: var(--stage-panel);
 }
 .bar {
   display: flex;
-  border: 1px solid #46525a;
-  border-radius: 4px;
-  background: rgb(23 28 32 / 0.88);
+  backdrop-filter: blur(8px);
 }
 .bar button {
   display: flex;
@@ -140,23 +130,23 @@ canvas:active {
   white-space: nowrap;
   transition: background 150ms var(--ease);
 }
-.bar button:hover:not(:disabled) {
-  background: #333d44;
+.bar button:where(:hover:not(:disabled)) {
+  background: var(--stage-hover);
 }
-.bar button[aria-pressed='true'],
-.bar button[aria-pressed='true']:hover:not(:disabled) {
-  background: #e8edef;
-  color: var(--studio);
+.bar button[aria-pressed='true'] {
+  background: var(--aero);
+  color: var(--on-aero);
 }
 .bar button:disabled {
-  color: #87939a;
+  color: var(--stage-ink-2);
+  opacity: 0.6;
 }
 .bar :focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .bar button[aria-pressed='true']:focus-visible {
-  outline-color: #1a4fb4;
+  outline-color: var(--marker);
 }
 .top {
   position: absolute;
@@ -176,9 +166,6 @@ canvas:active {
   display: grid;
   gap: 4px;
   padding: 8px 12px;
-  border: 1px solid #46525a;
-  border-radius: 4px;
-  background: rgb(23 28 32 / 0.88);
   font-size: 12.5px;
 }
 .legend li {
@@ -208,11 +195,11 @@ canvas:active {
   pointer-events: none;
 }
 .axes line {
-  stroke: var(--studio-ink);
+  stroke: currentColor;
   stroke-width: 1.5;
 }
 .axes text {
-  fill: var(--studio-ink);
+  fill: currentColor;
   font-size: 10.5px;
 }
 .axes .behind line {
@@ -228,11 +215,11 @@ canvas:active {
 .tools input {
   width: 130px;
   margin: 0 4px;
-  accent-color: #8fb0f3;
+  accent-color: var(--marker-deep);
   cursor: pointer;
 }
 .tools .split {
-  border-left: 1px solid #46525a;
+  border-left: 1px solid var(--stage-line);
 }
 .column {
   position: absolute;
@@ -249,14 +236,17 @@ canvas:active {
   opacity: 0.7;
 }
 
-/* Sizes follow the stage, not the window. */
-@container (max-width: 700px) {
+/* Sizes follow the stage, not the window. Below 900 px the asset title and the view buttons no longer fit side by
+   side (the workspace's header leaves 500 px for them above that). */
+@container (max-width: 900px) {
   .top {
-    top: 104px; /* below the asset title, reference and location */
-    left: 14px;
+    top: calc(var(--head-bottom, 90px) + 14px); /* below the page's title block, measured */
+    left: 20px; /* on the title's edge */
     right: auto;
     flex-wrap: wrap;
   }
+}
+@container (max-width: 700px) {
   .tools button:not(:first-child):not(:nth-child(3)) span {
     position: absolute;
     width: 1px;
@@ -275,6 +265,21 @@ canvas:active {
   .legend {
     bottom: 60px;
     padding: 5px 9px;
+  }
+  /* one row under the title that scrolls sideways, instead of two rows over the model */
+  .top {
+    top: calc(var(--head-bottom, 62px) + 10px);
+    left: 14px;
+    right: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 28px;
+    /* the row runs on past the edge: it fades there, so a cut button reads as more to scroll */
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .top .bar {
+    flex: none;
   }
   .top button {
     padding: 0 8px;

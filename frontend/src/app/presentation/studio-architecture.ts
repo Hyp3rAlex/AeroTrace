@@ -54,7 +54,9 @@ const EVIDENCE: Box[] = [
     <footer aria-labelledby="end-h">
       <h2 id="end-h">See it working</h2>
       <p>The application runs locally with Docker Compose and four demo accounts. It never connects to a real system.</p>
-      <p class="actions"><a class="cta" routerLink="/assets">Open AeroTrace</a><a href="/studio#overview">Back to the top</a></p>
+      <p class="actions">
+        <a class="btn btn-primary" routerLink="/assets">Open AeroTrace</a><a href="/studio#overview">Back to the top</a>
+      </p>
       <p class="small">
         Independent portfolio demonstrator. All inspection records are synthetic, the display model is original and illustrative, and
         nothing here is for operational use or claims any certification. Figures as of {{ release }}. The source is in a private repository.
@@ -72,7 +74,7 @@ const EVIDENCE: Box[] = [
       display: grid;
       gap: 16px;
       padding: 72px var(--gut);
-      border-top: 1px solid var(--studio-3);
+      border-top: 1px solid var(--line);
     }
     h2 {
       font-size: clamp(26px, 2.6vw, 36px);
@@ -82,11 +84,11 @@ const EVIDENCE: Box[] = [
     h3 {
       margin-top: 8px;
       font: 500 12px var(--font-mono);
-      color: #9db8f2;
+      color: var(--ink-3);
     }
     p {
       max-width: 64ch;
-      color: var(--studio-ink-2);
+      color: var(--ink-2);
     }
     .flow {
       display: grid;
@@ -100,11 +102,11 @@ const EVIDENCE: Box[] = [
       align-content: start;
       gap: 4px;
       padding: 14px 16px;
-      border: 1px solid var(--studio-3);
+      border: 1px solid var(--line);
       border-radius: var(--r-panel);
-      background: var(--studio-2);
+      background: var(--surface);
       font-size: 13px;
-      color: var(--studio-ink-2);
+      color: var(--ink-2);
     }
     .flow li + li::before {
       content: '';
@@ -112,7 +114,7 @@ const EVIDENCE: Box[] = [
       top: 50%;
       left: -26px;
       width: 22px;
-      border-top: 1.5px solid #9db8f2;
+      border-top: 1.5px solid var(--line-strong);
     }
     .flow li + li::after {
       content: '';
@@ -120,10 +122,10 @@ const EVIDENCE: Box[] = [
       top: calc(50% - 4px);
       left: -9px;
       border: 4.5px solid transparent;
-      border-left-color: #9db8f2;
+      border-left-color: var(--line-strong);
     }
     .flow strong {
-      color: var(--studio-ink);
+      color: var(--ink);
       font-size: 14px;
     }
     .flow .end {
@@ -138,16 +140,8 @@ const EVIDENCE: Box[] = [
       align-items: center;
       gap: 18px;
     }
-    a {
-      color: #9db8f2;
-    }
-    .cta {
-      padding: 8px 14px;
-      border-radius: var(--r-ctl);
-      background: var(--cta);
-      color: #fff;
-      font-weight: 550;
-      text-decoration: none;
+    a:not(.btn) {
+      color: var(--ink);
     }
     @media (max-width: 820px) {
       .flow {
@@ -160,13 +154,13 @@ const EVIDENCE: Box[] = [
         width: 0;
         height: 16px;
         border-top: 0;
-        border-left: 1.5px solid #9db8f2;
+        border-left: 1.5px solid var(--line-strong);
       }
       .flow li + li::after {
         top: -9px;
         left: 20px;
         border-left-color: transparent;
-        border-top-color: #9db8f2;
+        border-top-color: var(--line-strong);
       }
     }
   `,

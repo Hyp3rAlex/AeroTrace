@@ -75,7 +75,7 @@ test('clicking the model selects the part, isolation makes the others unreachabl
 });
 
 test('status colours come from the records and always have a text legend', async ({ page }) => {
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   await expect(page.getByRole('list', { name: 'Status colours' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Status', exact: true }).click();
   const components: { status: string }[] = (await (await page.request.get('/api/assets/AT-0042')).json()).components;
@@ -84,7 +84,7 @@ test('status colours come from the records and always have a text legend', async
 });
 
 test('shortcuts work only inside the 3D view', async ({ page }) => {
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   const slider = page.getByRole('slider', { name: 'Exploded view' });
   await page.getByRole('searchbox', { name: 'Search assets' }).pressSequentially('e');
   await expect(slider).toHaveValue('0');
@@ -98,7 +98,7 @@ test('shortcuts work only inside the 3D view', async ({ page }) => {
 });
 
 test('full screen returns to the same view', async ({ page }) => {
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   await page.getByRole('button', { name: 'Side', exact: true }).click();
   const rotor = pin(page, /Fan rotor/);
   const before = await atRest(rotor);
@@ -127,7 +127,7 @@ test.describe('with normal motion', () => {
   });
 });
 
-test('leaving a 3D view releases its graphics context', async ({ page }) => {
+test('3D views reuse their graphics contexts instead of piling them up', async ({ page }) => {
   // count WebGL contexts made and released in this document
   await page.addInitScript(() => {
     const counts = { made: 0, lost: 0 };
@@ -147,8 +147,11 @@ test('leaving a 3D view releases its graphics context', async ({ page }) => {
   const problems = watchConsole(page, [/status of 401/]);
   const counts = () => page.evaluate(() => (window as unknown as { glCounts: { made: number; lost: number } }).glCounts);
   await signIn(page, 'engineer', '/assets/AT-0042');
-  await expect.poll(async () => (await counts()).made).toBe(1);
-  const go = async (path: string, heading: string) => {
+  // the entrance and the workspace each have one pooled context, kept for the next visit: making one is a slow
+  // round trip to the graphics process, 0.1 to 0.2 s on a laptop GPU
+  await expect.poll(async () => (await counts()).made).toBe(2);
+  expect((await counts()).lost).toBe(0);
+  const go = async (path: string, heading: string, made: number, lost: number) => {
     const before = await counts();
     // in-app navigation keeps the document, and with it the counts
     await page.evaluate((p) => {
@@ -156,17 +159,18 @@ test('leaving a 3D view releases its graphics context', async ({ page }) => {
       dispatchEvent(new PopStateEvent('popstate'));
     }, path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
-    // the new view made exactly one context, and the one it replaced was released
-    await expect.poll(async () => (await counts()).made).toBe(before.made + 1);
-    await expect.poll(async () => (await counts()).lost).toBe(before.lost + 1);
+    await expect.poll(async () => (await counts()).made).toBe(before.made + made);
+    await expect.poll(async () => (await counts()).lost).toBe(before.lost + lost);
   };
   for (let round = 0; round < 3; round++) {
-    await go('/studio', 'Trace every requirement to its evidence.');
-    await go('/assets/AT-0042', 'Turbofan display assembly');
+    // the presentation has a context of its own, made on the way in and released on the way out; the workspace
+    // takes its pooled context back
+    await go('/studio', 'Trace every requirement to its evidence.', 1, 0);
+    await go('/assets/AT-0042', 'Turbofan display assembly', 0, 1);
   }
-  // only the view on screen holds a context
+  // however often the views change, the document holds the two pooled contexts and no more
   const final = await counts();
-  expect([final.made, final.made - final.lost]).toEqual([7, 1]);
+  expect([final.made, final.made - final.lost]).toEqual([5, 2]);
   expect(problems).toEqual([]);
 });
 

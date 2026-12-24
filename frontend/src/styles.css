@@ -1,91 +1,123 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist';
+@import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@angular/cdk/overlay-prebuilt.css';
 
+/*
+ * Titanium Ledger. Brushed titanium and graphite ink; one yellow marker, used like an inspection paint pen for what is
+ * selected or needs attention; status keeps its own semantic colours and always carries text. See DESIGN.md.
+ */
 :root,
 [data-theme='light'] {
-  /* Titanium Precision: a light engineering workspace. Tune contrast in real renders, not in this file alone. */
-  --canvas: #f4f5f6;
-  --surface: #ffffff;
-  --sunken: #f0f2f4;
-  --ink: #16202a;
-  --ink-2: #52616d;
-  --ink-3: #637181;
-  --line: #dce2e7;
-  --line-strong: #7d8994;
-  --aero: #285ac7;
-  --aero-deep: #1f48a3;
-  --aero-tint: #e9effc;
-  --aero-line: #b8c9f0;
-  --bad: #b42318;
-  --bad-tint: #fdecea;
-  --warn: #8a5300;
-  --warn-tint: #fdf3e3;
-  --info: #5b45b8;
-  --info-tint: #f0edfb;
-  --idle: #5d6973;
-  --ok: #1f6e47;
-  --ok-tint: #e8f4ee;
-  --field: #ffffff;
-  --on-aero: #ffffff;
-  --shadow: rgb(22 32 42 / 0.16);
-  --shadow-1: 0 1px 2px rgb(22 32 42 / 0.06);
-  --shadow-2: 0 2px 6px rgb(22 32 42 / 0.08), 0 16px 40px -12px rgb(22 32 42 / 0.28);
-  /* Aerospace Studio: the 3D stage, identical in both themes */
-  --studio: #10161b;
-  --studio-2: #171f27;
-  --studio-3: #242e37;
-  --studio-ink: #e8edf0;
-  --studio-ink-2: #a6b3bd;
-  /* shape */
-  --r-ctl: 6px;
-  --r-panel: 10px;
-  /* motion: named curves and durations, see DESIGN.md */
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* titanium: cool, slightly blue-grey sheet metal, never cream */
+  --canvas: #e6e9eb;
+  --surface: #f3f5f6;
+  --raised: #fafbfb;
+  --sunken: #dce0e3;
+  --ink: #10171c;
+  --ink-2: #44515b;
+  --ink-3: #59666f;
+  --line: #c9cfd4;
+  --line-strong: #7b868f;
+  /* action: graphite. Buttons, links and focus are ink, so the marker stays rare */
+  --aero: #10171c;
+  --aero-deep: #2b363e;
+  --on-aero: #f3f5f6;
+  /* selection: the marker. Tint for a selected row, line for its edge */
+  --marker: #f2c230;
+  --marker-ink: #14110a;
+  --marker-deep: #7a5a00;
+  --aero-tint: #f4e6b0;
+  --aero-line: #d9a91c;
+  --focus: #10171c;
+  --bad: #b3261e;
+  --bad-tint: #f6dedb;
+  --warn: #a64b0a;
+  --warn-tint: #f5e2d3;
+  --info: #4b4fb3;
+  --info-tint: #e2e2f5;
+  --idle: #56626b;
+  --ok: #1d6e45;
+  --ok-tint: #d8ebe0;
+  --field: #fafbfb;
+  --shadow: rgb(16 23 28 / 0.16);
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 1px 2px rgb(16 23 28 / 0.06);
+  --shadow-2: 0 2px 6px rgb(16 23 28 / 0.08), 0 18px 44px -14px rgb(16 23 28 / 0.32);
+  /* behind a dialog or the palette */
+  --backdrop: rgb(23 28 32 / 0.5);
+  /* the 3D stage inside the application: titanium sheet under the model, graphite controls on it */
+  --stage-top: #eef0f1;
+  --stage-bottom: #cdd3d7;
+  --stage-ink: #10171c;
+  --stage-ink-2: #44515b;
+  --stage-panel: rgb(250 251 251 / 0.92);
+  --stage-line: #b9c1c7;
+  --stage-hover: rgb(16 23 28 / 0.07);
+  /* shape: precise, small radii; the chamfer is the one signature corner */
+  --r-ctl: 3px;
+  --r-panel: 4px;
+  --chamfer: 9px;
+  /* motion: tiers of 140 / 220 / 360 / 600 ms. React fast, settle slowly, leave faster than you arrive */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-camera: cubic-bezier(0.65, 0, 0.35, 1);
   --ease: var(--ease-out);
-  --t-press: 110ms;
-  --t-hover: 160ms;
-  --t-list: 200ms;
-  --t-panel: 260ms;
+  --t-press: 100ms;
+  --t-hover: 140ms;
+  --t-list: 220ms;
+  --t-panel: 360ms;
+  --t-scene: 600ms;
   color-scheme: light;
 }
-/* The same roles on graphite. */
+/* graphite: the same roles at night */
 [data-theme='dark'] {
-  --canvas: #11161b;
-  --surface: #182027;
-  --sunken: #141a20;
-  --ink: #e6ebee;
-  --ink-2: #a8b5bf;
-  --ink-3: #93a0ab;
-  --line: #2b353f;
-  --line-strong: #6f7c88;
-  --aero: #8fb0f5;
-  --aero-deep: #b5cbfa;
-  --aero-tint: #1e2b45;
-  --aero-line: #3d5488;
-  --bad: #ff9b8f;
-  --bad-tint: #3a1f1d;
-  --warn: #f2bc63;
-  --warn-tint: #33281a;
-  --info: #c0b5ff;
-  --info-tint: #27233f;
-  --idle: #aeb9c2;
-  --ok: #80d6a8;
-  --ok-tint: #17302a;
-  --field: #12181e;
-  --on-aero: #0f1a33;
-  --shadow: rgb(0 0 0 / 0.45);
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  --canvas: #0d1013;
+  --surface: #14191d;
+  --raised: #1a2025;
+  --sunken: #090c0e;
+  --ink: #e6eaec;
+  --ink-2: #a3aeb6;
+  --ink-3: #8b979f;
+  --line: #242b31;
+  --line-strong: #5a656e;
+  --aero: #e6eaec;
+  --aero-deep: #ffffff;
+  --on-aero: #0d1013;
+  --marker: #f2c230;
+  --marker-ink: #14110a;
+  --marker-deep: #f2c230;
+  --aero-tint: #2e2812;
+  --aero-line: #a98516;
+  --focus: #f2c230;
+  --bad: #ff8b7e;
+  --bad-tint: #3a1c19;
+  --warn: #f39d55;
+  --warn-tint: #36230f;
+  --info: #aeb2ff;
+  --info-tint: #23243d;
+  --idle: #a6b1b9;
+  --ok: #72d3a0;
+  --ok-tint: #142d22;
+  --field: #0f1316;
+  --shadow: rgb(0 0 0 / 0.5);
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.35), 0 18px 44px -14px rgb(0 0 0 / 0.7);
+  --backdrop: rgb(0 0 0 / 0.66);
   color-scheme: dark;
+  --stage-top: #283035;
+  --stage-bottom: #0b0e10;
+  --stage-ink: #e6eaec;
+  --stage-ink-2: #9aa6ae;
+  --stage-panel: rgb(20 25 29 / 0.9);
+  --stage-line: #34404a;
+  --stage-hover: rgb(255 255 255 / 0.07);
 }
 
 @theme inline {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -113,17 +145,23 @@
   .num {
     font-variant-numeric: tabular-nums;
   }
+  /* headings in Archivo, slightly expanded: an engineering plate, not a magazine */
+  /* the page's title is its plate's headline */
   h1 {
-    font-size: 24px;
-    font-weight: 620;
-    letter-spacing: -0.022em;
-    line-height: 1.2;
+    font-family: var(--font-display);
+    font-size: clamp(30px, 2.2vw + 8px, 40px);
+    font-weight: 640;
+    font-stretch: 106%;
+    letter-spacing: -0.024em;
+    line-height: 1.12;
   }
   h2 {
+    font-family: var(--font-display);
     font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.012em;
-    line-height: 1.35;
+    font-weight: 620;
+    font-stretch: 104%;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
   }
   h3 {
     font-size: 14px;
@@ -131,9 +169,17 @@
   }
   a {
     color: var(--aero);
+    text-decoration-color: var(--aero-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
   a:hover {
     text-decoration: underline;
+    text-decoration-color: currentColor;
+  }
+  ::selection {
+    background: var(--marker);
+    color: var(--marker-ink);
   }
   button,
   [type='button'],
@@ -144,7 +190,7 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 2px solid var(--aero);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   svg[class*='lucide'] {
@@ -184,6 +230,8 @@
     color: var(--ink);
     font-weight: 500;
     white-space: nowrap;
+    /* a link set as a button, also inside running text */
+    text-decoration: none;
     transition:
       background var(--t-hover) var(--ease-out),
       border-color var(--t-hover) var(--ease-out),
@@ -207,15 +255,25 @@
   .btn[aria-busy='true'] {
     cursor: progress;
   }
+  /* the one primary action of an area: graphite with a chamfered corner, like a cut plate */
   .btn-primary {
-    background: var(--aero);
-    border-color: var(--aero);
+    --fill: var(--aero);
+    border-color: transparent;
+    background: linear-gradient(225deg, transparent calc(var(--chamfer) - 0.5px), var(--fill) var(--chamfer));
+    background-origin: border-box;
     color: var(--on-aero);
+    padding: 0 18px 0 14px;
   }
   .btn-primary:hover:not(:disabled) {
-    background: var(--aero-deep);
-    border-color: var(--aero-deep);
+    --fill: var(--aero-deep);
+    border-color: transparent;
+    background: linear-gradient(225deg, transparent calc(var(--chamfer) - 0.5px), var(--fill) var(--chamfer));
     color: var(--on-aero);
+  }
+  .btn-primary:disabled {
+    --fill: var(--sunken);
+    border-color: transparent;
+    background: linear-gradient(225deg, transparent calc(var(--chamfer) - 0.5px), var(--fill) var(--chamfer));
   }
   .btn-quiet {
     border-color: transparent;
@@ -225,7 +283,7 @@
   }
   .btn-quiet:hover:not(:disabled) {
     border-color: transparent;
-    background: var(--aero-tint);
+    background: var(--sunken);
   }
   .btn-icon {
     width: 34px;
@@ -264,38 +322,79 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  /* filter chips: real toggles with a pressed state and a count */
+  /* filter chips, set as the ledger's tally: each state is a cell with its count from the server set large and its
+     name below, divided by hairlines. They stay toggles; the pressed one is marked with the pen along its top edge. */
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    border-block: 1px solid var(--line);
   }
   .chip {
-    display: inline-flex;
-    align-items: center;
+    position: relative;
+    display: grid;
+    justify-items: start;
+    align-content: end;
     gap: 6px;
-    min-height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--ink);
+    min-width: 116px;
+    min-height: 76px;
+    padding: 12px 22px 11px 16px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
     font-size: 13px;
+    text-align: left;
     transition:
       background var(--t-hover) var(--ease-out),
-      border-color var(--t-hover) var(--ease-out);
+      color var(--t-hover) var(--ease-out);
   }
   .chip:hover {
-    border-color: var(--line-strong);
+    background: var(--aero-tint);
+    color: var(--ink);
+  }
+  .chip::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 3px;
+    background: var(--marker);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--t-list) var(--ease-out);
   }
   .chip[aria-pressed='true'] {
-    border-color: var(--aero);
-    background: var(--aero-tint);
-    box-shadow: inset 0 0 0 1px var(--aero);
+    color: var(--ink);
+  }
+  .chip[aria-pressed='true']::before {
+    transform: none;
   }
   .chip .count {
+    order: -1;
+    min-height: 1em;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 560;
+    font-stretch: 112%;
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    color: var(--ink);
+  }
+  @media (max-width: 560px) {
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .chip {
+      min-width: 0;
+      min-height: 64px;
+      padding: 10px 10px 9px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: -1px;
+    }
+    .chip .count {
+      font-size: 24px;
+    }
   }
   /* segmented control for real views or modes */
   .segmented {
@@ -403,10 +502,137 @@
     color: var(--bad);
   }
   .cdk-overlay-dark-backdrop {
-    background: rgb(23 28 32 / 0.5);
+    background: var(--backdrop);
   }
   .sheet {
     animation: sheet-in 180ms var(--ease);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Titanium Ledger primitives */
+  /* a functional identifier in instrument type: station, unit, zone. Never a decorative label above a heading */
+  .ident {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  /* figures read from the API, set large in expanded Archivo with aligned digits */
+  .figure {
+    font-family: var(--font-display);
+    font-weight: 560;
+    font-stretch: 112%;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  /* a ruled row of figures, each with its words below: the overview's open work, a run's tests and coverage */
+  .figures {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    border-block: 1px solid var(--line-strong);
+  }
+  .figures > * {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    padding: 18px 20px 18px 0;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .figures > * + * {
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+  }
+  .figures .figure {
+    font-size: clamp(40px, 2.4vw + 18px, 52px);
+    color: var(--ink);
+  }
+  /* a figure that leads to its register underlines its words in the marker */
+  .figures > a:hover > :nth-child(2) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--marker);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 860px) {
+    .figures {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .figures > :nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .figures > :nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 660;
+    font-stretch: 104%;
+    letter-spacing: -0.038em;
+    line-height: 0.96;
+  }
+  /* a drawing's title block: labelled cells divided by hairlines (the sign-in plate, the overview's drawing) */
+  .title-block {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .title-block > div {
+    display: grid;
+    gap: 2px;
+    padding: 7px 12px 8px;
+  }
+  .title-block > div + div {
+    border-left: 1px solid var(--line);
+  }
+  .title-block dd {
+    font-size: 12.5px;
+  }
+  /* a drawing plate: hairline frame with registration ticks at the corners */
+  .plate {
+    position: relative;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .plate::before,
+  .plate::after {
+    content: '';
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    border-color: var(--line-strong);
+    border-style: solid;
+  }
+  .plate::before {
+    top: -5px;
+    left: -5px;
+    border-width: 1px 0 0 1px;
+  }
+  .plate::after {
+    right: -5px;
+    bottom: -5px;
+    border-width: 0 1px 1px 0;
+  }
+  /* the selection mark shared by lists, rows and the model: a yellow bar on the leading edge */
+  .marked {
+    background: var(--aero-tint);
+    box-shadow: inset 3px 0 0 var(--marker);
   }
 }
 @keyframes sheet-in {

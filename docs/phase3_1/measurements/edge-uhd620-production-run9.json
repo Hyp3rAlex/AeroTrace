@@ -1,0 +1,650 @@
+{
+ "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00003EA0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "viewport": {
+  "w": 1528,
+  "h": 732,
+  "dpr": 1.25,
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+ },
+ "cases": [
+  {
+   "name": "cold: entrance load",
+   "ms": 3496,
+   "frames": 148,
+   "p50": 16.7,
+   "p95": 33.3,
+   "p99": 216.4,
+   "max": 382.9,
+   "over25": 9,
+   "over33": 6,
+   "over50": 6,
+   "over100": 3,
+   "inputToFrameP50": null,
+   "inputToFrameP95": null,
+   "moves": 0,
+   "longFrames": [
+    {
+     "s": 164,
+     "d": 97,
+     "b": 39,
+     "scripts": [
+      "chunk-BJJYflJK.js:? 15ms http://localhost:4310/chunk-BJJYflJK.js",
+      "main-23GTACFB.js:? 21ms import.then",
+      "main-23GTACFB.js:? 11ms FrameRequestCallback"
+     ]
+    },
+    {
+     "s": 265,
+     "d": 102,
+     "b": 51,
+     "scripts": [
+      ":? 92ms TimerHandler:setTimeout"
+     ]
+    },
+    {
+     "s": 446,
+     "d": 64,
+     "b": 13,
+     "scripts": [
+      ":? 62ms TimerHandler:setTimeout"
+     ]
+    },
+    {
+     "s": 554,
+     "d": 179,
+     "b": 0,
+     "scripts": []
+    },
+    {
+     "s": 883,
+     "d": 152,
+     "b": 85,
+     "scripts": [
+      "chunk-CK5agWhV.js:r 30ms TimerHandler:setTimeout",
+      "chunk-CK5agWhV.js:? 89ms FrameRequestCallback",
+      "main-23GTACFB.js:? 9ms FrameRequestCallback"
+     ]
+    },
+    {
+     "s": 1035,
+     "d": 453,
+     "b": 0,
+     "scripts": [
+      "chunk-CK5agWhV.js:? 10ms FrameRequestCallback"
+     ]
+    }
+   ],
+   "responseEnd": 26,
+   "domContentLoaded": 113,
+   "load": 121,
+   "sceneReadyMs": 929
+  },
+  {
+   "name": "cold: entrance lens sweep and park",
+   "ms": 7434,
+   "frames": 443,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 17,
+   "max": 33.3,
+   "over25": 2,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 6.2,
+   "inputToFrameP95": 14.6,
+   "moves": 251,
+   "longFrames": [],
+   "lens": {
+    "lagMsP50": 55,
+    "lagMsP90": 993,
+    "samples": 348
+   }
+  },
+  {
+   "name": "cold: sign-in reveal to overview",
+   "ms": 2520,
+   "frames": 144,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 50,
+   "max": 66.6,
+   "over25": 3,
+   "over33": 2,
+   "over50": 1,
+   "over100": 0,
+   "inputToFrameP50": 15.4,
+   "inputToFrameP95": 15.4,
+   "moves": 1,
+   "longFrames": [
+    {
+     "s": 14108,
+     "d": 92,
+     "b": 0,
+     "scripts": [
+      "main-23GTACFB.js:? 16ms TimerHandler:setTimeout"
+     ]
+    }
+   ],
+   "overviewSceneReadyAfterClickMs": 994
+  },
+  {
+   "name": "cold: overview lens sweep and park",
+   "ms": 5381,
+   "frames": 321,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 17,
+   "max": 33.3,
+   "over25": 1,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 6.5,
+   "inputToFrameP95": 15.7,
+   "moves": 179,
+   "longFrames": [],
+   "lens": {
+    "lagMsP50": 53,
+    "lagMsP90": 134,
+    "samples": 154
+   }
+  },
+  {
+   "name": "cold: open workspace",
+   "ms": 2562,
+   "frames": 140,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 50,
+   "max": 166.5,
+   "over25": 4,
+   "over33": 2,
+   "over50": 1,
+   "over100": 1,
+   "inputToFrameP50": 10.4,
+   "inputToFrameP95": 10.4,
+   "moves": 1,
+   "longFrames": [
+    {
+     "s": 22654,
+     "d": 169,
+     "b": 117,
+     "scripts": [
+      ":? 161ms TimerHandler:setTimeout",
+      "chunk-B3zlG2G7.js:? 5ms ResizeObserverCallback"
+     ]
+    }
+   ],
+   "pinsAfterClickMs": 1055
+  },
+  {
+   "name": "cold: workspace orbit drag",
+   "ms": 4370,
+   "frames": 261,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.8,
+   "max": 17.1,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 7.7,
+   "inputToFrameP95": 14.8,
+   "moves": 122,
+   "longFrames": []
+  },
+  {
+   "name": "cold: switch to drawing",
+   "ms": 1296,
+   "frames": 76,
+   "p50": 16.6,
+   "p95": 16.8,
+   "p99": 33.4,
+   "max": 33.4,
+   "over25": 1,
+   "over33": 1,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 7.4,
+   "inputToFrameP95": 7.4,
+   "moves": 1,
+   "longFrames": [],
+   "drawingReadyMs": 287
+  },
+  {
+   "name": "cold: workspace drawing lens sweep",
+   "ms": 5355,
+   "frames": 320,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 17,
+   "max": 18.2,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 6.8,
+   "inputToFrameP95": 15.7,
+   "moves": 173,
+   "longFrames": []
+  },
+  {
+   "name": "cold: explode and assemble",
+   "ms": 3740,
+   "frames": 222,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 17,
+   "max": 33.4,
+   "over25": 1,
+   "over33": 1,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 11.1,
+   "inputToFrameP95": 11.1,
+   "moves": 2,
+   "longFrames": []
+  },
+  {
+   "name": "cold: switch to dark in drawing mode",
+   "ms": 1286,
+   "frames": 76,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 17.1,
+   "max": 17.1,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 7.4,
+   "inputToFrameP95": 7.4,
+   "moves": 1,
+   "longFrames": []
+  },
+  {
+   "name": "cold: back to overview, dark",
+   "ms": 1833,
+   "frames": 109,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 17,
+   "max": 17.1,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 15,
+   "inputToFrameP95": 15,
+   "moves": 1,
+   "longFrames": []
+  },
+  {
+   "name": "cold: sign out to entrance, dark",
+   "ms": 1697,
+   "frames": 100,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 33.3,
+   "max": 33.3,
+   "over25": 1,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 8.1,
+   "inputToFrameP95": 8.1,
+   "moves": 1,
+   "longFrames": []
+  },
+  {
+   "name": "cold: open the walkthrough, dark",
+   "ms": 1467,
+   "frames": 82,
+   "p50": 16.7,
+   "p95": 17,
+   "p99": 100,
+   "max": 100,
+   "over25": 1,
+   "over33": 1,
+   "over50": 1,
+   "over100": 0,
+   "inputToFrameP50": 11.6,
+   "inputToFrameP95": 11.6,
+   "moves": 1,
+   "longFrames": [
+    {
+     "s": 52661,
+     "d": 105,
+     "b": 55,
+     "scripts": [
+      "chunk-BMs9LS90.js:? 103ms import.then"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cold: walkthrough scroll, dark",
+   "ms": 9839,
+   "frames": 590,
+   "p50": 16.6,
+   "p95": 16.9,
+   "p99": 17,
+   "max": 17.1,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 15.5,
+   "inputToFrameP95": 15.5,
+   "moves": 1,
+   "longFrames": []
+  },
+  {
+   "name": "warm1: entrance load",
+   "ms": 2370,
+   "frames": 133,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 33.3,
+   "max": 33.4,
+   "over25": 5,
+   "over33": 1,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": null,
+   "inputToFrameP95": null,
+   "moves": 0,
+   "longFrames": [
+    {
+     "s": 309,
+     "d": 56,
+     "b": 0,
+     "scripts": [
+      "chunk-CK5agWhV.js:r 8ms TimerHandler:setTimeout",
+      "main-23GTACFB.js:? 7ms TimerHandler:setTimeout",
+      "chunk-CK5agWhV.js:? 35ms FrameRequestCallback"
+     ]
+    },
+    {
+     "s": 1042,
+     "d": 64,
+     "b": 0,
+     "scripts": []
+    }
+   ],
+   "responseEnd": 8,
+   "domContentLoaded": 84,
+   "load": 84,
+   "sceneReadyMs": 323
+  },
+  {
+   "name": "warm1: entrance lens sweep and park",
+   "ms": 7408,
+   "frames": 444,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 17,
+   "max": 17.1,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 6.9,
+   "inputToFrameP95": 15.2,
+   "moves": 256,
+   "longFrames": [],
+   "lens": {
+    "lagMsP50": 55,
+    "lagMsP90": 980,
+    "samples": 347
+   }
+  },
+  {
+   "name": "warm1: sign-in reveal to overview",
+   "ms": 2326,
+   "frames": 137,
+   "p50": 16.7,
+   "p95": 16.9,
+   "p99": 33.2,
+   "max": 33.3,
+   "over25": 2,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 10.3,
+   "inputToFrameP95": 10.3,
+   "moves": 1,
+   "longFrames": [],
+   "overviewSceneReadyAfterClickMs": 809
+  },
+  {
+   "name": "warm1: overview lens sweep and park",
+   "ms": 5374,
+   "frames": 321,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 17,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 6.3,
+   "inputToFrameP95": 14.8,
+   "moves": 188,
+   "longFrames": [],
+   "lens": {
+    "lagMsP50": 52,
+    "lagMsP90": 137,
+    "samples": 154
+   }
+  },
+  {
+   "name": "warm1: open workspace",
+   "ms": 1850,
+   "frames": 108,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 33.3,
+   "max": 33.3,
+   "over25": 2,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 11,
+   "inputToFrameP95": 11,
+   "moves": 1,
+   "longFrames": [],
+   "pinsAfterClickMs": 334
+  },
+  {
+   "name": "warm1: workspace orbit drag",
+   "ms": 4355,
+   "frames": 260,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 16.8,
+   "max": 16.9,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 8,
+   "inputToFrameP95": 15.6,
+   "moves": 126,
+   "longFrames": []
+  },
+  {
+   "name": "warm1: switch to drawing",
+   "ms": 1120,
+   "frames": 65,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 33.4,
+   "max": 33.4,
+   "over25": 1,
+   "over33": 1,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 7.1,
+   "inputToFrameP95": 7.1,
+   "moves": 1,
+   "longFrames": [],
+   "drawingReadyMs": 105
+  },
+  {
+   "name": "warm1: workspace drawing lens sweep",
+   "ms": 5367,
+   "frames": 321,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 16.8,
+   "max": 17,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 6.3,
+   "inputToFrameP95": 14.7,
+   "moves": 193,
+   "longFrames": []
+  },
+  {
+   "name": "warm1: explode and assemble",
+   "ms": 3321,
+   "frames": 199,
+   "p50": 16.6,
+   "p95": 16.8,
+   "p99": 16.8,
+   "max": 16.8,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 11.3,
+   "inputToFrameP95": 11.3,
+   "moves": 2,
+   "longFrames": []
+  },
+  {
+   "name": "warm1: switch to dark in drawing mode",
+   "ms": 1260,
+   "frames": 75,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 16.8,
+   "max": 16.8,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 12,
+   "inputToFrameP95": 12,
+   "moves": 1,
+   "longFrames": []
+  },
+  {
+   "name": "warm1: back to overview, dark",
+   "ms": 1796,
+   "frames": 106,
+   "p50": 16.6,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 33.3,
+   "over25": 1,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 11.6,
+   "inputToFrameP95": 11.6,
+   "moves": 1,
+   "longFrames": []
+  },
+  {
+   "name": "warm1: sign out to entrance, dark",
+   "ms": 1755,
+   "frames": 101,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 33.4,
+   "max": 50,
+   "over25": 2,
+   "over33": 2,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 11.2,
+   "inputToFrameP95": 11.2,
+   "moves": 1,
+   "longFrames": [
+    {
+     "s": 38473,
+     "d": 55,
+     "b": 0,
+     "scripts": [
+      "chunk-CK5agWhV.js:? 36ms FrameRequestCallback"
+     ]
+    },
+    {
+     "s": 38540,
+     "d": 54,
+     "b": 0,
+     "scripts": []
+    }
+   ]
+  },
+  {
+   "name": "warm1: open the walkthrough, dark",
+   "ms": 1511,
+   "frames": 82,
+   "p50": 16.6,
+   "p95": 16.8,
+   "p99": 99.9,
+   "max": 99.9,
+   "over25": 3,
+   "over33": 2,
+   "over50": 1,
+   "over100": 0,
+   "inputToFrameP50": 10.7,
+   "inputToFrameP95": 10.7,
+   "moves": 1,
+   "longFrames": [
+    {
+     "s": 40089,
+     "d": 63,
+     "b": 0,
+     "scripts": [
+      "main-23GTACFB.js:? 9ms import.then",
+      "main-23GTACFB.js:? 48ms TimerHandler:setTimeout"
+     ]
+    },
+    {
+     "s": 40159,
+     "d": 110,
+     "b": 59,
+     "scripts": [
+      "chunk-BMs9LS90.js:? 107ms import.then"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "warm1: walkthrough scroll, dark",
+   "ms": 9562,
+   "frames": 573,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.8,
+   "max": 17.6,
+   "over25": 0,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "inputToFrameP50": 7.2,
+   "inputToFrameP95": 7.2,
+   "moves": 1,
+   "longFrames": []
+  }
+ ]
+}

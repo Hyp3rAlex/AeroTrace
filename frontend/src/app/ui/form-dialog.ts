@@ -145,20 +145,38 @@ export interface FormDialogData {
       gap: 16px;
       padding: 24px;
       width: min(520px, calc(100vw - 24px));
-      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
       overflow: auto;
+      /* a focused field never hides under the title or the buttons */
+      scroll-padding-block: 96px 84px;
       background: var(--surface);
-      border-radius: 8px;
-      box-shadow: 0 24px 60px rgb(23 28 32 / 0.35);
+      border: 1px solid var(--line);
+      border-radius: var(--r-panel);
+      box-shadow: var(--shadow-2);
     }
+    /* a long form scrolls between its title and its buttons, which stay in view */
     header {
+      position: sticky;
+      z-index: 1;
+      top: -24px;
       display: grid;
       gap: 4px;
+      margin: -24px -24px 0;
+      padding: 24px 24px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
     }
     footer {
+      position: sticky;
+      z-index: 1;
+      bottom: -24px;
       display: flex;
       justify-content: flex-end;
       gap: 8px;
+      margin: 0 -24px -24px;
+      padding: 14px 24px 24px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
     }
     .check {
       grid-template-columns: 1fr auto;

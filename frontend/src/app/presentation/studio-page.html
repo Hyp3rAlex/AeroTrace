@@ -8,7 +8,20 @@
     <a href="/studio#verification">Verification</a>
     <a href="/studio#architecture">Technical details</a>
   </nav>
-  <a class="open" routerLink="/assets">Open AeroTrace</a>
+  <button
+    type="button"
+    class="btn btn-quiet btn-icon"
+    [attr.aria-label]="theme.name() === 'dark' ? 'Use light colours' : 'Use dark colours'"
+    [title]="theme.name() === 'dark' ? 'Use light colours' : 'Use dark colours'"
+    (click)="theme.toggle()"
+  >
+    @if (theme.name() === 'dark') {
+      <svg lucideSun aria-hidden="true"></svg>
+    } @else {
+      <svg lucideMoon aria-hidden="true"></svg>
+    }
+  </button>
+  <a class="btn btn-primary" routerLink="/assets">Open AeroTrace</a>
 </header>
 
 <main>
@@ -21,7 +34,7 @@
           decision can be followed back to what was measured.
         </p>
         <p class="actions">
-          <a class="cta" routerLink="/assets">Open AeroTrace</a>
+          <a class="btn btn-primary cta" routerLink="/assets">Open AeroTrace</a>
           <a class="quiet" href="/studio#workflow">Explore the workflow</a>
         </p>
         <p class="legal">Portfolio demonstrator. Synthetic inspection data, not for operational use.</p>
@@ -49,7 +62,7 @@
           Take the assembly apart and select a part. In the application the colour of each part comes from its recorded inspections. In the
           demo data, one inspection of the fan rotor measured outside its limits and opened a finding.
         </p>
-        <article class="card" aria-label="Example inspection from the demo data">
+        <article class="card plate" aria-label="Example inspection from the demo data">
           <p class="line">
             <span class="ref">{{ chain.inspection.ref }}</span><span>{{ chain.component.name }}, {{ chain.asset.ref }}</span>
           </p>
@@ -82,7 +95,7 @@
           @if (model() === 'failed') {
             <p>This browser cannot draw the 3D model. The drawing shows the same assembly.</p>
           } @else if (model() === 'off') {
-            <button type="button" class="ghost" (click)="showModel()">Show the 3D model</button>
+            <button type="button" class="btn" (click)="showModel()">Show the 3D model</button>
           }
         </div>
       } @else {
@@ -102,7 +115,7 @@
             /></label>
             <button
               type="button"
-              class="ghost"
+              class="btn"
               [attr.aria-pressed]="selected() === chain.component.meshKey"
               (click)="toggle(chain.component.meshKey)"
             >

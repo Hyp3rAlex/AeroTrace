@@ -13,7 +13,18 @@ import {
   percent,
   ratioText,
 } from '../core/labels';
-import { Page, RunComparison, RunDetail, RunSummary, StageStatus, Suite, TestCategory, TestCounts, TestResult } from '../core/models';
+import {
+  Coverage,
+  Page,
+  RunComparison,
+  RunDetail,
+  RunSummary,
+  StageStatus,
+  Suite,
+  TestCategory,
+  TestCounts,
+  TestResult,
+} from '../core/models';
 import { RouterLink } from '@angular/router';
 import { LoadError } from '../ui/load-error';
 import { Status } from '../ui/status';
@@ -126,6 +137,12 @@ export class RunReport {
     }
     return [...groups.values()];
   });
+
+  /** One coverage figure's words: what was measured, how much of it, and the gate recorded with the run. */
+  protected coverageText(c: Coverage): string {
+    const what = `${c.scope === 'BACKEND' ? 'Backend' : 'Frontend'} ${c.metric === 'LINE' ? 'lines' : 'branches'}, ${c.covered} of ${c.total}`;
+    return c.minimum == null ? what : `${what}, gate ${ratioText(c.minimum)}`;
+  }
 
   protected summary(c: TestCounts): string {
     const parts = [`${c.passed} passed`];

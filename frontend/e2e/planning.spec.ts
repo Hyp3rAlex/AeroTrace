@@ -41,7 +41,7 @@ test('a risk and a decision are planned, decided by a second person, and kept in
   await expect(details.getByText('Not assessed yet')).toBeVisible();
 
   // the overview counts it and leads back to it
-  await page.getByRole('navigation', { name: 'Planning' }).getByRole('link', { name: 'Overview' }).click();
+  await page.getByRole('navigation', { name: 'Planning' }).getByRole('link', { name: 'Summary' }).click();
   await page.getByRole('link', { name: `Labels hidden ${mark}` }).click();
   await expect(details.getByRole('heading', { name: `Labels hidden ${mark}` })).toBeVisible();
 

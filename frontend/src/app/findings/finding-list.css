@@ -14,9 +14,6 @@
 .filters .clear {
   min-height: 36px;
 }
-.page-head + .chips {
-  margin-top: -6px;
-}
 .pager {
   display: flex;
   gap: 8px;
@@ -117,7 +114,7 @@ tbody tr:hover {
 }
 tbody tr.on {
   background: var(--aero-tint);
-  box-shadow: inset 3px 0 0 var(--aero);
+  box-shadow: inset 3px 0 0 var(--marker);
 }
 .overdue {
   color: var(--bad);

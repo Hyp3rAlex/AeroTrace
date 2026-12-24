@@ -11,6 +11,13 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/studio-page').then((m) => m.StudioPage),
   },
   {
+    // Phase 3.1 motion experiments: no data, no sign-in
+    path: 'lab/motion',
+    title: 'Motion lab | AeroTrace',
+    loadComponent: () => import('./lab/motion-lab').then((m) => m.MotionLab),
+  },
+  { path: 'lab/bench', title: 'Motion bench | AeroTrace', loadComponent: () => import('./lab/bench').then((m) => m.Bench) },
+  {
     // outside the shell: the page is made for paper; before the shell, whose last child takes every other address
     path: 'findings/:ref/packet',
     title: 'Review packet | AeroTrace',
@@ -20,9 +27,16 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [signedIn],
+    data: { preload: true },
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'assets' },
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      {
+        path: 'overview',
+        title: 'Overview | AeroTrace',
+        data: { preload: true },
+        loadComponent: () => import('./overview/overview').then((m) => m.Overview),
+      },
       {
         path: 'assets',
         pathMatch: 'full',
@@ -30,7 +44,12 @@ export const routes: Routes = [
         canActivate: [openFirstAsset],
         loadComponent: () => import('./workspace/no-assets').then((m) => m.NoAssets),
       },
-      { path: 'assets/:ref', title: 'Assets | AeroTrace', loadComponent: () => import('./workspace/workspace').then((m) => m.Workspace) },
+      {
+        path: 'assets/:ref',
+        title: 'Assets | AeroTrace',
+        data: { preload: true },
+        loadComponent: () => import('./workspace/workspace').then((m) => m.Workspace),
+      },
       {
         path: 'findings',
         title: 'Findings | AeroTrace',

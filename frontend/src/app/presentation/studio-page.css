@@ -1,13 +1,11 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: var(--studio);
-  color: var(--studio-ink);
+  background: var(--canvas);
+  color: var(--ink);
   --gut: clamp(20px, 5vw, 72px);
-  /* the studio is dark in both themes, so its accent does not follow the theme */
-  --cta: #285ac7;
 }
-a {
+a:not(.btn) {
   color: inherit;
 }
 .skip {
@@ -25,10 +23,10 @@ a {
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 12px var(--gut);
-  background: color-mix(in srgb, var(--studio) 88%, transparent);
-  border-bottom: 1px solid var(--studio-3);
+  gap: 16px;
+  padding: 10px var(--gut);
+  background: color-mix(in srgb, var(--canvas) 90%, transparent);
+  border-bottom: 1px solid var(--line);
   backdrop-filter: blur(8px);
 }
 .bar nav {
@@ -36,23 +34,18 @@ a {
   gap: 20px;
   margin-right: auto;
   font-size: 13.5px;
-  color: var(--studio-ink-2);
+  color: var(--ink-2);
 }
 .bar nav a,
 .quiet {
   text-decoration: none;
 }
 .bar nav a:hover {
-  color: var(--studio-ink);
+  color: var(--ink);
 }
-.open,
 .cta {
-  padding: 8px 14px;
-  border-radius: var(--r-ctl);
-  background: var(--cta);
-  color: #fff;
-  font-weight: 550;
-  text-decoration: none;
+  min-height: 40px;
+  padding-inline: 18px;
 }
 .story {
   display: grid;
@@ -60,7 +53,7 @@ a {
 }
 .chapters {
   padding: 0 var(--gut);
-  border-right: 1px solid var(--studio-3);
+  border-right: 1px solid var(--line);
 }
 .hero,
 .chapter {
@@ -84,7 +77,6 @@ h1 span {
 }
 h1 span + span {
   animation-delay: 90ms;
-  color: #9db8f2;
 }
 /* position only: the headline is visible, and counted as painted, from the first frame */
 @keyframes rise {
@@ -95,7 +87,7 @@ h1 span + span {
 .lead {
   max-width: 46ch;
   font-size: 17px;
-  color: var(--studio-ink-2);
+  color: var(--ink-2);
 }
 .actions {
   display: flex;
@@ -107,7 +99,7 @@ h1 span + span {
 .small,
 .caption {
   font-size: 12.5px;
-  color: var(--studio-ink-2);
+  color: var(--ink-2);
 }
 /* each chapter is a node on the trace line that runs down the chapters' edge */
 .chapter {
@@ -122,8 +114,10 @@ h1 span + span {
   content: attr(data-trace);
   position: absolute;
   top: calc(10vh - 22px);
+  padding-left: 11px;
+  border-left: 3px solid var(--marker);
   font: 500 12px var(--font-mono);
-  color: #9db8f2;
+  color: var(--ink-2);
 }
 .chapter h2 {
   font-size: clamp(26px, 2.6vw, 36px);
@@ -132,20 +126,16 @@ h1 span + span {
 }
 .chapter p {
   max-width: 52ch;
-  color: var(--studio-ink-2);
+  color: var(--ink-2);
 }
 .chapter .record {
-  color: var(--studio-ink);
+  color: var(--ink);
 }
 .card {
   display: grid;
   gap: 10px;
   max-width: 420px;
   padding: 16px;
-  border-radius: var(--r-panel);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-2);
 }
 .card .line {
   display: flex;
@@ -159,10 +149,11 @@ h1 span + span {
   top: 57px;
   height: calc(100vh - 57px);
   overflow: hidden;
+  /* graph paper, as under the drawings in the application */
   background:
-    linear-gradient(var(--studio-3) 1px, transparent 1px) 0 0 / 32px 32px,
-    linear-gradient(90deg, var(--studio-3) 1px, transparent 1px) 0 0 / 32px 32px,
-    var(--studio-2);
+    linear-gradient(color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(var(--stage-top), var(--stage-bottom));
 }
 canvas {
   display: block;
@@ -190,8 +181,7 @@ canvas {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #9db8f2;
-  box-shadow: 0 0 18px #285ac7;
+  background: var(--marker);
 }
 .controls {
   position: absolute;
@@ -213,15 +203,11 @@ canvas {
   left: 20px;
   bottom: 14px;
 }
-.ghost {
-  padding: 7px 12px;
-  border: 1px solid var(--studio-ink-2);
-  border-radius: var(--r-ctl);
-  color: var(--studio-ink);
-}
-.ghost[aria-pressed='true'] {
-  border-color: #9db8f2;
-  background: color-mix(in srgb, var(--cta) 35%, transparent);
+/* a pressed part carries the selection mark, as a selected row does in the application */
+.controls .btn[aria-pressed='true'] {
+  border-color: var(--aero-line);
+  background: var(--aero-tint);
+  box-shadow: inset 3px 0 0 var(--marker);
 }
 .still {
   display: none;

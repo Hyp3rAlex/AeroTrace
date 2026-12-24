@@ -17,7 +17,7 @@ test('a deviation goes from failed inspection to reviewed resolution and leaves 
   const title = `Base plate out of flatness ${Date.now()}`;
 
   // Engineer: find the asset through the registry and inspect a component
-  await signIn(page, 'engineer');
+  await signIn(page, 'engineer', '/assets');
   await page.getByLabel('Search assets').fill('balancing');
   await expect(page.getByText('Turbofan display assembly', { exact: true }).first()).toBeVisible(); // the open asset stays on stage
   await page.getByRole('link', { name: /Rotor balancing fixture/ }).click();

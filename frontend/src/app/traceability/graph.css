@@ -41,7 +41,7 @@ header p {
 }
 .views [aria-pressed='true'] {
   background: var(--aero-tint);
-  border-color: var(--aero);
+  border-color: var(--aero-line);
   color: var(--aero-deep);
 }
 .split {
@@ -89,7 +89,7 @@ svg path.between {
   stroke-dasharray: 5 4;
 }
 svg path.hot {
-  stroke: var(--aero);
+  stroke: var(--aero-line);
   stroke-width: 2;
 }
 .node {
@@ -111,7 +111,7 @@ svg path.hot {
   box-shadow: 0 2px 8px var(--shadow);
 }
 .node[aria-pressed='true'] {
-  border-color: var(--aero);
+  border-color: var(--aero-line);
   background: var(--aero-tint);
 }
 .node .top {

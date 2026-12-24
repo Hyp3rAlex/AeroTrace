@@ -60,7 +60,7 @@ test.describe('Aerospace Studio', () => {
     // nothing is wider than the screen
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-    // the studio is dark in both themes, so both are checked
+    // the studio follows the theme, so both tones are checked
     for (const theme of ['light', 'dark']) {
       await page.evaluate((t) => localStorage.setItem('aerotrace.theme', t), theme);
       await page.reload();

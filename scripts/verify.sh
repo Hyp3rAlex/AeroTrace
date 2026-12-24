@@ -41,7 +41,10 @@ if step BUILD build; then
   step FRONTEND_TESTS frontend_tests || FAILED=1
   wait $BACKEND || FAILED=1
   cp frontend/test-results/frontend.xml $OUT/frontend.xml 2>/dev/null
-  if step CONTAINER_BUILD docker compose build; then step E2E_TESTS scripts/e2e.sh || FAILED=1; else FAILED=1; fi
+  # built as the images of the separate test stack of scripts/e2e.sh, so the demo's images (project aerotrace) keep
+  # their tags; the passwords only satisfy compose.yaml and are not stored in the images
+  if step CONTAINER_BUILD env COMPOSE_PROJECT_NAME=aerotrace-e2e AEROTRACE_DB_PASSWORD=e2e-only AEROTRACE_DEMO_PASSWORD=e2e-only docker compose build
+  then step E2E_TESTS scripts/e2e.sh || FAILED=1; else FAILED=1; fi
 else
   FAILED=1
 fi

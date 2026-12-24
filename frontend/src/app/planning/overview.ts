@@ -86,7 +86,7 @@ export function dueTarget(d: DueItem): { path: string[]; params?: Params } {
   template: `
     <div class="page">
       <header>
-        <h1>Planning overview</h1>
+        <h1>Planning summary</h1>
       </header>
       @if (overview.error(); as e) {
         <app-load-error [error]="e" (retry)="overview.reload()" />

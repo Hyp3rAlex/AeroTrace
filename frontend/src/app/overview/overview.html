@@ -1,0 +1,224 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Overview</h1>
+      <p>What needs attention, what is due and what the last verification run found.</p>
+    </div>
+  </header>
+
+  <!-- the asset: its drawing, and the parts that need attention beside it -->
+  @if (asset.error() || assets.error(); as error) {
+    <app-load-error [error]="error" (retry)="assets.reload(); asset.reload()" />
+  } @else if (asset.hasValue()) {
+    @let a = asset.value();
+    <section class="asset" aria-labelledby="asset-title">
+      <div class="attention">
+        <p class="asset-ref">
+          <span class="ref">{{ a.ref }}</span> <span id="asset-title" class="asset-name">{{ a.name }}</span>
+        </p>
+        <h2 class="tally">
+          <span class="figure">{{ attention().length }}</span>
+          <span class="claim">of {{ components().length }} components {{ plural(attention().length, 'needs', 'need') }} attention.</span>
+        </h2>
+        <p class="rest">{{ conforming() }} {{ plural(conforming(), 'conforms', 'conform') }}.</p>
+        @if (attention().length) {
+          <ul class="parts">
+            @for (c of attention(); track c.ref) {
+              <li [class.marked]="marked() === c.meshKey" (mouseenter)="marked.set(c.meshKey)" (focusin)="marked.set(c.meshKey)">
+                <a [routerLink]="['/assets', a.ref]" [queryParams]="{ component: c.ref }">
+                  <span class="ident">{{ station(c.meshKey) }}</span>
+                  <span class="name">{{ c.name }}</span>
+                  <app-status [component]="c.status" />
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Every component conforms. The next inspection dates are in planning.</p>
+        }
+        <a class="btn btn-primary" [routerLink]="['/assets', a.ref]">Open the assembly</a>
+      </div>
+      <div class="drawing plate">
+        <app-model-stage
+          [palette]="palette()"
+          [ink]="ink()"
+          [rig]="rig"
+          mode="lens"
+          [lens]="true"
+          [wake]="0.6"
+          [rest]="lensRest()"
+          [focus]="marked()"
+          [tint]="tint()"
+          [pickable]="true"
+          (picked)="marked.set($event)"
+          (hovered)="marked.set($event)"
+        />
+        <dl class="title-block">
+          <div>
+            <dt class="ident">Asset</dt>
+            <dd class="ref">{{ a.ref }}</dd>
+          </div>
+          <div>
+            <dt class="ident">Serial</dt>
+            <dd class="ref">{{ a.serialNumber }}</dd>
+          </div>
+          <div>
+            <dt class="ident">Location</dt>
+            <dd>{{ a.location }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  } @else if (assets.hasValue() && !featuredRef()) {
+    <section class="plate empty">
+      <h2>No assets yet</h2>
+      <p class="muted">Assets and their components appear here once they are recorded.</p>
+      <a class="btn" routerLink="/assets">Go to assets</a>
+    </section>
+  } @else {
+    <section class="asset plate loading" aria-busy="true"><p class="muted">Loading the asset</p></section>
+  }
+
+  <!-- open work, each figure links to the list it was counted from -->
+  @if (overview.error(); as error) {
+    <app-load-error [error]="error" (retry)="overview.reload()" />
+  } @else if (overview.hasValue()) {
+    @let o = overview.value();
+    <section class="figures" aria-label="Open work">
+      <a routerLink="/findings">
+        <span class="figure">{{ o.counts.findingsActive }}</span>
+        <span>{{ plural(o.counts.findingsActive, 'active finding', 'active findings') }}</span>
+        @if (o.counts.findingsOverdue) {
+          <span class="late">{{ o.counts.findingsOverdue }} overdue</span>
+        }
+      </a>
+      <a routerLink="/reviews">
+        <span class="figure">{{ o.counts.reviewsPending }}</span>
+        <span>{{ plural(o.counts.reviewsPending, 'review waiting', 'reviews waiting') }}</span>
+      </a>
+      <a routerLink="/planning">
+        <span class="figure">{{ o.counts.actionsOpen }}</span>
+        <span>{{ plural(o.counts.actionsOpen, 'open corrective action', 'open corrective actions') }}</span>
+        @if (o.counts.actionsOverdue) {
+          <span class="late">{{ o.counts.actionsOverdue }} overdue</span>
+        }
+      </a>
+      <a routerLink="/planning/risks">
+        <span class="figure">{{ o.counts.risksHigh }}</span>
+        <span>{{ plural(o.counts.risksHigh, 'risk on a high level', 'risks on a high level') }}</span>
+      </a>
+    </section>
+
+    <div class="ledger">
+      <section class="plate due" aria-labelledby="due-title">
+        <h2 id="due-title">Due next</h2>
+        @if (o.due.length) {
+          <ol>
+            @for (d of o.due.slice(0, 6); track d.type + d.ref) {
+              @let t = target(d);
+              <li>
+                <span class="when" [class.late]="d.overdue">{{ d.overdue ? 'Overdue, ' : '' }}{{ relative(d.dueDate) }}</span>
+                <span class="what">
+                  <a [routerLink]="t.path" [queryParams]="t.params">{{ d.title }}</a>
+                  <span class="muted"
+                    >{{ labels.DUE_TYPE[d.type] }} <span class="ref">{{ d.ref }}</span>, {{ d.owner }}</span
+                  >
+                </span>
+              </li>
+            }
+          </ol>
+          @if (o.dueTotal > 6) {
+            <a class="more" routerLink="/planning">All {{ o.dueTotal }} due items</a>
+          }
+        } @else {
+          <p class="muted">Nothing is due in the next {{ o.dueWithinDays }} days.</p>
+        }
+      </section>
+
+      <section class="plate evidence" aria-labelledby="evidence-title">
+        <h2 id="evidence-title">Requirement evidence</h2>
+        @if (requirements.hasValue()) {
+          <p class="muted">{{ evidenceTotal() }} requirements, by the state of their evidence.</p>
+          <table>
+            <caption class="sr-only">
+              Requirements by evidence state
+            </caption>
+            <tbody>
+              @for (r of evidence(); track r.key) {
+                <tr>
+                  <th scope="row"><app-status [state]="r.view" /></th>
+                  <td class="n">{{ r.count }}</td>
+                  <td class="bar" aria-hidden="true"><i [style.inline-size.%]="r.share * 100"></i></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <a class="more" routerLink="/traceability">Open traceability</a>
+        } @else if (requirements.error()) {
+          <p class="muted">The requirements could not be loaded.</p>
+        } @else {
+          <p class="muted" aria-busy="true">Loading</p>
+        }
+      </section>
+
+      <section class="plate run" aria-labelledby="run-title">
+        <h2 id="run-title">Latest verification</h2>
+        @if (latest(); as run) {
+          <p class="run-head">
+            <span class="ref">{{ run.ref }}</span>
+            <app-status [state]="labels.RUN_STATUS[run.status]" />
+          </p>
+          <dl class="facts">
+            <div>
+              <dt>Tests passed</dt>
+              <dd>
+                <span class="figure small">{{ run.counts.passed }}</span> of {{ run.counts.total }}
+              </dd>
+            </div>
+            @for (c of coverage(); track c.scope) {
+              <div>
+                <dt>{{ c.scope }} line coverage</dt>
+                <dd>{{ c.text }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Commit</dt>
+              <dd>
+                <span class="ref">{{ run.commitSha.slice(0, 7) }}</span> on {{ run.branch }}
+              </dd>
+            </div>
+            <div>
+              <dt>Run</dt>
+              <dd>{{ relative(run.executedAt) }}</dd>
+            </div>
+          </dl>
+          <a class="more" [routerLink]="['/verification', run.ref]">Open the run report</a>
+        } @else if (runs.hasValue()) {
+          <p class="muted">No verification run is recorded yet.</p>
+        } @else if (runs.error()) {
+          <p class="muted">The runs could not be loaded.</p>
+        } @else {
+          <p class="muted" aria-busy="true">Loading</p>
+        }
+      </section>
+    </div>
+  } @else {
+    <section class="figures loading" aria-busy="true"><p class="muted">Loading open work</p></section>
+  }
+
+  @if (timeline.hasValue() && timeline.value().items.length) {
+    <section class="activity" aria-labelledby="activity-title">
+      <h2 id="activity-title">Recent activity</h2>
+      <ol>
+        @for (e of timeline.value().items; track e.id) {
+          <li>
+            <span class="when">{{ relative(e.at) }}</span>
+            <span>{{ e.summary }}</span>
+            <span class="muted">{{ e.actorName ?? 'System' }}</span>
+          </li>
+        }
+      </ol>
+      <a class="more" routerLink="/timeline">Open the timeline</a>
+    </section>
+  }
+</div>

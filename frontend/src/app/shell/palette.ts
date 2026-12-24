@@ -132,7 +132,7 @@ export class PaletteLauncher {
     }
     li[aria-selected='true'] {
       background: var(--aero-tint);
-      box-shadow: inset 3px 0 0 var(--aero);
+      box-shadow: inset 3px 0 0 var(--marker);
     }
     .label {
       flex: 1;
@@ -181,7 +181,7 @@ export class Palette {
       page('Requirements and evidence', '/traceability'),
       page('Traceability graph', '/traceability/graph'),
       page('Timeline', '/timeline'),
-      page('Planning overview', '/planning'),
+      page('Planning summary', '/planning'),
       page('Work packages', '/planning/work-packages'),
       page('Risks', '/planning/risks'),
       page('Decisions', '/planning/decisions'),

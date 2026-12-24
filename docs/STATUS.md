@@ -1,4 +1,15 @@
-# Status
+**Phase 3.1 ready for review (2026-12-24): Design A, Titanium Ledger, built into every screen.** The owner chose
+Design A on 2026-12-23; B and C were not developed. Branch `design/phase-3-1-concepts`, pushed with the owner's approval and
+open as a pull request into `main`, not merged; `main` and the demo on port 8088 still run v0.4.0. Built on the branch: the Titanium Ledger tokens
+in both tones, Archivo display type (OFL-1.1, bundled), the entrance with the construction drawing and measuring lens,
+the Overview as first page, the workspace's *Drawing* mode, the ledger layout of every list and record page, the
+walkthrough on the same tokens, and every state at phone, tablet and desktop widths. Motion measured in native Edge on
+the owner's laptop (Intel UHD 620, with permission): in the final run 1 motion frame in 4275 over 33 ms (33.4 ms), and every
+frame over 50 ms belongs to a page change
+([phase3_1/MOTION_PERFORMANCE.md](phase3_1/MOTION_PERFORMANCE.md)). On commit `12af7b6`, `scripts/verify.sh` passed
+every stage: 54 unit, 46 integration, 77 frontend and 41 end-to-end tests, coverage 97.2 % lines and 87.7 % branches.
+The web image now uses nginx 1.30.9, which closes the 16 nginx advisories; the dependency scan finds none.
+Handover with the open points: [phase3_1/HANDOVER.md](phase3_1/HANDOVER.md).
 
 **Checkpoint:** v0.4.0, Aerospace Studio, 2026-12-22, a private tag made by hand after a green run. The repository is
 private; nothing is deployed.
@@ -26,7 +37,7 @@ commit tagged v0.4.0 adds only the release notes, this page and the changelog; i
 | Backend coverage, no exclusions | same command | 97.2 % lines (1534/1577), 87.7 % branches (517/589), one decimal, never rounded up; gate 80 % / 65 % on the raw counts |
 | Frontend unit and component tests | `npx ng test --watch=false` | 68 passed |
 | End to end, containers, Chromium | `scripts/e2e.sh` | 39 passed, includes axe scans, width checks and screenshot comparisons |
-| Dependency scan | `scripts/scan_dependencies.py` | Maven and npm: no known vulnerability. 16 advisories for nginx 1.30.6 in the web image, none for a feature in use ([details](SECURITY.md)) |
+| Dependency scan | `scripts/scan_dependencies.py` | No known vulnerability in Maven, npm or the Alpine packages of the images on the Phase 3.1 branch; the 16 nginx 1.30.6 advisories of v0.4.0 are fixed by nginx 1.30.9 ([details](SECURITY.md)) |
 | Lab page loads | `scripts/perf_lab.mjs` | See [PERFORMANCE.md](PERFORMANCE.md); lab values on one laptop, not field data |
 
 The tour at `/studio` shows the run of the commit tagged v0.3.0 and says so: a commit cannot contain the results of its
@@ -50,19 +61,21 @@ Both runs are imported into the local Verification Center as separate runs. `mai
 
 ## Open gaps that the application itself shows
 - REQ-0212: no test with a real screen reader.
-- REQ-0213: no frame rate measured on a real graphics card.
+- REQ-0213: no frame rate measured on a real graphics card. The Phase 3.1 native measurements are documentation, not
+  imported test evidence, so the application still shows this gap.
 - REQ-0106 and REQ-0108: demo assets without inspections. This is synthetic data and is shown as not run on purpose.
 
 ## Not verified
 - Real phones, and WebKit (Safari's engine). Firefox (Playwright build 1572) was smoke-tested once by a script on
   eight routes including the tour, not in the automated suite.
-- The Aerospace Studio's 3D model on real graphics hardware: the tests and screenshots use the software renderer.
+- 3D on graphics hardware other than one laptop: the automated tests use the software renderer. The Phase 3.1 branch
+  was measured by hand in native Edge on an Intel UHD 620 ([phase3_1/MOTION_PERFORMANCE.md](phase3_1/MOTION_PERFORMANCE.md)).
 - HTTPS operation and the `Secure` cookie flag.
 - Kubernetes and native Windows operation.
 
 ## Known limitations
 - Sign-in throttling counts in memory: a restart clears it, and several API instances would count separately.
-- The nginx base image pins nginx 1.30.6. Rebuild when it publishes a newer version.
+- The web image follows `nginx:stable-alpine` and Alpine's updates, so a rebuild can bring newer packages than the ones tested.
 - The audit trigger prevents accidental changes. A database owner can remove it.
 - Evidence files are checked for form and consistency, not signed. Trust rests on the administrator who imports them.
 - Demo dates are relative to the day the database was first seeded.
@@ -78,6 +91,7 @@ is generated in code (ADR 0003). Evidence is imported, never created in the appl
 records are kept as history (ADR 0007). Sign-in throttling and image updates: ADR 0008.
 
 ## Next smallest task
+The owner's review of Phase 3.1 (visual acceptance, then permission to push the branch, open a pull request and merge).
 Phase 3 is complete. A public release (v1.0.0), a deployment or any change of the repository's visibility needs a
 separate approval. Open choices for the owner: Dependabot pull request 10 (Maven 3.10.3, needs a rebase onto `main`)
 and the explorer's late paint on slow machines (see [PERFORMANCE.md](PERFORMANCE.md)).

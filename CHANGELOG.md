@@ -3,6 +3,16 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified scope.
 
 ## [Unreleased]
+### Changed
+- Phase 3.1, Design A "Titanium Ledger" on every screen, in both tones: new tokens, Archivo display type (OFL-1.1),
+  the entrance with a construction drawing and measuring lens, the Overview as first page, the workspace's *Drawing*
+  mode, ledger layouts for lists and records, the walkthrough on the same tokens.
+- Smoother motion on modest graphics hardware, measured in native Edge (`docs/phase3_1/MOTION_PERFORMANCE.md`).
+- The web image starts from the official `nginx:stable-alpine` (nginx 1.30.9) and still runs without root.
+
+### Fixed
+- 16 known advisories for nginx 1.30.6 in the web image.
+- `scripts/verify.sh` no longer retags the demo's images: it builds the separate e2e stack's images.
 
 ## [0.4.0] - 2026-12-22
 ### Added

@@ -4,9 +4,12 @@ import { CameraState, VIEWS, fitDistance, placeCamera } from '../explorer/camera
 import { Outlines, setRim } from '../explorer/selection';
 import { Studio, buildStudio, isSoftwareRenderer } from '../explorer/studio';
 import { ModelPart, buildTurbofan, disposeParts } from '../explorer/turbofan-model';
+import { warmShadowDepth } from '../engine/passes';
+import { INK } from '../engine/ledger';
+import { createRenderer, whenLinked } from '../engine/renderer-pool';
 
-const GROUND = new Color(0x10161b);
-const BLUEPRINT_LINE = new Color(0x9db8f2);
+/** The drawing's ink until the page sets the theme's; the ground is the page's own graph paper in both passes. */
+const DRAWING_INK = new Color(INK.dark[0]);
 const MAX_PIXEL_RATIO = 1.75;
 /** Largest pointer response, in radians. */
 const POINTER_REACH = 0.05;
@@ -43,7 +46,7 @@ export class PresentationScene {
   private readonly root = new Group();
   private readonly parts: Map<string, ModelPart>;
   private readonly studio: Studio;
-  private readonly drawing = new Outlines(BLUEPRINT_LINE, 1.2, 0.85);
+  private readonly drawing = new Outlines(DRAWING_INK, 1.2, 0.85);
   private readonly selection = new Outlines();
   private readonly materials: MeshStandardMaterial[];
   private readonly floor: Mesh[] = [];
@@ -51,9 +54,15 @@ export class PresentationScene {
   private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   private state: SceneState = { framing: 'hero', spread: 0, sweep: 1, selected: null };
   private size = { width: 1, height: 1 };
+  /** 1 while a frame is booked on GSAP's ticker */
   private frame = 0;
+  private drewOn = -1;
+  /** the environment map is made */
+  private lit = false;
+  private shadows?: { done: Promise<unknown>; dispose(): void };
   private visible = true;
   private drawingBuilt = false;
+  private disposed = false;
   private firstFrame = false;
 
   /** Throws when the browser cannot create a WebGL context; the page then keeps its drawing. */
@@ -61,7 +70,7 @@ export class PresentationScene {
     canvas: HTMLCanvasElement,
     private readonly still: boolean,
   ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer = createRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
     this.studio = buildStudio(this.renderer, this.scene);
     if (isSoftwareRenderer(this.renderer)) this.studio.simplify();
@@ -77,6 +86,15 @@ export class PresentationScene {
     });
     this.materials = [...this.parts.values()].flatMap((p) => p.materials);
     this.scene.add(this.root);
+    // drawn once every program is linked, so the first frames do not wait for one
+    const shadows = (this.shadows = warmShadowDepth(this.renderer, this.scene, this.camera));
+    void Promise.all([this.renderer.compileAsync(this.scene, this.camera), shadows.done, this.studio.ready])
+      .then(() => whenLinked(this.renderer, () => this.frame === -1))
+      .then(() => {
+        if (this.frame === -1) return;
+        this.lit = true;
+        this.request();
+      });
   }
 
   resize(width: number, height: number): void {
@@ -117,6 +135,12 @@ export class PresentationScene {
     this.request();
   }
 
+  /** The drawing's lines in the theme's ink. */
+  setInk(color: string): void {
+    this.drawing.setColor(color);
+    this.request();
+  }
+
   /** A small, bounded turn towards the pointer; -1 to 1 on both axes. Ignored for reduced motion. */
   lean(x: number, y: number): void {
     if (this.still) return;
@@ -126,7 +150,10 @@ export class PresentationScene {
   }
 
   dispose(): void {
-    cancelAnimationFrame(this.frame);
+    this.disposed = true;
+    gsap.ticker.remove(this.onFrame);
+    this.frame = -1;
+    this.shadows?.dispose();
     gsap.killTweensOf(this.view);
     this.drawing.dispose();
     this.selection.dispose();
@@ -155,12 +182,23 @@ export class PresentationScene {
   }
 
   private request(): void {
-    if (this.frame || !this.visible) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      this.draw();
-    });
+    if (this.frame || !this.visible || !this.lit) return;
+    // on GSAP's ticker, after its tweens, so a camera move draws every display frame (see the asset viewer)
+    this.frame = 1;
+    gsap.ticker.add(this.onFrame);
   }
+
+  private readonly onFrame = (_time: number, _delta: number, tick: number): void => {
+    if (this.frame !== 1) {
+      gsap.ticker.remove(this.onFrame);
+      return;
+    }
+    if (tick === this.drewOn) return; // asked for while drawing: the next tick
+    this.drewOn = tick;
+    this.frame = 0;
+    this.draw();
+    if (this.frame !== 1) gsap.ticker.remove(this.onFrame);
+  };
 
   private draw(): void {
     const p = this.pointer;
@@ -189,15 +227,38 @@ export class PresentationScene {
     r.setScissorTest(false);
     if (!this.firstFrame) {
       this.firstFrame = true;
+      this.prepareDrawing();
       performance.mark(FIRST_FRAME_MARK);
     }
     // keep easing towards the pointer until it is reached
     if (Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.0005) this.request();
   }
 
+  /**
+   * Builds the drawing's edges one part per idle moment after the first frame, so that scrolling into the drawing
+   * chapter only shows them. Building all eight at once there took 58 to 75 ms on the owner's laptop (native Edge).
+   */
+  private prepareDrawing(): void {
+    const queue = [...this.parts.values()];
+    const later = (next: () => void) =>
+      typeof requestIdleCallback === 'function' ? requestIdleCallback(next, { timeout: 1500 }) : setTimeout(next, 60);
+    const step = () => {
+      if (this.disposed || this.drawingBuilt) return;
+      const part = queue.shift();
+      if (!part) {
+        this.drawingBuilt = true;
+        return;
+      }
+      this.drawing.show(part.group, true);
+      this.drawing.show(part.group, false);
+      later(step);
+    };
+    later(step);
+  }
+
   /** The line pass keeps depth so hidden edges stay hidden, but writes no colour: a drawing over the page's grid. */
   private pass(lines: boolean): void {
-    this.renderer.setClearColor(GROUND, lines ? 0 : 1);
+    this.renderer.setClearColor(0x000000, 0);
     this.materials.forEach((m) => (m.colorWrite = !lines));
     this.floor.forEach((f) => (f.visible = !lines));
     this.parts.forEach((part, key) => {
