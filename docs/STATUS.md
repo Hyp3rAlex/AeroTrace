@@ -1,18 +1,21 @@
-**Phase 3.1 ready for review (2026-12-24): Design A, Titanium Ledger, built into every screen.** The owner chose
-Design A on 2026-12-23; B and C were not developed. Branch `design/phase-3-1-concepts`, pushed with the owner's approval and
-open as a pull request into `main`, not merged; `main` and the demo on port 8088 still run v0.4.0. Built on the branch: the Titanium Ledger tokens
-in both tones, Archivo display type (OFL-1.1, bundled), the entrance with the construction drawing and measuring lens,
-the Overview as first page, the workspace's *Drawing* mode, the ledger layout of every list and record page, the
-walkthrough on the same tokens, and every state at phone, tablet and desktop widths. Motion measured in native Edge on
-the owner's laptop (Intel UHD 620, with permission): in the final run 1 motion frame in 4275 over 33 ms (33.4 ms), and every
-frame over 50 ms belongs to a page change
-([phase3_1/MOTION_PERFORMANCE.md](phase3_1/MOTION_PERFORMANCE.md)). On commit `12af7b6`, `scripts/verify.sh` passed
-every stage: 54 unit, 46 integration, 77 frontend and 41 end-to-end tests, coverage 97.2 % lines and 87.7 % branches.
-The web image now uses nginx 1.30.9, which closes the 16 nginx advisories; the dependency scan finds none.
-Handover with the open points: [phase3_1/HANDOVER.md](phase3_1/HANDOVER.md).
+**v1.0.0, Portfolio Release (2026-12-27): Phase 3.1, Titanium Ledger.** The final design, chosen on 2026-12-23 from
+three concepts, is built into every screen and was merged into `main` on 2026-12-24 (pull request 37, merge commit
+`a77bbc4`). The repository is public from this release on; the application is not deployed anywhere and runs locally
+with Docker. What Phase 3.1 brought: the Titanium Ledger tokens in both tones, Archivo display type (OFL-1.1, bundled),
+the entrance with the construction drawing and measuring lens, the Overview as first page, the workspace's *Drawing*
+mode, the ledger layout of every list and record page, the walkthrough on the same tokens, and every state at phone,
+tablet and desktop widths. Motion was measured in native Edge on a laptop's integrated graphics (Intel UHD 620): in
+the final run 1 motion frame in 4275 took longer than 33 ms (33.4 ms), and every frame over 50 ms belongs to a page
+change ([phase3_1/MOTION_PERFORMANCE.md](phase3_1/MOTION_PERFORMANCE.md)). Handover of the phase:
+[phase3_1/HANDOVER.md](phase3_1/HANDOVER.md); reusable techniques: [KNOWLEDGE_TRANSFER.md](KNOWLEDGE_TRANSFER.md);
+images of the local demo: [OPERATIONS.md](OPERATIONS.md), *Deployed images*.
 
-**Checkpoint:** v0.4.0, Aerospace Studio, 2026-12-22, a private tag made by hand after a green run. The repository is
-private; nothing is deployed.
+**Before publication (2026-12-27):** the whole history of every branch and tag was scanned with Gitleaks and TruffleHog
+(no findings); issues, pull requests and release notes were read for private details; the personal and application
+context was removed from the current copy of [MASTER_SPEC.md](MASTER_SPEC.md); the original code carries a copyright
+notice and no licence ([NOTICE.md](../NOTICE.md)).
+
+**Previous release:** v0.4.0, Aerospace Studio, 2026-12-22, a tag made by hand after a green run.
 
 **Phase 3 complete** (plan: [PHASE_3_PLAN.md](PHASE_3_PLAN.md), milestone v0.4.0). Done: slice 1, consistent evidence
 figures (pull request 29); slice 2, the Titanium design system, shell, sign-in, not-found, no-access and ended-session
@@ -26,19 +29,21 @@ assurance package (pull request 35): a sweep of every route at eight widths in b
 storyboard. Slice 8: this release. Presentation material: [CASE_STUDY.md](CASE_STUDY.md) and [DEMO.md](DEMO.md).
 
 ## Verified results
-Measured by GitHub Actions on `main`, commit `608d2eb`, 22 Dec 2026
-([run 50988101484](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50988101484)), from its evidence file. The
-commit tagged v0.4.0 adds only the release notes, this page and the changelog; its own run is linked from the release.
+Measured by `scripts/verify.sh` on `main` at `a77bbc4` (the merge of pull request 37, clean working tree), 27 Dec 2026,
+from its evidence file `local-20261227T161446Z.json`; every stage passed. CI on the same commit:
+[run 51584491837](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/51584491837). The commit tagged v1.0.0 changes only
+documents and the recording; its own run is linked from the release.
 
 | Check | Command | Result |
 |---|---|---|
 | Backend unit tests | `./mvnw verify` in `backend` | 54 passed |
 | Backend integration tests on PostgreSQL 17 | same command | 46 passed |
 | Backend coverage, no exclusions | same command | 97.2 % lines (1534/1577), 87.7 % branches (517/589), one decimal, never rounded up; gate 80 % / 65 % on the raw counts |
-| Frontend unit and component tests | `npx ng test --watch=false` | 68 passed |
-| End to end, containers, Chromium | `scripts/e2e.sh` | 39 passed, includes axe scans, width checks and screenshot comparisons |
-| Dependency scan | `scripts/scan_dependencies.py` | No known vulnerability in Maven, npm or the Alpine packages of the images on the Phase 3.1 branch; the 16 nginx 1.30.6 advisories of v0.4.0 are fixed by nginx 1.30.9 ([details](SECURITY.md)) |
-| Lab page loads | `scripts/perf_lab.mjs` | See [PERFORMANCE.md](PERFORMANCE.md); lab values on one laptop, not field data |
+| Frontend unit and component tests | `npx ng test --watch=false` | 77 passed |
+| End to end, containers, Chromium | `scripts/e2e.sh` | 41 passed, includes axe scans, width checks and screenshot comparisons |
+| Dependency scan | `scripts/scan_dependencies.py` | 27 Dec 2026: no known vulnerability in 163 Maven, 490 npm and 122 Alpine packages of the images; the 16 nginx 1.30.6 advisories of v0.4.0 are fixed by nginx 1.30.9 ([details](SECURITY.md)) |
+| Secret scan, whole history | Gitleaks and TruffleHog, every branch and tag | No findings (27 Dec 2026) |
+| Lab page loads | `scripts/perf_lab.mjs` | See [PERFORMANCE.md](PERFORMANCE.md); lab values of v0.4.0 on one laptop, not field data |
 
 The tour at `/studio` shows the run of the commit tagged v0.3.0 and says so: a commit cannot contain the results of its
 own run.
@@ -91,7 +96,7 @@ is generated in code (ADR 0003). Evidence is imported, never created in the appl
 records are kept as history (ADR 0007). Sign-in throttling and image updates: ADR 0008.
 
 ## Next smallest task
-The owner's review of Phase 3.1 (visual acceptance, then permission to push the branch, open a pull request and merge).
-Phase 3 is complete. A public release (v1.0.0), a deployment or any change of the repository's visibility needs a
-separate approval. Open choices for the owner: Dependabot pull request 10 (Maven 3.10.3, needs a rebase onto `main`)
-and the explorer's late paint on slow machines (see [PERFORMANCE.md](PERFORMANCE.md)).
+None planned: v1.0.0 closes the project. Open choices for the owner: Dependabot pull request 10 (Maven wrapper 3.10.3;
+it also rewrites the line endings of `mvnw.cmd` and needs a rebase onto `main`) and pull request 11 (Playwright 1.66,
+which needs a matching browser build, so it stays open while the pin is 1.65.2); a licence, if the code should be
+reusable by others; and the explorer's late paint on slow machines (see [PERFORMANCE.md](PERFORMANCE.md)).
