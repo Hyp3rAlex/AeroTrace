@@ -1,6 +1,8 @@
 # AEROTRACE — Master implementation prompt for Claude Code
 
-**Owner:** Alexander Yordanov · **Project:** independent full-stack engineering portfolio demonstrator · **Target:** MTU Aero Engines, Werkstudent für militärische Support Systeme, requisition 2219, plus broader Java/software engineering applications.
+**Owner:** Alexander Yordanov · **Project:** independent full-stack engineering portfolio demonstrator.
+
+*Public copy: the personal background and the application context of the original brief were removed on 27 Dec 2026. The technical brief is unchanged.*
 
 Read this entire document before editing. Treat it as the product brief, technical specification and execution contract. The approved visual direction is **Titanium Precision for the everyday engineering workspace + Aerospace Studio for the immersive 3D explorer and cinematic presentation**. The previously shown generic dark KPI-card dashboard was explicitly rejected. Do not reproduce it.
 
@@ -8,11 +10,11 @@ Read this entire document before editing. Treat it as the product brief, technic
 
 Act as a senior product engineer, Java architect, Angular developer, 3D frontend engineer, UX designer, software QA engineer and release engineer. Build a cohesive, useful, fully working product, not just a beautiful mockup, a CRUD scaffold or a collection of buzzwords.
 
-The owner is a dual-degree TUM student studying Wirtschaftsinformatik and Mechanical Engineering. He has physical quality assurance / precision manufacturing internship experience at Dietl Feinmechanik (measurement instruments, CMM inspection, quality reporting), previous Java/Spring Boot/SQL/Docker experience, projects InfraFlow Mission Control, LongiSafe Lab, Demographics Service and Sentia, and an interest in aviation, automotive and industrial software. The project should demonstrate the ability to transfer disciplined physical QA thinking to software verification, without claiming physical and software QA are identical.
+The project should demonstrate the ability to transfer disciplined physical QA thinking to software verification, without claiming physical and software QA are identical.
 
 Build as a standalone, fictional **civil aviation engineering assurance and traceability platform**. No real MTU data, logos, copied proprietary interfaces, classified or operational military content, weapon systems, real aircraft maintenance instructions, or claims of certification, aerospace safety qualification, employment or affiliation. The 3D asset is a generic illustrative training/display assembly, not an engineering-accurate or operational digital twin. All records must clearly be synthetic. This is a portfolio demonstrator and is not for operational maintenance or safety decisions.
 
-**Resource constraint:** the owner has limited weekly Claude usage. Work incrementally; don't launch sprawling parallel agents, recursively ask models for reviews, repeatedly regenerate the entire app, or flood the conversation with logs. Use ordinary local tools for deterministic tasks. Be autonomous within the local repository, but stop before external costs, public publication, pushing/merging shared repositories, remote deployments, credentials/permission changes, destructive actions, or questionable third-party assets. Ask only when truly blocked or when an irreversible/material decision requires approval. Do not spend money or activate services without approval.
+**Resource constraint:** work incrementally; don't launch sprawling parallel agents, recursively ask models for reviews, repeatedly regenerate the entire app, or flood the conversation with logs. Use ordinary local tools for deterministic tasks. Be autonomous within the local repository, but stop before external costs, public publication, pushing/merging shared repositories, remote deployments, credentials/permission changes, destructive actions, or questionable third-party assets. Ask only when truly blocked or when an irreversible/material decision requires approval. Do not spend money or activate services without approval.
 
 **Start by inspecting the current working directory, Git state, existing instructions, tools and installed versions.** Never overwrite an existing unrelated repository or existing user changes. If this is an empty folder, initialize a new local repository after checking the path; do not assume a remote exists. Default to a monorepo. Use normal permission mode, no bypass of safeguards. Verify dependency compatibility from the actual package ecosystem and official docs; pin versions and lockfiles. Do not invent capabilities, use unavailable model tools, or run unreviewed install scripts.
 
@@ -41,7 +43,7 @@ Maintain concise persistent context:
 - A genuinely interactive, backend-linked 3D Asset Explorer.
 - A cinematic, high-quality overview/product presentation experience and portfolio materials.
 
-MTU requisition 2219 is an explicit design target. Map each requirement to real evidence, not merely a README claim:
+The brief was written against the responsibilities of an engineering software role. Map each one to real evidence, not merely a README claim:
 
 | Job responsibility / qualification | Deliverable |
 |---|---|
@@ -56,7 +58,6 @@ MTU requisition 2219 is an explicit design target. Map each requirement to real 
 | Technical reviews and follow-up | Review package, recorded outcome, findings and action tracking |
 | Management presentations | Honest real-data dashboard, exportable review packet, demo/case study |
 
-Official job reference (for context only; user's goal is broader than a single job): https://jobs.mtu.de/job/Werkstudent-f%C3%BCr-milit%C3%A4rische-Support-Systeme-%28all-genders%29/2219-de_DE/
 
 ## 2. Scope priorities and the one essential golden path
 
@@ -200,7 +201,7 @@ If helpful, inspect official GSAP skills and the third-party Web Motion Skill be
 
 ## 8. QA engineering: mandatory, not a last-minute feature
 
-Tie the project to the owner's Dietl experience using the common verification mindset: define criteria, test against them, identify deviations, document evidence and prevent regression. Do not claim code coverage is equivalent to physical tolerance verification or regulatory qualification.
+Tie the project to physical quality-assurance practice using the common verification mindset: define criteria, test against them, identify deviations, document evidence and prevent regression. Do not claim code coverage is equivalent to physical tolerance verification or regulatory qualification.
 
 Backend:
 - JUnit 5 + Mockito for isolated business logic, input boundaries, valid/invalid transitions, severity/risk scoring, authorization-related rules as appropriate and traceability logic. Avoid mocking everything.
@@ -256,8 +257,8 @@ Final product should contain:
 4. OpenAPI interface docs + architecture overview (Mermaid/text diagram with modules and deployment), ER/data diagram, ADRs, service operation manual (run/update/reset/backup as applicable/health logs/troubleshoot/test/deploy), verification/reference matrix.
 5. Traceable test reports + actual CI workflow, coverage, a release checklist. Deployment instructions for Compose and Kubernetes/Windows only as tested/documented. No false claims of real cloud deployment.
 6. Real screenshots in both visual themes and mobile where useful; polished 60–90 second demo storyboard and, if tooling/time permits, actual recorded video (not a fictional video). Include a short presentation page or self-contained portfolio case-study material for owner's separate Astro site. Do not edit/publish existing portfolio without explicit approval.
-7. A one-page recruiter-friendly summary, concise 3–4 CV bullet draft and German interview explanation. These must describe only implemented and verified facts; numbers sourced from real test results. Explain connection to Dietl's QA experience, not a claim that Dietl used this software. Example *after implementation*: "Im Praktikum bei Dietl Feinmechanik habe ich die systematische Prüfung technischer Anforderungen und die Dokumentation von Prüfergebnissen kennengelernt. Bei AeroTrace habe ich diese Denkweise auf die Softwareentwicklung übertragen, mit automatisierten Tests, nachvollziehbaren Ergebnissen und CI/CD-Qualitätsprüfungen."
-8. `docs/STATUS.md` with actual confidence and remaining limitations, and a final MTU requirements-to-evidence checklist with links to real files/tests.
+7. A one-page recruiter-friendly summary. It must describe only implemented and verified facts; numbers sourced from real test results. Explain the connection to physical QA experience without claiming that any company used this software.
+8. `docs/STATUS.md` with actual confidence and remaining limitations, and a final requirements-to-evidence checklist with links to real files/tests.
 
 ## 12. Definition of done and review checklist
 

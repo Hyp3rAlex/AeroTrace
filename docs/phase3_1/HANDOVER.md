@@ -1,9 +1,9 @@
 # Phase 3.1 handover: Design A, Titanium Ledger
 
-Written on 24 Dec 2026 for the owner's review. Branch `design/phase-3-1-concepts` in the worktree `AeroTrace-p31`,
-last code commit `12af7b6`, followed only by documentation commits. Pushed on 24 Dec with the owner's approval and
-open as a pull request into `main`: **not merged, no tag, no release.** `main` and the running demo on port 8088 are
-unchanged (v0.4.0).
+Written on 24 Dec 2026 for the owner's review of branch `design/phase-3-1-concepts` (last code commit `12af7b6`).
+**Outcome:** approved and merged into `main` on 24 Dec 2026 (pull request 37, merge commit `a77bbc4`), released as
+v1.0.0 on 27 Dec 2026. The sections below describe the state at the review; current figures are in
+[STATUS.md](../STATUS.md).
 
 ## 1. What is finished
 Design A is built into the application itself, on every route and state, in light and dark. Designs B and C were not

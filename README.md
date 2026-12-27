@@ -4,6 +4,9 @@ Trace every quality finding from its requirement to verified evidence, on a 3D m
 
 ![Sign-in page: the assembly as a construction drawing, with the measuring lens showing the rendered part beneath](docs/screenshots/sign-in.webp)
 
+[Watch a 21-second recording](docs/recordings/aerotrace-tour.webm) of the running application, without sound: the lens on the
+sign-in drawing, the Overview, and the workspace taking the assembly apart in Material and Drawing mode.
+
 AeroTrace is an independent portfolio demonstrator. All assets, people and records are synthetic. It is not certified,
 not affiliated with any manufacturer, and not for operational maintenance or safety decisions.
 
@@ -101,4 +104,6 @@ Java 21, Spring Boot 4, PostgreSQL 17 with Flyway, Angular 22, Three.js, GSAP, T
 See [architecture and data model](docs/ARCHITECTURE.md), [decisions](docs/adr), [design system](DESIGN.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md). The API description is at `/api/docs/ui` after signing in.
 
-Developed by Alexander Yordanov with AI assistance (Claude Code). No licence has been chosen yet, so all rights are reserved.
+Developed by Alexander Yordanov with AI assistance (Claude Code). Copyright © 2026 Alexander Yordanov; no licence has
+been chosen, so all rights are reserved ([notice](NOTICE.md)). Third-party components keep their own licences
+([third-party notices](THIRD_PARTY_NOTICES.md)).

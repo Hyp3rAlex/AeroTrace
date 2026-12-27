@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Versions mark verified scope.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-27
+Portfolio Release: Phase 3.1, Titanium Ledger. The repository is public from this release on.
+### Added
+- Knowledge transfer of the reusable frontend, 3D, motion, testing and deployment techniques
+  (`docs/KNOWLEDGE_TRANSFER.md`), and a record of the deployed images in `docs/OPERATIONS.md`.
+- A recording of the final design, made from the running application (`docs/recordings/`).
+- A copyright notice for the original code (`NOTICE.md`); no licence is chosen.
 ### Changed
 - Phase 3.1, Design A "Titanium Ledger" on every screen, in both tones: new tokens, Archivo display type (OFL-1.1),
   the entrance with a construction drawing and measuring lens, the Overview as first page, the workspace's *Drawing*

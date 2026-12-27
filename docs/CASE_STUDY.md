@@ -3,9 +3,12 @@
 AeroTrace is a portfolio demonstrator for engineering quality assurance. It links an asset's requirements to the
 inspections that measured them, the findings and corrective actions that followed, the independent review that closed
 them, and the automated tests of the software itself. All data is synthetic; the 3D model is generated in code and
-shows no real product.
+shows no real product. Version 1.0.0 (27 Dec 2026) carries the final design, *Titanium Ledger*: the assembly as a
+construction drawing, with a measuring lens that shows the same part as rendered metal beneath it.
 
-![Asset workspace with the selected fan rotor and its failed inspection](screenshots/workspace.webp)
+![Sign-in page: the assembly as a construction drawing, with the measuring lens over the fan](screenshots/sign-in.webp)
+
+A 21-second recording of the running application: [docs/recordings/aerotrace-tour.webm](recordings/aerotrace-tour.webm).
 
 ## Problem
 In an assurance workflow, the hard question is rarely "what is the status?" but "why, and who decided?". A measured
@@ -43,10 +46,10 @@ second person.
 
 ## Quality strategy
 Four test layers run in GitHub Actions on every pull request; the coverage gate (80 % lines, 65 % branches, JaCoCo on
-the raw counts, no exclusions) blocks a merge. The latest run with imported evidence, on `main` at `785e3ce`
-([run 50961618408](https://github.com/Hyp3rAlex/AeroTrace/actions/runs/50961618408)), had 194 tests: 54 backend unit,
-46 integration on PostgreSQL 17, 60 frontend and 34 end-to-end in containers with axe scans. Line coverage was 1534 of
-1577, branch coverage 517 of 589. Current figures are in [STATUS.md](STATUS.md).
+the raw counts, no exclusions) blocks a merge. On 27 Dec 2026, `scripts/verify.sh` on `main` at `a77bbc4` passed every
+stage with 218 tests: 54 backend unit, 46 integration on PostgreSQL 17, 77 frontend and 41 end-to-end in containers
+with axe scans and screenshot comparisons in both themes. Line coverage was 1534 of 1577 (97.2 %), branch coverage
+517 of 589 (87.7 %). Current figures and their runs are in [STATUS.md](STATUS.md).
 
 ### A regression, on purpose
 To show that the checks stop a real defect, draft pull request 19 made the upper inspection limit exclusive (commit
@@ -62,9 +65,12 @@ without merging; `main` never contained the defect. Both runs are imported into 
 | 20 Dec 2026 | v0.1.0, core workspace: inspections, findings workflow, reviews, audit trail, 3D explorer |
 | 20 Dec 2026 | v0.2.0, verification evidence and traceability |
 | 21 Dec 2026 | v0.3.0, planning records, sign-in throttling, dependency scan, the regression experiment |
-| 22 Dec 2026 | Phase 3: the Titanium design system and redesign of every screen, the Aerospace Studio, an assurance pass (pull requests 29 to 34 and the assurance package) |
+| 22 Dec 2026 | v0.4.0, Phase 3: the Titanium design system and redesign of every screen, the Aerospace Studio, an assurance pass (pull requests 29 to 34 and the assurance package) |
+| 24 Dec 2026 | Phase 3.1: three design concepts, one chosen (*Titanium Ledger*) and built into every screen; motion measured and fixed on integrated graphics (pull request 37) |
+| 27 Dec 2026 | v1.0.0, Portfolio Release: Phase 3.1 released; the repository becomes public |
 
-Releases are private tags made by hand after a green run on `main`. Nothing is deployed.
+Releases are tags made by hand after a green run on `main`. The application is not deployed anywhere; it runs locally
+with Docker.
 
 ## Accessibility, security and performance
 - **Accessibility:** axe runs inside the end-to-end tests. A sweep of 19 routes at 8 widths from 320 to 1920 px in both
@@ -72,9 +78,14 @@ Releases are private tags made by hand after a green run on `main`. Nothing is d
   button in the dark theme, which was fixed with a test that fails without the fix. Reduced motion is respected. No
   test with a real screen reader has been done.
 - **Security:** session cookie with CSRF protection, sign-in throttling per account and address, roles checked on the
-  server. A dependency scan against the public OSV database finds no known vulnerability in the Maven or npm packages
-  and 16 advisories for the nginx build in the web image, none for a feature it uses. See [SECURITY.md](SECURITY.md).
-- **Performance:** lab measurements only, on one laptop with a software renderer; see [PERFORMANCE.md](PERFORMANCE.md).
+  server, a static frontend on nginx without root rights. A dependency scan against the public OSV database finds no
+  known vulnerability in the Maven, npm and Alpine packages of the images; the 16 nginx advisories of v0.4.0 were closed
+  by moving to nginx 1.30.9. Before the repository became public, its whole history was scanned for secrets with
+  Gitleaks and TruffleHog (no findings). See [SECURITY.md](SECURITY.md).
+- **Motion:** measured frame by frame in native Edge on a laptop's integrated graphics (Intel UHD 620): in the final run
+  1 motion frame in 4275 took longer than 33 ms, and every frame over 50 ms belonged to a page change. See
+  [phase3_1/MOTION_PERFORMANCE.md](phase3_1/MOTION_PERFORMANCE.md).
+- **Page loads:** lab measurements of v0.4.0, on one laptop with a software renderer; see [PERFORMANCE.md](PERFORMANCE.md).
   On a throttled laptop profile (CPU 4 times slower, 1.6 Mbit/s), the sign-in, findings, verification and tour pages
   reach their largest paint within 2.5 s on a cold load; the Asset Explorer does not (2.7 s cold, 5.1 s warm). Layout
   shift stays at or below 0.023 everywhere.
@@ -92,18 +103,21 @@ Releases are private tags made by hand after a green run on `main`. Nothing is d
   application deliberately truncates. The application's rule stands, and the documents were corrected.
 
 ## Limitations
-- WebKit, real phones and real graphics hardware are not verified; Firefox was smoke-tested once by a script.
+- WebKit, real phones and graphics hardware other than one laptop's integrated GPU are not verified; Firefox was
+  smoke-tested once by a script.
+- A cold first visit shows one frame of about 0.4 s in the graphics driver, after the intro has finished.
 - On a throttled laptop profile the Asset Explorer's largest paint is late, because building the 3D scene holds the main
   thread. See [PERFORMANCE.md](PERFORMANCE.md).
 - Sign-in throttling counts in memory, evidence files are checked but not signed, and the planning scores are a planning
   aid for synthetic data, not a safety assessment.
 
 ## How it was built
-The code was written with an AI coding assistant (Claude Code) working from the owner's written specification. The
-owner set the scope and the boundaries, and approved each phase. Every figure on this page comes from a run that is
+The code was written with an AI coding assistant (Claude Code) working from my written specification. I set the scope
+and the boundaries, chose the design direction and approved each phase. Every figure on this page comes from a run that is
 linked here or in [STATUS.md](STATUS.md).
 
 ## Next
 - Build the explorer's scene in slices that yield to the browser, so its text paints first.
-- A test with a real screen reader, and a frame rate measured on real graphics hardware.
+- A test with a real screen reader, and frame rates on further graphics hardware.
+- Signed evidence files, and an audit trail anchored outside the database.
 - WebKit in the automated suite on a machine that has its libraries.
